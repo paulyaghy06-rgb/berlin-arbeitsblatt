@@ -26,6 +26,8 @@ import WorksheetRibbon, {
   type SchoolProfile,
   type PageBorderStyle,
   type WorksheetFontStyle,
+  type LineHeightMode,
+  type TextAlignMode,
 } from "../../components/WorksheetRibbon";
 import LessonExtrasPanel, {
   type TippKarte,
@@ -100,6 +102,10 @@ import {
   MessageSquare,
   MoveVertical,
   RotateCcw,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
 } from "lucide-react";
 
 interface InsertedObject {
@@ -180,6 +186,7 @@ interface Aufgabe {
   text: string;
   schreiblinien: number;
   spacingTop?: number;
+  textAlign?: TextAlignMode;
 }
 
 interface Loesung {
@@ -199,9 +206,13 @@ interface PartnerBData {
   wortliste?: string[];
   aufgaben: Aufgabe[];
   headerSpacingTop?: number;
+  subtitleSpacingTop?: number;
   titleSpacingTop?: number;
   materialSpacingTop?: number;
   wortlisteSpacingTop?: number;
+  subtitleAlign?: TextAlignMode;
+  titleAlign?: TextAlignMode;
+  materialAlign?: TextAlignMode;
 }
 
 type LayoutTemplateType = "modern" | "klassisch" | "grundschule";
@@ -228,6 +239,7 @@ interface StudioStateSnapshot {
   customAccentHex?: string;
   compactMode?: boolean;
   spacingMode?: SpacingMode;
+  lineHeightMode?: LineHeightMode;
 }
 
 interface WorksheetData {
@@ -245,11 +257,17 @@ interface WorksheetData {
   musterloesung: Loesung[];
   ablaufHinweis?: string;
   headerSpacingTop?: number;
+  subtitleSpacingTop?: number;
   titleSpacingTop?: number;
   ablaufSpacingTop?: number;
   materialSpacingTop?: number;
   wortlisteSpacingTop?: number;
   footerSpacingTop?: number;
+  subtitleAlign?: TextAlignMode;
+  titleAlign?: TextAlignMode;
+  ablaufAlign?: TextAlignMode;
+  materialAlign?: TextAlignMode;
+  wortlisteAlign?: TextAlignMode;
   isPartnerarbeit?: boolean;
   partnerModus?: string;
   partnerB?: PartnerBData;
@@ -1673,7 +1691,23 @@ export default function WorksheetStudio() {
   const [customAccentHex, setCustomAccentHex] = useState<string>("#3B38F2");
   const [compactMode, setCompactMode] = useState<boolean>(false);
   const [spacingMode, setSpacingMode] = useState<SpacingMode>("normal");
+  const [lineHeightMode, setLineHeightMode] = useState<LineHeightMode>("normal");
   const [activeSpacingDragId, setActiveSpacingDragId] = useState<string | null>(null);
+  type TextAlignTarget = {
+    kind:
+      | "subtitle"
+      | "title"
+      | "ablauf"
+      | "material"
+      | "wortliste"
+      | "task"
+      | "subtitleB"
+      | "titleB"
+      | "materialB"
+      | "taskB";
+    idx?: number;
+  };
+  const [focusedTextBlock, setFocusedTextBlock] = useState<TextAlignTarget | null>(null);
   const [paperColorKey, setPaperColorKey] = useState<string>("weiss");
   const [textColorKey, setTextColorKey] = useState<string>("schwarz");
   const [showCuteShapes, setShowCuteShapes] = useState<boolean>(false);
@@ -2052,7 +2086,7 @@ export default function WorksheetStudio() {
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [worksheet, insertedObjects, fontSizeMode, fontStyle, layoutTemplate, answerStyle, showCuteShapes, showAfb, syllableColors, pageBorderStyle, compactMode, spacingMode]);
+  }, [worksheet, insertedObjects, fontSizeMode, fontStyle, layoutTemplate, answerStyle, showCuteShapes, showAfb, syllableColors, pageBorderStyle, compactMode, spacingMode, lineHeightMode]);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -2075,6 +2109,7 @@ export default function WorksheetStudio() {
     customAccentHex,
     compactMode,
     spacingMode,
+    lineHeightMode,
     paperColorKey,
     textColorKey,
     fontStyle,
@@ -2094,6 +2129,7 @@ export default function WorksheetStudio() {
       setCurrentFolder("");
       setCompactMode(false);
       setSpacingMode("normal");
+      setLineHeightMode("normal");
       return;
     }
     setInsertedObjects(Array.isArray(st.insertedObjects) ? st.insertedObjects : []);
@@ -2107,6 +2143,16 @@ export default function WorksheetStudio() {
         : "normal";
     setSpacingMode(nextSpacing);
     setCompactMode(nextSpacing === "eng");
+    if (
+      st.lineHeightMode === "eng" ||
+      st.lineHeightMode === "normal" ||
+      st.lineHeightMode === "weit" ||
+      st.lineHeightMode === "sehr_weit"
+    ) {
+      setLineHeightMode(st.lineHeightMode);
+    } else {
+      setLineHeightMode("normal");
+    }
     if (st.layoutTemplate) setLayoutTemplate(st.layoutTemplate);
     if (st.accentKey) setAccentKey(st.accentKey);
     if (st.customAccentHex) setCustomAccentHex(st.customAccentHex);
@@ -2132,6 +2178,198 @@ export default function WorksheetStudio() {
       return;
     }
     document.execCommand(cmd, false);
+  };
+
+  const getTextAlignClass = (align?: TextAlignMode): string =>
+    align === "center"
+      ? "text-center"
+      : align === "right"
+      ? "text-right"
+      : align === "justify"
+      ? "text-justify"
+      : "text-left";
+
+  const getAlignForTarget = (target: TextAlignTarget | null): TextAlignMode => {
+    if (!target || !worksheet) return "left";
+    switch (target.kind) {
+      case "subtitle":
+        return worksheet.subtitleAlign || "left";
+      case "title":
+        return worksheet.titleAlign || "left";
+      case "ablauf":
+        return worksheet.ablaufAlign || "left";
+      case "material":
+        return worksheet.materialAlign || "left";
+      case "wortliste":
+        return worksheet.wortlisteAlign || "left";
+      case "task":
+        return (typeof target.idx === "number" && worksheet.aufgaben[target.idx]?.textAlign) || "left";
+      case "subtitleB":
+        return worksheet.partnerB?.subtitleAlign || "left";
+      case "titleB":
+        return worksheet.partnerB?.titleAlign || "left";
+      case "materialB":
+        return worksheet.partnerB?.materialAlign || "left";
+      case "taskB":
+        return (
+          (typeof target.idx === "number" && worksheet.partnerB?.aufgaben?.[target.idx]?.textAlign) ||
+          "left"
+        );
+      default:
+        return "left";
+    }
+  };
+
+  const applyAlignToTarget = (target: TextAlignTarget | null, align: TextAlignMode) => {
+    if (!worksheet) return;
+    if (!target) {
+      setSavedNotice("Tipp: Klicke zuerst in eine Überschrift, einen Text oder eine Aufgabe, um sie auszurichten");
+      setTimeout(() => setSavedNotice(null), 3200);
+      return;
+    }
+    pushUndoSnapshot();
+    setWorksheet((prev) => {
+      if (!prev) return prev;
+      switch (target.kind) {
+        case "subtitle":
+          return { ...prev, subtitleAlign: align };
+        case "title":
+          return { ...prev, titleAlign: align };
+        case "ablauf":
+          return { ...prev, ablaufAlign: align };
+        case "material":
+          return { ...prev, materialAlign: align };
+        case "wortliste":
+          return { ...prev, wortlisteAlign: align };
+        case "task":
+          if (typeof target.idx !== "number") return prev;
+          return {
+            ...prev,
+            aufgaben: prev.aufgaben.map((a, i) =>
+              i === target.idx ? { ...a, textAlign: align } : a
+            ),
+          };
+        case "subtitleB":
+          return prev.partnerB
+            ? { ...prev, partnerB: { ...prev.partnerB, subtitleAlign: align } }
+            : prev;
+        case "titleB":
+          return prev.partnerB
+            ? { ...prev, partnerB: { ...prev.partnerB, titleAlign: align } }
+            : prev;
+        case "materialB":
+          return prev.partnerB
+            ? { ...prev, partnerB: { ...prev.partnerB, materialAlign: align } }
+            : prev;
+        case "taskB":
+          if (typeof target.idx !== "number" || !prev.partnerB) return prev;
+          return {
+            ...prev,
+            partnerB: {
+              ...prev.partnerB,
+              aufgaben: (prev.partnerB.aufgaben || []).map((a, i) =>
+                i === target.idx ? { ...a, textAlign: align } : a
+              ),
+            },
+          };
+        default:
+          return prev;
+      }
+    });
+  };
+
+  const isFocusedTarget = (target: TextAlignTarget): boolean =>
+    Boolean(
+      focusedTextBlock &&
+        focusedTextBlock.kind === target.kind &&
+        focusedTextBlock.idx === target.idx
+    );
+
+  const renderInlineFormatBar = (
+    target: TextAlignTarget,
+    positionClass = "absolute -top-8 left-1/2 -translate-x-1/2 z-30"
+  ) => {
+    if (!isFocusedTarget(target)) return null;
+    const curAlign = getAlignForTarget(target);
+    return (
+      <div
+        data-inline-format-bar={`${target.kind}${typeof target.idx === "number" ? `-${target.idx}` : ""}`}
+        onMouseDown={(e) => e.preventDefault()}
+        className={`no-print print:hidden ${positionClass} inline-flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white/98 px-1.5 py-0.5 shadow-md text-[11px] whitespace-nowrap`}
+      >
+        <button
+          type="button"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            applyInlineFormat("bold");
+          }}
+          title="Fett (Strg+B)"
+          className="w-5.5 h-5 rounded hover:bg-indigo-50 text-slate-700 hover:text-[#3B38F2] font-extrabold cursor-pointer flex items-center justify-center"
+        >
+          B
+        </button>
+        <button
+          type="button"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            applyInlineFormat("italic");
+          }}
+          title="Kursiv (Strg+I)"
+          className="w-5.5 h-5 rounded hover:bg-indigo-50 text-slate-700 hover:text-[#3B38F2] italic font-serif font-bold cursor-pointer flex items-center justify-center"
+        >
+          I
+        </button>
+        <button
+          type="button"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            applyInlineFormat("underline");
+          }}
+          title="Unterstrichen (Strg+U)"
+          className="w-5.5 h-5 rounded hover:bg-indigo-50 text-slate-700 hover:text-[#3B38F2] underline font-semibold cursor-pointer flex items-center justify-center"
+        >
+          U
+        </button>
+        <button
+          type="button"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            applyInlineFormat("strikeThrough");
+          }}
+          title="Durchgestrichen (Strg+Umschalt+X)"
+          className="w-5.5 h-5 rounded hover:bg-indigo-50 text-slate-700 hover:text-[#3B38F2] line-through font-semibold cursor-pointer flex items-center justify-center"
+        >
+          S
+        </button>
+        <span className="h-3.5 w-px bg-slate-200 mx-0.5" />
+        {(
+          [
+            { id: "left", label: "Linksbündig", Icon: AlignLeft },
+            { id: "center", label: "Zentriert", Icon: AlignCenter },
+            { id: "right", label: "Rechtsbündig", Icon: AlignRight },
+            { id: "justify", label: "Blocksatz", Icon: AlignJustify },
+          ] as const
+        ).map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              applyAlignToTarget(target, id);
+            }}
+            title={label}
+            aria-label={label}
+            className={`w-5.5 h-5 rounded cursor-pointer flex items-center justify-center transition ${
+              curAlign === id
+                ? "bg-indigo-50 text-[#3B38F2]"
+                : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            <Icon className="w-3 h-3" />
+          </button>
+        ))}
+      </div>
+    );
   };
 
   const handleChangeSpacingMode = (mode: SpacingMode) => {
@@ -2165,6 +2403,7 @@ export default function WorksheetStudio() {
   const hasCustomSpacing = Boolean(
     worksheet &&
       ((worksheet.headerSpacingTop ?? 0) !== 0 ||
+        (worksheet.subtitleSpacingTop ?? 0) !== 0 ||
         (worksheet.titleSpacingTop ?? 0) !== 0 ||
         (worksheet.ablaufSpacingTop ?? 0) !== 0 ||
         (worksheet.materialSpacingTop ?? 0) !== 0 ||
@@ -2172,6 +2411,7 @@ export default function WorksheetStudio() {
         (worksheet.footerSpacingTop ?? 0) !== 0 ||
         (worksheet.aufgaben || []).some((a) => (a.spacingTop ?? 0) !== 0) ||
         (worksheet.partnerB?.headerSpacingTop ?? 0) !== 0 ||
+        (worksheet.partnerB?.subtitleSpacingTop ?? 0) !== 0 ||
         (worksheet.partnerB?.titleSpacingTop ?? 0) !== 0 ||
         (worksheet.partnerB?.materialSpacingTop ?? 0) !== 0 ||
         (worksheet.partnerB?.wortlisteSpacingTop ?? 0) !== 0 ||
@@ -2187,6 +2427,7 @@ export default function WorksheetStudio() {
       return {
         ...prev,
         headerSpacingTop: 0,
+        subtitleSpacingTop: 0,
         titleSpacingTop: 0,
         ablaufSpacingTop: 0,
         materialSpacingTop: 0,
@@ -2198,6 +2439,7 @@ export default function WorksheetStudio() {
               partnerB: {
                 ...prev.partnerB,
                 headerSpacingTop: 0,
+                subtitleSpacingTop: 0,
                 titleSpacingTop: 0,
                 materialSpacingTop: 0,
                 wortlisteSpacingTop: 0,
@@ -2286,14 +2528,40 @@ export default function WorksheetStudio() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const key = e.key.toLowerCase();
       const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable)
-      ) {
+      const inEditable = Boolean(
+        target && (target.isContentEditable || target.closest("[contenteditable='true']"))
+      );
+
+      // Textformatierung direkt per Strg/Cmd + B / I / U / Umschalt+X im Arbeitsblatt
+      if (inEditable) {
+        if (key === "b") {
+          e.preventDefault();
+          document.execCommand("bold", false);
+          return;
+        }
+        if (key === "i") {
+          e.preventDefault();
+          document.execCommand("italic", false);
+          return;
+        }
+        if (key === "u") {
+          e.preventDefault();
+          document.execCommand("underline", false);
+          return;
+        }
+        if (key === "x" && e.shiftKey) {
+          e.preventDefault();
+          document.execCommand("strikeThrough", false);
+          return;
+        }
+        return;
+      }
+
+      if (key !== "z") return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
         return;
       }
       e.preventDefault();
@@ -2341,6 +2609,10 @@ export default function WorksheetStudio() {
     floatingStickers,
     layoutTemplate,
     accentKey,
+    customAccentHex,
+    compactMode,
+    spacingMode,
+    lineHeightMode,
     paperColorKey,
     textColorKey,
     fontStyle,
@@ -2387,7 +2659,9 @@ export default function WorksheetStudio() {
         if (validFach && validGrade) {
           const topics = getCurriculumTopicsForRegion(reg, validSf, validFach, validGrade);
           setThema(topics[0] || "");
-          applySmartDefaults(validFach, validGrade);
+          // Wenn bereits ein gespeicherter Entwurf geladen wurde, visuelle Blatt-Einstellungen (wie AFB aus) NICHT überschreiben!
+          const hasDraft = Boolean(localStorage.getItem("lehrreich_draft_v1"));
+          applySmartDefaults(validFach, validGrade, hasDraft);
         }
       }
     } catch {
@@ -3334,7 +3608,11 @@ export default function WorksheetStudio() {
     };
   };
 
-  const applySmartDefaults = (targetFach: string, targetKlasse: string) => {
+  const applySmartDefaults = (
+    targetFach: string,
+    targetKlasse: string,
+    skipVisualDefaults = false
+  ) => {
     const isPrimary = /Klasse [1-4]\b/.test(targetKlasse);
     const isMath = targetFach.toLowerCase().includes("mathe");
     const isMathOrScience = ["Mathematik", "Physik", "Chemie"].includes(targetFach);
@@ -3358,7 +3636,11 @@ export default function WorksheetStudio() {
       setMaterialFormat("text");
     }
 
-    // Visuelle Blatt-Formatierung (Karo/Linien, AFB, Rahmen) NICHT auf ein bereits offenes Blatt anwenden!
+    // Visuelle Blatt-Formatierung (Karo/Linien, AFB, Schrift) NICHT auf ein bereits offenes/geladenes Blatt anwenden!
+    if (skipVisualDefaults) {
+      pendingVisualDefaultsRef.current = null;
+      return;
+    }
     if (!worksheet) {
       pendingVisualDefaultsRef.current = null;
       applyVisualSmartDefaults(targetFach, targetKlasse);
@@ -4946,10 +5228,26 @@ export default function WorksheetStudio() {
         spacing: { after: 200 },
       }),
       new Paragraph({
-        children: [new TextRun({ text: worksheet.titel, bold: true, size: 32, color: "0F172A" })],
+        alignment:
+          worksheet.titleAlign === "center"
+            ? AlignmentType.CENTER
+            : worksheet.titleAlign === "right"
+            ? AlignmentType.RIGHT
+            : worksheet.titleAlign === "justify"
+            ? AlignmentType.JUSTIFIED
+            : AlignmentType.LEFT,
+        children: buildFormattedRuns(worksheet.titel, 32, "0F172A").map((r) => r),
         spacing: { after: 80 },
       }),
       new Paragraph({
+        alignment:
+          worksheet.subtitleAlign === "center"
+            ? AlignmentType.CENTER
+            : worksheet.subtitleAlign === "right"
+            ? AlignmentType.RIGHT
+            : worksheet.subtitleAlign === "justify"
+            ? AlignmentType.JUSTIFIED
+            : AlignmentType.LEFT,
         children: [
           new TextRun({
             text: sheetIsExam
@@ -4964,15 +5262,34 @@ export default function WorksheetStudio() {
       }),
     ];
 
+    const toDocxAlign = (al?: TextAlignMode) =>
+      al === "center"
+        ? AlignmentType.CENTER
+        : al === "right"
+        ? AlignmentType.RIGHT
+        : al === "justify"
+        ? AlignmentType.JUSTIFIED
+        : AlignmentType.LEFT;
+
+    const docxLineSpacing =
+      lineHeightMode === "eng"
+        ? 280
+        : lineHeightMode === "weit"
+        ? 410
+        : lineHeightMode === "sehr_weit"
+        ? 470
+        : 340;
+
     if (worksheet.isPartnerarbeit && worksheet.ablaufHinweis) {
       docxChildren.push(
         new Paragraph({
+          alignment: toDocxAlign(worksheet.ablaufAlign),
           border: { left: { color: accentHex, space: 8, style: BorderStyle.SINGLE, size: 16 } },
           children: [
             new TextRun({ text: "Ablauf der Partnerarbeit (Blatt A): ", bold: true, size: 20, color: accentHex }),
-            new TextRun({ text: worksheet.ablaufHinweis, size: 20 }),
+            ...buildFormattedRuns(worksheet.ablaufHinweis, 20),
           ],
-          spacing: { after: 200 },
+          spacing: { after: 200, line: docxLineSpacing },
         })
       );
     }
@@ -4997,21 +5314,23 @@ export default function WorksheetStudio() {
       if (worksheet.materialTyp === "infobox") {
         docxChildren.push(
           new Paragraph({
+            alignment: toDocxAlign(worksheet.materialAlign),
             border: { left: { color: accentHex, space: 10, style: BorderStyle.SINGLE, size: 18 } },
             children: [
               new TextRun({ text: `${worksheet.infoboxTitel || "Merkkasten"}`, bold: true, size: 22, color: accentHex }),
               new TextRun({ text: "", break: 1 }),
               ...buildFormattedRuns(worksheet.einstiegstext, 21),
             ],
-            spacing: { before: matBefore, after: baseAfterTwips },
+            spacing: { before: matBefore, after: baseAfterTwips, line: docxLineSpacing },
           })
         );
       } else {
         docxChildren.push(
           new Paragraph({
+            alignment: toDocxAlign(worksheet.materialAlign),
             border: { left: { color: accentHex, space: 10, style: BorderStyle.SINGLE, size: 16 } },
             children: buildFormattedRuns(worksheet.einstiegstext, 21),
-            spacing: { before: matBefore, after: baseAfterTwips },
+            spacing: { before: matBefore, after: baseAfterTwips, line: docxLineSpacing },
           })
         );
       }
@@ -5052,6 +5371,7 @@ export default function WorksheetStudio() {
     if (worksheet.wortliste && worksheet.wortliste.length > 0) {
       docxChildren.push(
         new Paragraph({
+          alignment: toDocxAlign(worksheet.wortlisteAlign),
           children: [
             new TextRun({ text: "Worterklärung: ", bold: true, size: 20 }),
             new TextRun({ text: worksheet.wortliste.join("  •  "), size: 20 }),
@@ -5059,6 +5379,7 @@ export default function WorksheetStudio() {
           spacing: {
             before: toTwips(0, worksheet.wortlisteSpacingTop),
             after: baseAfterTwips,
+            line: docxLineSpacing,
           },
         })
       );
@@ -5089,12 +5410,17 @@ export default function WorksheetStudio() {
 
       docxChildren.push(
         new Paragraph({
+          alignment: toDocxAlign(aufg.textAlign),
           children: [
             new TextRun({ text: `${aufg.nummer}. `, bold: true, size: 22 }),
             ...buildFormattedRuns(cleanBody, 22),
             ...(suffix ? [new TextRun({ text: suffix, size: 18, color: "64748B" })] : []),
           ],
-          spacing: { before: toTwips(baseBeforeTwips, aufg.spacingTop), after: spacingMode === "eng" ? 80 : 120 },
+          spacing: {
+            before: toTwips(baseBeforeTwips, aufg.spacingTop),
+            after: spacingMode === "eng" ? 80 : 120,
+            line: docxLineSpacing,
+          },
         })
       );
 
@@ -7488,6 +7814,10 @@ export default function WorksheetStudio() {
                   fontStyle={fontStyle}
                   onChangeFontStyle={setFontStyle}
                   onFormatText={applyInlineFormat}
+                  activeTextAlign={getAlignForTarget(focusedTextBlock)}
+                  onChangeTextAlign={(al) => applyAlignToTarget(focusedTextBlock, al)}
+                  lineHeightMode={lineHeightMode}
+                  onChangeLineHeightMode={setLineHeightMode}
                   answerStyle={answerStyle}
                   onChangeAnswerStyle={setAnswerStyle}
                   paperColors={PAPER_COLORS}
@@ -7641,9 +7971,16 @@ export default function WorksheetStudio() {
                 {/* DIN A4 BLATT (JEDES ELEMENT DIREKT EDITIERBAR) */}
                   <div
                   ref={sheetRef}
-                  onPointerDown={() => setSelectedStickerId(null)}
+                  onPointerDown={(e) => {
+                    setSelectedStickerId(null);
+                    const target = e.target as HTMLElement;
+                    if (!target.closest("[contenteditable='true'], [data-inline-format-bar]")) {
+                      setFocusedTextBlock(null);
+                    }
+                  }}
                   data-text-colored={textColorKey !== "schwarz" ? "true" : "false"}
                   data-font-size={fontSizeMode}
+                  data-line-height={lineHeightMode}
                   style={{
                     backgroundColor: activePaper.hex,
                     ["--sheet-text" as string]: activeText.hex,
@@ -7842,10 +8179,51 @@ export default function WorksheetStudio() {
                         </span>
                       </div>
                     </div>
-                  {/* TITEL & UNTERTITEL (EDITIERBAR & SCHIEBBAR) */}
+                  {/* SUB-ÜBERSCHRIFT (SEPARAT SCHIEBBAR, FORMATIERBAR & AUSRICHTBAR) */}
+                  {worksheet.untertitel && (
+                    <div
+                      data-subtitle-block="A"
+                      style={{ marginTop: `${baseBlockGap + (worksheet.subtitleSpacingTop ?? 0)}px` }}
+                      className={`group relative rounded-md transition ${
+                        activeSpacingDragId === "subtitle-A" ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20" : ""
+                      }`}
+                    >
+                      {renderSpacingHandle(
+                        "subtitle-A",
+                        worksheet.subtitleSpacingTop ?? 0,
+                        -(baseBlockGap + 4),
+                        180,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, subtitleSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-0 z-20"
+                      )}
+                      {renderInlineFormatBar({ kind: "subtitle" }, "absolute -top-8 right-0 z-30")}
+                      <p
+                        contentEditable
+                        suppressContentEditableWarning
+                        onFocus={() => setFocusedTextBlock({ kind: "subtitle" })}
+                        onBlur={(e) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, untertitel: domToFormattedMarkup(e.currentTarget) } : prev
+                          )
+                        }
+                        className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                          worksheet.subtitleAlign
+                        )}`}
+                      >
+                        {renderFormattedText(worksheet.untertitel, false)}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* HAUPT-ÜBERSCHRIFT / TITEL (SEPARAT SCHIEBBAR, FORMATIERBAR & AUSRICHTBAR) */}
                   <div
                     data-title-block="A"
-                    style={{ marginTop: `${baseBlockGap + (worksheet.titleSpacingTop ?? 0)}px` }}
+                    style={{
+                      marginTop: `${(worksheet.untertitel ? 4 : baseBlockGap) + (worksheet.titleSpacingTop ?? 0)}px`,
+                    }}
                     className={`group relative flex items-start justify-between gap-4 rounded-lg transition ${
                       activeSpacingDragId === "title-A" ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20" : ""
                     }`}
@@ -7861,29 +8239,20 @@ export default function WorksheetStudio() {
                         ),
                       "absolute -top-3.5 left-0 z-20"
                     )}
+                    {renderInlineFormatBar({ kind: "title" }, "absolute -top-8 right-0 z-30")}
                     <div className="flex-1">
-                      <p
-                        contentEditable
-                        suppressContentEditableWarning
-                        onBlur={(e) =>
-                          setWorksheet((prev) =>
-                            prev ? { ...prev, untertitel: domToFormattedMarkup(e.currentTarget) } : prev
-                          )
-                        }
-                        className="text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
-                      >
-                        {renderFormattedText(worksheet.untertitel, false)}
-                      </p>
-
                       <h1
                         contentEditable
                         suppressContentEditableWarning
+                        onFocus={() => setFocusedTextBlock({ kind: "title" })}
                         onBlur={(e) =>
                           setWorksheet((prev) =>
                             prev ? { ...prev, titel: domToFormattedMarkup(e.currentTarget) } : prev
                           )
                         }
-                        className="font-bold text-slate-950 mt-1 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
+                        className={`font-bold text-slate-950 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                          worksheet.titleAlign
+                        )}`}
                       >
                         {renderFormattedText(worksheet.titel, false)}
                       </h1>
@@ -7914,14 +8283,16 @@ export default function WorksheetStudio() {
                           ),
                         "absolute -top-3.5 left-2 z-20"
                       )}
+                      {renderInlineFormatBar({ kind: "ablauf" }, "absolute -top-8 right-2 z-30")}
                       <span className="text-base leading-none mt-0.5">🤝</span>
-                      <div>
+                      <div className="flex-1">
                         <span className="font-bold text-[#3B38F2] uppercase tracking-wide text-[10px] block mb-0.5">
                           Ablauf der Partnerarbeit (Blatt A)
                         </span>
                         <p
                           contentEditable
                           suppressContentEditableWarning
+                          onFocus={() => setFocusedTextBlock({ kind: "ablauf" })}
                           onBlur={(e) =>
                             setWorksheet((prev) =>
                               prev
@@ -7929,7 +8300,7 @@ export default function WorksheetStudio() {
                                 : prev
                             )
                           }
-                          className="outline-none leading-snug"
+                          className={`outline-none leading-snug ${getTextAlignClass(worksheet.ablaufAlign)}`}
                         >
                           {renderFormattedText(worksheet.ablaufHinweis, false)}
                         </p>
@@ -7973,6 +8344,7 @@ export default function WorksheetStudio() {
                           ),
                         "absolute -top-3.5 left-1 z-20"
                       )}
+                      {renderInlineFormatBar({ kind: "material" }, "absolute -top-8 left-1/2 -translate-x-1/2 z-30")}
                       <button
                         type="button"
                         onClick={() => {
@@ -7995,6 +8367,7 @@ export default function WorksheetStudio() {
                         <p
                           contentEditable
                           suppressContentEditableWarning
+                          onFocus={() => setFocusedTextBlock({ kind: "material" })}
                           onBlur={(e) =>
                             setWorksheet((prev) =>
                               prev
@@ -8002,7 +8375,9 @@ export default function WorksheetStudio() {
                                 : prev
                             )
                           }
-                          className="text-sm text-slate-700 mb-2.5 font-medium outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 pr-20"
+                          className={`text-sm text-slate-700 mb-2.5 font-medium outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 pr-20 ${getTextAlignClass(
+                            worksheet.materialAlign
+                          )}`}
                         >
                           {renderFormattedText(worksheet.einstiegstext, syllableColors)}
                         </p>
@@ -8015,6 +8390,7 @@ export default function WorksheetStudio() {
                                 key={i}
                                 contentEditable
                                 suppressContentEditableWarning
+                                onFocus={() => setFocusedTextBlock({ kind: "material" })}
                                 onBlur={(e) => {
                                   if (!worksheet.tabelle) return;
                                   const nextSpalten = [...worksheet.tabelle.spalten];
@@ -8039,6 +8415,7 @@ export default function WorksheetStudio() {
                                   key={cIdx}
                                   contentEditable
                                   suppressContentEditableWarning
+                                  onFocus={() => setFocusedTextBlock({ kind: "material" })}
                                   onBlur={(e) => updateTableCell(rIdx, cIdx, domToFormattedMarkup(e.currentTarget))}
                                   className="border border-slate-300 px-3 py-2 text-slate-800 outline-none focus:bg-indigo-50/40"
                                 >
@@ -8075,6 +8452,7 @@ export default function WorksheetStudio() {
                           ),
                         "absolute -top-3.5 left-2 z-20"
                       )}
+                      {renderInlineFormatBar({ kind: "material" }, "absolute -top-8 left-1/2 -translate-x-1/2 z-30")}
                       <button
                         type="button"
                         onClick={() => {
@@ -8095,6 +8473,7 @@ export default function WorksheetStudio() {
                       <div
                         contentEditable
                         suppressContentEditableWarning
+                        onFocus={() => setFocusedTextBlock({ kind: "material" })}
                         onBlur={(e) =>
                           setWorksheet((prev) =>
                             prev
@@ -8102,13 +8481,16 @@ export default function WorksheetStudio() {
                               : prev
                           )
                         }
-                        className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 pr-20 outline-none focus:bg-white/70 rounded px-1 -mx-1"
+                        className={`text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 pr-20 outline-none focus:bg-white/70 rounded px-1 -mx-1 ${getTextAlignClass(
+                          worksheet.materialAlign
+                        )}`}
                       >
                         {renderFormattedText(worksheet.infoboxTitel || "Merkkasten & Übersicht", false)}
                       </div>
                       <div
                         contentEditable
                         suppressContentEditableWarning
+                        onFocus={() => setFocusedTextBlock({ kind: "material" })}
                         onBlur={(e) =>
                           setWorksheet((prev) =>
                             prev
@@ -8116,7 +8498,9 @@ export default function WorksheetStudio() {
                               : prev
                           )
                         }
-                        className="whitespace-pre-line font-medium outline-none focus:bg-white/70 rounded px-1 -mx-1"
+                        className={`whitespace-pre-line font-medium outline-none focus:bg-white/70 rounded px-1 -mx-1 ${getTextAlignClass(
+                          worksheet.materialAlign
+                        )}`}
                       >
                         {renderFormattedText(worksheet.einstiegstext, syllableColors)}
                       </div>
@@ -8139,6 +8523,7 @@ export default function WorksheetStudio() {
                           ),
                         "absolute -top-3.5 left-2 z-20"
                       )}
+                      {renderInlineFormatBar({ kind: "material" }, "absolute -top-8 left-1/2 -translate-x-1/2 z-30")}
                       <button
                         type="button"
                         onClick={() => {
@@ -8158,6 +8543,7 @@ export default function WorksheetStudio() {
                       <div
                         contentEditable
                         suppressContentEditableWarning
+                        onFocus={() => setFocusedTextBlock({ kind: "material" })}
                         onBlur={(e) =>
                           setWorksheet((prev) =>
                             prev
@@ -8172,7 +8558,9 @@ export default function WorksheetStudio() {
                         }
                         className={`${theme.softBg} border-l-4 ${theme.border} ${
                           compactMode ? "p-3" : "p-4"
-                        } pr-24 rounded-r-lg text-sm text-slate-800 whitespace-pre-line outline-none focus:ring-2 focus:ring-indigo-300`}
+                        } pr-24 rounded-r-lg text-sm text-slate-800 whitespace-pre-line outline-none focus:ring-2 focus:ring-indigo-300 ${getTextAlignClass(
+                          worksheet.materialAlign
+                        )}`}
                       >
                         {renderFormattedText(worksheet.einstiegstext, syllableColors)}
                       </div>
@@ -8198,6 +8586,7 @@ export default function WorksheetStudio() {
                           ),
                         "absolute -top-3.5 left-2 z-20"
                       )}
+                      {renderInlineFormatBar({ kind: "wortliste" }, "absolute -top-8 left-1/2 -translate-x-1/2 z-30")}
                       <button
                         type="button"
                         onClick={() => {
@@ -8210,13 +8599,26 @@ export default function WorksheetStudio() {
                         <Trash2 className="w-3 h-3" />
                         <span>Entfernen</span>
                       </button>
-                      <span className="font-bold text-amber-900 block mb-1 pr-20">
+                      <span
+                        className={`font-bold text-amber-900 block mb-1 pr-20 ${getTextAlignClass(
+                          worksheet.wortlisteAlign
+                        )}`}
+                      >
                         Worterklärung & Fachbegriffe:
                       </span>
                       <div
                         contentEditable
                         suppressContentEditableWarning
-                        className="flex flex-wrap gap-x-4 gap-y-1 text-slate-700 outline-none"
+                        onFocus={() => setFocusedTextBlock({ kind: "wortliste" })}
+                        className={`flex flex-wrap gap-x-4 gap-y-1 text-slate-700 outline-none ${
+                          worksheet.wortlisteAlign === "center"
+                            ? "justify-center text-center"
+                            : worksheet.wortlisteAlign === "right"
+                            ? "justify-end text-right"
+                            : worksheet.wortlisteAlign === "justify"
+                            ? "justify-between text-justify"
+                            : "justify-start text-left"
+                        }`}
                       >
                         {worksheet.wortliste.map((wort, idx) => (
                           <span key={idx}>• {wort}</span>
@@ -8427,7 +8829,11 @@ export default function WorksheetStudio() {
                           </div>
                         ) : (
                           <>
-                            <div className="flex items-start justify-between gap-2">
+                            <div className="relative flex items-start justify-between gap-2">
+                              {renderInlineFormatBar(
+                                { kind: "task", idx },
+                                "absolute -top-8 left-1/2 -translate-x-1/2 z-30"
+                              )}
                               <div className="flex items-start gap-2.5 flex-1">
                                 {layoutTemplate === "grundschule" && (
                                   <span style={{ backgroundColor: theme.hex }} className="shrink-0 w-7 h-7 rounded-full text-white font-bold text-sm flex items-center justify-center mt-0.5 shadow-2xs">
@@ -8437,10 +8843,11 @@ export default function WorksheetStudio() {
                                 <p
                                   contentEditable
                                   suppressContentEditableWarning
+                                  onFocus={() => setFocusedTextBlock({ kind: "task", idx })}
                                   onBlur={(e) => updateAufgabeText(idx, domToFormattedMarkup(e.currentTarget))}
                                   className={`text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 ${
                                     layoutTemplate === "grundschule" ? "text-[15px] leading-relaxed" : "text-sm"
-                                  }`}
+                                  } ${getTextAlignClass(aufg.textAlign)}`}
                                 >
                                   {layoutTemplate !== "grundschule" && (
                                     <span data-task-number="true" contentEditable={false} className="font-bold mr-1.5 select-none">
@@ -8665,9 +9072,16 @@ export default function WorksheetStudio() {
 
                       {/* SEITE 2: BLATT B (PARTNER B) */}
                       <div
-                        onPointerDown={() => setSelectedStickerId(null)}
+                        onPointerDown={(e) => {
+                          setSelectedStickerId(null);
+                          const target = e.target as HTMLElement;
+                          if (!target.closest("[contenteditable='true'], [data-inline-format-bar]")) {
+                            setFocusedTextBlock(null);
+                          }
+                        }}
                         data-text-colored={textColorKey !== "schwarz" ? "true" : "false"}
                         data-font-size={fontSizeMode}
+                        data-line-height={lineHeightMode}
                         style={{
                           backgroundColor: activePaper.hex,
                           ["--sheet-text" as string]: activeText.hex,
@@ -8678,51 +9092,6 @@ export default function WorksheetStudio() {
                             : "p-4 sm:py-[11mm] sm:px-[14mm] leading-relaxed"
                         } shadow-lg border border-slate-200 text-slate-900 ${fontClass}`}
                       >
-                        {pageBorderStyle === "classic" && (
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-[7mm] rounded-sm border-2 border-slate-300/90"
-                          />
-                        )}
-                        {pageBorderStyle === "dots" && (
-                          <div
-                            aria-hidden="true"
-                            style={{ borderColor: `${theme.hex}88` }}
-                            className="pointer-events-none absolute inset-[6.5mm] rounded-2xl border-[3px] border-dotted"
-                          />
-                        )}
-                        {pageBorderStyle === "stars" && (
-                          <div
-                            aria-hidden="true"
-                            style={{ borderColor: `${theme.hex}88` }}
-                            className="pointer-events-none absolute inset-[6.5mm] rounded-2xl border-2 border-dashed"
-                          >
-                            <span
-                              style={{ color: theme.hex, backgroundColor: activePaper.hex }}
-                              className="absolute -top-2.5 -left-2 px-1 text-sm leading-none"
-                            >
-                              ★
-                            </span>
-                            <span
-                              style={{ color: theme.hex, backgroundColor: activePaper.hex }}
-                              className="absolute -top-2.5 -right-2 px-1 text-sm leading-none"
-                            >
-                              ★
-                            </span>
-                            <span
-                              style={{ color: theme.hex, backgroundColor: activePaper.hex }}
-                              className="absolute -bottom-2.5 -left-2 px-1 text-sm leading-none"
-                            >
-                              ★
-                            </span>
-                            <span
-                              style={{ color: theme.hex, backgroundColor: activePaper.hex }}
-                              className="absolute -bottom-2.5 -right-2 px-1 text-sm leading-none"
-                            >
-                              ★
-                            </span>
-                          </div>
-                        )}
                         <div
                           onDragOver={(e) => {
                             if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
@@ -8735,14 +9104,14 @@ export default function WorksheetStudio() {
                             if (!raw) return;
                             e.preventDefault();
                             const rect = e.currentTarget.getBoundingClientRect();
-                            const pxPerMm = rect.width / 178;
+                            const pxPerMm = rect.width / 182;
                             const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
                             const yMm = Math.max(4, Math.min(540, (e.clientY - rect.top) / pxPerMm));
                             try {
                               addFloatingSticker(JSON.parse(raw), "B", x, yMm);
                             } catch {}
                           }}
-                          className="print-inner-content relative w-full min-h-[269mm]"
+                          className="print-inner-content relative w-full min-h-[264mm]"
                         >
                         {renderFloatingStickers("B")}
 
@@ -8753,7 +9122,7 @@ export default function WorksheetStudio() {
                               ? { marginTop: `${worksheet.partnerB.headerSpacingTop}px` }
                               : {}),
                           }}
-                          className={`group relative border-b-2 ${theme.border} pb-3 mb-5 flex justify-between items-end text-xs text-slate-600 transition ${
+                          className={`group relative border-b-2 ${theme.border} pb-3 flex justify-between items-end text-xs text-slate-600 transition ${
                             activeSpacingDragId === "header-B" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
                           }`}
                         >
@@ -8795,12 +9164,64 @@ export default function WorksheetStudio() {
                           </div>
                         </div>
 
+                        {(worksheet.partnerB.untertitel || worksheet.untertitel) && (
+                          <div
+                            style={{
+                              marginTop: `${baseBlockGap + (worksheet.partnerB.subtitleSpacingTop ?? 0)}px`,
+                            }}
+                            className={`group relative rounded-md transition ${
+                              activeSpacingDragId === "subtitle-B"
+                                ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20"
+                                : ""
+                            }`}
+                          >
+                            {renderSpacingHandle(
+                              "subtitle-B",
+                              worksheet.partnerB.subtitleSpacingTop ?? 0,
+                              -(baseBlockGap + 4),
+                              180,
+                              (nextPx) =>
+                                setWorksheet((prev) =>
+                                  prev && prev.partnerB
+                                    ? {
+                                        ...prev,
+                                        partnerB: { ...prev.partnerB, subtitleSpacingTop: nextPx },
+                                      }
+                                    : prev
+                                ),
+                              "absolute -top-3.5 left-0 z-20"
+                            )}
+                            {renderInlineFormatBar({ kind: "subtitleB" }, "absolute -top-8 right-0 z-30")}
+                            <p
+                              contentEditable
+                              suppressContentEditableWarning
+                              onFocus={() => setFocusedTextBlock({ kind: "subtitleB" })}
+                              onBlur={(e) =>
+                                setWorksheet((prev) =>
+                                  prev && prev.partnerB
+                                    ? {
+                                        ...prev,
+                                        partnerB: {
+                                          ...prev.partnerB,
+                                          untertitel: domToFormattedMarkup(e.currentTarget),
+                                        },
+                                      }
+                                    : prev
+                                )
+                              }
+                              className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                                worksheet.partnerB.subtitleAlign
+                              )}`}
+                            >
+                              {renderFormattedText(worksheet.partnerB.untertitel || worksheet.untertitel, false)}
+                            </p>
+                          </div>
+                        )}
+
                         <div
-                          style={
-                            (worksheet.partnerB.titleSpacingTop ?? 0) !== 0
-                              ? { marginTop: `${worksheet.partnerB.titleSpacingTop}px` }
-                              : undefined
-                          }
+                          style={{
+                            marginTop: `${4 + (worksheet.partnerB.titleSpacingTop ?? 0)}px`,
+                          }}
                           className={`group relative mb-5 rounded-lg transition ${
                             activeSpacingDragId === "title-B" ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20" : ""
                           }`}
@@ -8808,7 +9229,7 @@ export default function WorksheetStudio() {
                           {renderSpacingHandle(
                             "title-B",
                             worksheet.partnerB.titleSpacingTop ?? 0,
-                            -24,
+                            -(baseBlockGap + 4),
                             180,
                             (nextPx) =>
                               setWorksheet((prev) =>
@@ -8818,35 +9239,19 @@ export default function WorksheetStudio() {
                               ),
                             "absolute -top-3.5 left-0 z-20"
                           )}
-                          <p
-                            contentEditable
-                            suppressContentEditableWarning
-                            onBlur={(e) =>
-                              setWorksheet((prev) =>
-                                prev && prev.partnerB
-                                  ? {
-                                      ...prev,
-                                      partnerB: {
-                                        ...prev.partnerB,
-                                        untertitel: domToFormattedMarkup(e.currentTarget),
-                                      },
-                                    }
-                                  : prev
-                              )
-                            }
-                            className="text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
-                          >
-                            {renderFormattedText(worksheet.partnerB.untertitel || worksheet.untertitel, false)}
-                          </p>
+                          {renderInlineFormatBar({ kind: "titleB" }, "absolute -top-8 right-0 z-30")}
                           <h2
                             contentEditable
                             suppressContentEditableWarning
+                            onFocus={() => setFocusedTextBlock({ kind: "titleB" })}
                             onBlur={(e) =>
                               setWorksheet((prev) =>
                                 prev ? { ...prev, titel: domToFormattedMarkup(e.currentTarget) } : prev
                               )
                             }
-                            className="font-bold text-slate-950 mt-1 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
+                            className={`font-bold text-slate-950 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                              worksheet.partnerB.titleAlign
+                            )}`}
                           >
                             {renderFormattedText(worksheet.titel, false)}
                           </h2>
@@ -9159,14 +9564,21 @@ export default function WorksheetStudio() {
                                     </button>
                                   </div>
 
-                                  <div className="flex items-start justify-between gap-2">
+                                  <div className="relative flex items-start justify-between gap-2">
+                                    {renderInlineFormatBar(
+                                      { kind: "taskB", idx },
+                                      "absolute -top-8 left-1/2 -translate-x-1/2 z-30"
+                                    )}
                                     <p
                                       contentEditable
                                       suppressContentEditableWarning
+                                      onFocus={() => setFocusedTextBlock({ kind: "taskB", idx })}
                                       onBlur={(e) =>
                                         updatePartnerBAufgabeText(idx, domToFormattedMarkup(e.currentTarget))
                                       }
-                                      className="text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 text-sm"
+                                      className={`text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 text-sm ${getTextAlignClass(
+                                        aufg.textAlign
+                                      )}`}
                                     >
                                       <span data-task-number="true" contentEditable={false} className="font-bold mr-1.5 select-none">
                                         {aufg.nummer}.

@@ -164,6 +164,26 @@
   line-height: 1.55 !important;
 }
 
+/* GLOBALER ZEILENABSTAND (1,25 / 1,55 / 1,8 / 2,05) */
+.print-sheet[data-line-height="eng"] {
+  --sheet-lh: 1.25;
+}
+.print-sheet[data-line-height="normal"] {
+  --sheet-lh: 1.55;
+}
+.print-sheet[data-line-height="weit"] {
+  --sheet-lh: 1.8;
+}
+.print-sheet[data-line-height="sehr_weit"] {
+  --sheet-lh: 2.05;
+}
+.print-sheet[data-line-height] p:not(.no-print):not(.no-print *),
+.print-sheet[data-line-height] .text-sm:not(.no-print):not(.no-print *),
+.print-sheet[data-line-height] .text-\[15px\]:not(.no-print):not(.no-print *),
+.print-sheet[data-line-height] .whitespace-pre-line:not(.no-print):not(.no-print *) {
+  line-height: var(--sheet-lh) !important;
+}
+
 @media print {
   html, body, .print-sheet {
     -webkit-print-color-adjust: exact !important;

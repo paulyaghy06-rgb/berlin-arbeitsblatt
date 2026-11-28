@@ -40,6 +40,10 @@ import {
   Minimize2,
   Check,
   Save,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
 } from "lucide-react";
 import {
   DECO_ITEMS,
@@ -83,6 +87,9 @@ export type WorksheetFontStyle =
   | "hand"
   | "mono";
 
+export type LineHeightMode = "eng" | "normal" | "weit" | "sehr_weit";
+export type TextAlignMode = "left" | "center" | "right" | "justify";
+
 interface WorksheetRibbonProps {
   // Layout & Schrift
   fontSizeMode: "klein" | "standard" | "gross";
@@ -90,6 +97,10 @@ interface WorksheetRibbonProps {
   fontStyle: WorksheetFontStyle;
   onChangeFontStyle: (fs: WorksheetFontStyle) => void;
   onFormatText?: (cmd: "bold" | "italic" | "underline" | "strikeThrough") => void;
+  activeTextAlign?: TextAlignMode;
+  onChangeTextAlign?: (align: TextAlignMode) => void;
+  lineHeightMode?: LineHeightMode;
+  onChangeLineHeightMode?: (lh: LineHeightMode) => void;
   answerStyle: "linien" | "karo" | "grundschule_lineatur" | "blanko";
   onChangeAnswerStyle: (as: "linien" | "karo" | "grundschule_lineatur" | "blanko") => void;
   paperColors: Record<string, { name: string; hex: string; swatch: string }>;
@@ -190,6 +201,10 @@ export default function WorksheetRibbon({
   fontStyle,
   onChangeFontStyle,
   onFormatText,
+  activeTextAlign = "left",
+  onChangeTextAlign,
+  lineHeightMode = "normal",
+  onChangeLineHeightMode,
   answerStyle,
   onChangeAnswerStyle,
   paperColors,
@@ -511,6 +526,21 @@ export default function WorksheetRibbon({
               </>
             )}
 
+            {onChangeLineHeightMode && (
+              <select
+                value={lineHeightMode}
+                onChange={(e) => onChangeLineHeightMode(e.target.value as LineHeightMode)}
+                title="Zeilenabstand innerhalb von Texten & Aufgaben"
+                aria-label="Zeilenabstand"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#3B38F2] focus:outline-none cursor-pointer"
+              >
+                <option value="eng">Zeilen: 1,25</option>
+                <option value="normal">Zeilen: 1,5</option>
+                <option value="weit">Zeilen: 1,8</option>
+                <option value="sehr_weit">Zeilen: 2,0</option>
+              </select>
+            )}
+
             <span className="h-4 w-px bg-slate-200 hidden sm:inline-block" />
 
             {/* Gruppe: Schriftart (6 Lehrer-Schriften) */}
@@ -576,12 +606,47 @@ export default function WorksheetRibbon({
                     e.preventDefault();
                     onFormatText("strikeThrough");
                   }}
-                  title="Durchgestrichen"
+                  title="Durchgestrichen (Strg+Umschalt+X)"
                   aria-label="Durchgestrichen"
                   className="w-6 h-5.5 rounded-md text-[11px] line-through font-semibold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
                 >
                   S
                 </button>
+              </div>
+            )}
+
+            {/* Gruppe: Text-Ausrichtung (Links, Mitte, Rechts, Blocksatz) */}
+            {onChangeTextAlign && (
+              <div
+                className="inline-flex items-center rounded-lg bg-slate-100 p-0.5 gap-0.5"
+                title="Textausrichtung des angeklickten Textblocks"
+              >
+                {(
+                  [
+                    { id: "left", label: "Linksbündig", Icon: AlignLeft },
+                    { id: "center", label: "Zentriert", Icon: AlignCenter },
+                    { id: "right", label: "Rechtsbündig", Icon: AlignRight },
+                    { id: "justify", label: "Blocksatz", Icon: AlignJustify },
+                  ] as const
+                ).map(({ id, label, Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onChangeTextAlign(id);
+                    }}
+                    title={label}
+                    aria-label={label}
+                    className={`w-6 h-5.5 rounded-md transition cursor-pointer flex items-center justify-center ${
+                      activeTextAlign === id
+                        ? "bg-white text-[#3B38F2] shadow-2xs"
+                        : "text-slate-600 hover:bg-white hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                  </button>
+                ))}
               </div>
             )}
 
