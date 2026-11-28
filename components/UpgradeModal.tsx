@@ -267,16 +267,19 @@ export default function UpgradeModal({
 
                 <div className="rounded-xl border-2 border-[#3B38F2] p-4 bg-indigo-50/30 flex flex-col justify-between relative">
                   <div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#3B38F2] uppercase tracking-wider flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5" />
                         Lehrkraft Pro
                       </span>
-                      <span className="text-[10px] font-bold bg-[#3B38F2] text-white px-2 py-0.5 rounded-full">
-                        Empfohlen
+                      <span className="text-[10px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">
+                        {SITE_CONFIG.proDiscountBadge}
                       </span>
                     </div>
-                    <div className="mt-2 flex items-baseline gap-1.5 flex-wrap">
+                    <div className="mt-2 flex items-baseline gap-2 flex-wrap">
+                      <span className="text-sm font-semibold text-slate-400 line-through">
+                        {SITE_CONFIG.proPriceRegular}
+                      </span>
                       <span className="text-2xl font-extrabold text-slate-900">
                         {SITE_CONFIG.proPriceMonthly}
                       </span>

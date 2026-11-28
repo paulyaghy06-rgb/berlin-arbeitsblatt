@@ -11,7 +11,9 @@ export const SITE_CONFIG = {
   websiteUrl: (process.env.NEXT_PUBLIC_APP_URL || "https://www.lehrreich-studio.de").trim(),
   // Kleinunternehmerregelung nach § 19 UStG (keine Ausweisung von Umsatzsteuer!)
   isSmallBusiness: true,
-  proPriceMonthly: "9,90 €",
+  proPriceRegular: "19,90 €",
+  proPriceMonthly: "9,95 €",
+  proDiscountBadge: "−50 % Einführungsrabatt",
   schoolPriceLabel: "Auf Anfrage",
   schoolMinSeats: "Ab 10 Lehrkräften",
   vatNoticeShort: "gem. § 19 UStG umsatzsteuerfrei",

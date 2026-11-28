@@ -128,6 +128,80 @@ const partnerWorksheetSchema: Schema = {
   ],
 };
 
+const gruppenarbeitSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    titel: { type: Type.STRING },
+    untertitel: { type: Type.STRING },
+    ablaufHinweis: { type: Type.STRING },
+    isGruppenarbeit: { type: Type.BOOLEAN },
+    gruppenModus: { type: Type.STRING },
+    materialTyp: { type: Type.STRING },
+    einstiegstext: { type: Type.STRING },
+    aufgaben: { type: Type.ARRAY, items: taskItemSchema },
+    gruppen: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          nummer: { type: Type.INTEGER },
+          gruppenName: { type: Type.STRING },
+          rolleOderAuftrag: { type: Type.STRING },
+          textTitel: { type: Type.STRING },
+          materialText: { type: Type.STRING },
+          wortliste: { type: Type.ARRAY, items: { type: Type.STRING } },
+          aufgaben: { type: Type.ARRAY, items: taskItemSchema },
+          tafelStichpunkte: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+        required: [
+          "nummer",
+          "gruppenName",
+          "rolleOderAuftrag",
+          "textTitel",
+          "materialText",
+          "aufgaben",
+          "tafelStichpunkte",
+        ],
+      },
+    },
+    sicherung: {
+      type: Type.OBJECT,
+      properties: {
+        titel: { type: Type.STRING },
+        arbeitsauftrag: { type: Type.STRING },
+        spalten: { type: Type.ARRAY, items: { type: Type.STRING } },
+        zeilenMusterloesung: {
+          type: Type.ARRAY,
+          items: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+      },
+      required: ["titel", "arbeitsauftrag", "spalten", "zeilenMusterloesung"],
+    },
+    musterloesung: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          nummer: { type: Type.INTEGER },
+          loesung: { type: Type.STRING },
+        },
+        required: ["nummer", "loesung"],
+      },
+    },
+  },
+  required: [
+    "titel",
+    "untertitel",
+    "ablaufHinweis",
+    "materialTyp",
+    "einstiegstext",
+    "aufgaben",
+    "gruppen",
+    "sicherung",
+    "musterloesung",
+  ],
+};
+
 function normalizeTasks(aufgaben: unknown): unknown {
   if (!Array.isArray(aufgaben)) return aufgaben;
   return aufgaben.map((a: Record<string, unknown>, idx: number) => {
@@ -183,6 +257,7 @@ export async function POST(req: Request) {
     }
 
     const isPartner = Boolean(worksheet.isPartnerarbeit && worksheet.partnerB);
+    const isGroup = Boolean(worksheet.isGruppenarbeit && Array.isArray(worksheet.gruppen) && worksheet.gruppen.length > 0);
     const isMath = isMathSubject(fach || "");
     const gradeProfile = buildGradeDidacticsInstruction(klassenstufe || "Klasse 7", "");
     const subjectProfile = buildSubjectDidacticsInstruction(
@@ -193,7 +268,9 @@ export async function POST(req: Request) {
 
     const prompt = [
       "Du bist ein erfahrener Fachlehrer und Didaktik-Experte.",
-      isPartner
+      isGroup
+        ? "Überarbeite das bestehende Gruppenarbeit-Set (alle Gruppenblätter, Sicherungstabelle & Musterlösung) gezielt gemäß der Anweisung der Lehrkraft."
+        : isPartner
         ? "Überarbeite das bestehende 2-Seiten-Partnerarbeit-Set (Blatt A UND partnerB) gezielt gemäß der Anweisung der Lehrkraft."
         : "Überarbeite das bestehende Arbeitsblatt (JSON) gezielt gemäß der Anweisung der Lehrkraft.",
       "",
@@ -207,8 +284,10 @@ export async function POST(req: Request) {
       "1. Ändere NUR die Teile, die von der Anweisung betroffen sind – bewahre alle übrigen Aufgaben, Texte und Strukturen unverändert!",
       isPartner
         ? "2. WICHTIG PARTNERARBEIT: Bewahre sowohl Blatt A als auch partnerB (Seite 2) und ablaufHinweis vollständig und komplementär!"
+        : isGroup
+        ? "2. WICHTIG GRUPPENARBEIT: Bewahre alle Gruppen (1 bis N), ihre Materialtexte, Aufgaben, tafelStichpunkte sowie die gemeinsame Sicherungstabelle vollständig!"
         : "",
-      "3. Formuliere Aufgabenstellungen klar, kurz und schülergerecht für " + (klassenstufe || "die Klasse") + " (" + (fach || "Unterricht") + ").",
+      "3. Falls die Lehrkraft eine Vereinfachung der Sprache (z. B. Leselevel Klasse 3–4 oder DaZ) wünscht, überschreibt diese Anweisung die Altersstufen-Sprachkomplexität: Schreibe sehr kurze Hauptsätze (max. 8–10 Wörter), kein Passiv, keine Schachtelsätze, ein Gedanke pro Satz, und erkläre Fachwörter einfach in der wortliste.",
       "4. Setze Operatoren in doppelte Sternchen (**Operator**).",
       "5. Nummeriere aufgaben und musterloesung sauber von 1 bis N durch und halte musterloesung synchron mit aufgaben.",
       "6. Bei Multiple-Choice- oder Lückentext-Aufgaben gilt immer schreiblinien: 0.",
@@ -222,7 +301,11 @@ export async function POST(req: Request) {
     const { data: parsed } = await generateJsonWithFallback<Record<string, unknown>>({
       mode: "fast",
       parts: [{ text: prompt }],
-      responseSchema: isPartner ? partnerWorksheetSchema : worksheetSchema,
+      responseSchema: isGroup
+        ? gruppenarbeitSchema
+        : isPartner
+        ? partnerWorksheetSchema
+        : worksheetSchema,
       temperature: isMath ? 0.25 : 0.3,
       maxOutputTokens: 8192,
       totalBudgetMs: 46_000,
@@ -235,6 +318,17 @@ export async function POST(req: Request) {
       if (parsed.partnerB && typeof parsed.partnerB === "object") {
         const pb = parsed.partnerB as Record<string, unknown>;
         pb.aufgaben = normalizeTasks(pb.aufgaben as Array<Record<string, unknown>> | undefined);
+      }
+    }
+    if (isGroup) {
+      parsed.isGruppenarbeit = true;
+      parsed.gruppenModus = worksheet.gruppenModus || parsed.gruppenModus || "arbeitsteilig";
+      if (Array.isArray(parsed.gruppen)) {
+        parsed.gruppen = parsed.gruppen.map((g: Record<string, unknown>, idx: number) => ({
+          ...g,
+          nummer: idx + 1,
+          aufgaben: normalizeTasks(g.aufgaben as Array<Record<string, unknown>> | undefined),
+        }));
       }
     }
     const { setCookieHeader } = await recordUsageEvent(req, billing.userId, "edit");

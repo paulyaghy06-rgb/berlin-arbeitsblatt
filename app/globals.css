@@ -81,6 +81,28 @@
     break-before: auto !important;
     page-break-before: auto !important;
   }
+
+  body[data-print-only^="group-"] .print-sheet,
+  body[data-print-only^="group-"] [data-print-section="solutions"],
+  body[data-print-only^="group-"] [data-print-section="tippkarten"],
+  body[data-print-only^="group-"] [data-print-section="stundenverlauf"],
+  body[data-print-only="sicherung"] .print-sheet,
+  body[data-print-only="sicherung"] [data-print-section="solutions"],
+  body[data-print-only="sicherung"] [data-print-section="tippkarten"],
+  body[data-print-only="sicherung"] [data-print-section="stundenverlauf"] {
+    display: none !important;
+  }
+
+  body[data-print-only="group-1"] [data-print-section="group-1"],
+  body[data-print-only="group-2"] [data-print-section="group-2"],
+  body[data-print-only="group-3"] [data-print-section="group-3"],
+  body[data-print-only="group-4"] [data-print-section="group-4"],
+  body[data-print-only="group-5"] [data-print-section="group-5"],
+  body[data-print-only="sicherung"] [data-print-section="sicherung"] {
+    display: block !important;
+    break-before: auto !important;
+    page-break-before: auto !important;
+  }
 }
 
 /* TOUCH / IPAD: Hover-Werkzeugleisten dauerhaft bedienbar machen */

@@ -17,6 +17,7 @@ import {
   generateJsonWithFallback,
   getGeminiApiKeys,
 } from "@/utils/geminiModels";
+import { SITE_CONFIG } from "@/data/siteConfig";
 
 export const maxDuration = 60;
 
@@ -186,6 +187,150 @@ const partnerWorksheetSchema: Schema = {
   ],
 };
 
+const gruppenarbeitSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    titel: { type: Type.STRING, description: "Gemeinsamer Titel der Gruppenarbeit" },
+    untertitel: { type: Type.STRING, description: "Fach, Thema, Klasse & Methode" },
+    ablaufHinweis: {
+      type: Type.STRING,
+      description:
+        "Kurze, klare Anleitung für den Ablauf (Erarbeitung in der Gruppe → Präsentation / Austausch → gemeinsames Tafelbild).",
+    },
+    isGruppenarbeit: { type: Type.BOOLEAN },
+    gruppenModus: { type: Type.STRING },
+    materialTyp: { type: Type.STRING },
+    einstiegstext: { type: Type.STRING },
+    aufgaben: {
+      type: Type.ARRAY,
+      description: "Kurzliste der Aufgaben von Gruppe 1 (Kompatibilitätsfeld)",
+      items: taskItemSchema,
+    },
+    gruppen: {
+      type: Type.ARRAY,
+      description: "Genau N unterschiedliche Gruppenblätter (Gruppe 1 bis Gruppe N)",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          nummer: { type: Type.INTEGER },
+          gruppenName: {
+            type: Type.STRING,
+            description: "z. B. 'Gruppe 1: Wirtschaftliche Folgen' oder 'Gruppe 1: Perspektive der Arbeiter'",
+          },
+          rolleOderAuftrag: {
+            type: Type.STRING,
+            description: "Kurzer Gruppenauftrag in 1–2 Sätzen in der Du-/Ihr-Form",
+          },
+          textTitel: {
+            type: Type.STRING,
+            description: "Prägnante Überschrift für den exklusiven Gruppentext",
+          },
+          materialText: {
+            type: Type.STRING,
+            description:
+              "Exklusiver, inhaltlich substanzieller Sachtext / Quelle / Rollenkarte für diese Gruppe (ca. 110–160 Wörter, gut lesbar auf 1 DIN-A4-Seite)",
+          },
+          wortliste: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: "2–4 schwierige Begriffe aus dem Gruppentext kurz erklärt",
+          },
+          aufgaben: {
+            type: Type.ARRAY,
+            description: "2–3 konkrete Leitfragen / Arbeitsaufträge zu diesem Gruppentext",
+            items: taskItemSchema,
+          },
+          tafelStichpunkte: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: "2–3 prägnante Stichpunkte, die diese Gruppe nachher an der Tafel / im Plenum beiträgt",
+          },
+        },
+        required: [
+          "nummer",
+          "gruppenName",
+          "rolleOderAuftrag",
+          "textTitel",
+          "materialText",
+          "aufgaben",
+          "tafelStichpunkte",
+        ],
+      },
+    },
+    sicherung: {
+      type: Type.OBJECT,
+      description: "Gemeinsame Sicherungstabelle für die ganze Klasse + ausgefülltes Tafelbild für die Lehrkraft",
+      properties: {
+        titel: { type: Type.STRING, description: "z. B. 'Gemeinsame Sicherung & Tafelbild'" },
+        arbeitsauftrag: {
+          type: Type.STRING,
+          description: "Kurzer Arbeitsauftrag für das gemeinsame Ausfüllen während der Präsentationen / im Gruppenpuzzle",
+        },
+        spalten: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "Exakt 3 Spaltenüberschriften, z. B. ['Gruppe & Teilthema', 'Zentrale Ergebnisse', 'Wichtiges Beispiel / Fazit']",
+        },
+        zeilenMusterloesung: {
+          type: Type.ARRAY,
+          description: "Exakt N Zeilen (eine je Gruppe) mit je 3 Zellen: [Gruppenname, Kernergebnisse für Tafelbild, Beispiel/Fazit]",
+          items: { type: Type.ARRAY, items: { type: Type.STRING } },
+        },
+      },
+      required: ["titel", "arbeitsauftrag", "spalten", "zeilenMusterloesung"],
+    },
+    musterloesung: {
+      type: Type.ARRAY,
+      description: "Lehrkraft-Lösungen zu den Fragen jeder Gruppe (nummer = Gruppennummer 1..N)",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          nummer: { type: Type.INTEGER },
+          loesung: {
+            type: Type.STRING,
+            description: "Kompakte Musterlösung aller Aufgaben dieser Gruppe (z. B. 'Gruppe 1 – Aufg. 1: ... Aufg. 2: ...')",
+          },
+        },
+        required: ["nummer", "loesung"],
+      },
+    },
+  },
+  required: [
+    "titel",
+    "untertitel",
+    "ablaufHinweis",
+    "materialTyp",
+    "einstiegstext",
+    "aufgaben",
+    "gruppen",
+    "sicherung",
+    "musterloesung",
+  ],
+};
+
+function buildLanguageLevelInstruction(sprachniveau?: string): string {
+  if (sprachniveau === "sehr_einfach") {
+    return [
+      "OBERSTE SPRACHREGEL – SEHR EINFACHE SPRACHE (LESELEVEL KLASSE 3–4 / STARKE FÖRDERUNG / DaZ):",
+      "- WICHTIG: Das Fachthema bleibt inhaltlich auf dem Niveau der gewählten Klasse (z. B. Sekundarschule Klasse 8), ABER die gesamte Sprache (alle Sachtexte, Materialien, Infoboxen und Aufgabenstellungen) MUSS konsequent wie für Leseanfänger / Klasse 3–4 formuliert sein!",
+      "- Schreibe NUR sehr kurze, einfache Hauptsätze (maximal 8–10 Wörter pro Satz). Immer nur EIN Gedanke pro Satz.",
+      "- Absolut KEINE Schachtelsätze, KEINE langen Nebensatzketten, KEIN Passiv, KEIN Nominalstil, KEINE bildungssprachlichen Fachwörter ohne sofortige Erklärung in Klammern.",
+      "- Nutze klare, vertraute Alltagswörter, kurze Absätze (max. 3 Sätze pro Absatz) und direkte Anrede.",
+      "- Befülle die wortliste zwingend mit 4–6 sehr einfach erklärten Schlüsselwörtern (mit kurzem Beispiel).",
+      "- Diese Sprachregel hat ABSOLUTEN VORRANG vor komplexen Textvorgaben der höheren Klassenstufe!",
+    ].join("\n");
+  }
+  if (sprachniveau === "einfach") {
+    return [
+      "SPRACHREGEL – EINFACHE SPRACHE / DaZ-FREUNDLICH:",
+      "- Formuliere alle Sachtexte, Infoboxen und Aufgaben in klarer, gut zugänglicher Alltagssprache (kurze bis mittellange Sätze, max. 12–14 Wörter).",
+      "- Vermeide Schachtelsätze, Passivkonstruktionen und unnötigen Nominalstil. Erkläre wichtige Fachbegriffe kurz und anschaulich.",
+      "- Befülle die wortliste mit 4–6 kurz erklärten Schlüsselbegriffen.",
+    ].join("\n");
+  }
+  return "";
+}
+
 export async function POST(req: Request) {
   try {
     const ip = getClientIp(req);
@@ -222,6 +367,7 @@ export async function POST(req: Request) {
       eigenerText,
       fileData,
       niveau,
+      sprachniveau = "altersgerecht",
       materialFormat = "text",
       aufgabentypen,
       anzahlAufgaben = 5,
@@ -231,6 +377,9 @@ export async function POST(req: Request) {
       zusatzwuensche,
       partnerarbeit = false,
       partnerModus = "tandem",
+      gruppenarbeit = false,
+      gruppenAnzahl = 4,
+      gruppenModus = "arbeitsteilig",
       isDifferentiationSet = false,
     } = body;
 
@@ -247,7 +396,7 @@ export async function POST(req: Request) {
       if (fileData?.base64) {
         return NextResponse.json(
           {
-            error: "Der PDF- & Schulbuch-Scan-Upload ist Teil von LehrReich Pro (9,90 €/Monat).",
+            error: `Der PDF- & Schulbuch-Scan-Upload ist Teil von LehrReich Pro (aktuell ${SITE_CONFIG.proPriceMonthly}/Monat).`,
             code: "PRO_REQUIRED",
             feature: "upload",
             authenticated: billing.authenticated,
@@ -259,7 +408,7 @@ export async function POST(req: Request) {
       if (isDifferentiationSet) {
         return NextResponse.json(
           {
-            error: "Differenzierungs-Sets sind Teil von LehrReich Pro (9,90 €/Monat).",
+            error: `Differenzierungs-Sets sind Teil von LehrReich Pro (aktuell ${SITE_CONFIG.proPriceMonthly}/Monat).`,
             code: "PRO_REQUIRED",
             feature: "diff_set",
             authenticated: billing.authenticated,
@@ -291,6 +440,7 @@ export async function POST(req: Request) {
       (modus === "frei" && freiesThema ? freiesThema : thema) || `Kernthema ${fach} (${klassenstufe})`;
 
     const isMath = isMathSubject(fach || "");
+    const languageLevelInstruction = buildLanguageLevelInstruction(sprachniveau);
 
     // ========================================================================
     // FALL A: PARTNERARBEIT (BLATT A & BLATT B)
@@ -391,6 +541,8 @@ ${partnerMaterialHint}
 
 ${methodeDetail}
 
+${languageLevelInstruction}
+
 ZWINGENDE REGELN:
 1. Blatt A (Hauptfelder) und Blatt B (Objekt "partnerB") MÜSSEN unterschiedliche Materialien und komplementäre Aufgaben haben – niemals identische Texte kopieren!
 2. Befülle das Feld "ablaufHinweis" mit einer klaren 2-Satz-Anweisung für die Schüler (z. B. "Deckt eure Blätter gegenseitig ab! Bearbeitet zuerst Schritt 1 allein und tauscht euch danach mündlich aus.").
@@ -407,8 +559,12 @@ ZWINGENDE REGELN:
       const { data: parsed } = await generateJsonWithFallback<Record<string, unknown>>({
         mode: "generate",
         parts: partnerParts,
-        systemInstruction:
+        systemInstruction: [
           "Du erstellst kooperative Partnerarbeit-Arbeitsblätter (Blatt A und Blatt B) mit echter Informationslücke, Rollenverteilung oder gegenseitigem Quiz. Blatt A und Blatt B müssen zwingend beide vollständig befüllt und inhaltlich komplementär sein.",
+          languageLevelInstruction,
+        ]
+          .filter(Boolean)
+          .join("\n"),
         responseSchema: partnerWorksheetSchema,
         temperature: 0.4,
         maxOutputTokens: 8192,
@@ -424,7 +580,141 @@ ZWINGENDE REGELN:
     }
 
     // ========================================================================
-    // FALL B: REGULÄRES EINZELARBEITSBLATT / KLASSENARBEIT
+    // FALL B: GRUPPENARBEIT (3–5 GRUPPENBLÄTTER + SICHERUNGSTABELLE & TAFELBILD)
+    // ========================================================================
+    if (gruppenarbeit) {
+      const groupCount = Math.min(5, Math.max(3, Number(gruppenAnzahl) || 4));
+      const groupTaskCount = Math.min(4, Math.max(2, Number(anzahlAufgaben) || 3));
+
+      const gradeProfileGroup = buildGradeDidacticsInstruction(
+        klassenstufe || "Klasse 7",
+        schulform || ""
+      );
+      const subjectProfileGroup = buildSubjectDidacticsInstruction(
+        fach || "",
+        klassenstufe || "Klasse 7",
+        isMath
+      );
+
+      let gruppenMethodeDetail = "";
+      if (gruppenModus === "gruppenpuzzle") {
+        gruppenMethodeDetail = `METHODE: GRUPPENPUZZLE (EXPERTEN- & STAMMGRUPPEN)
+- Teile das Thema in EXAKT ${groupCount} klar abgegrenzte, gleichgewichtige Expertenthemen auf (Gruppe 1 bis Gruppe ${groupCount}).
+- Jede Gruppe erhält ihr eigenes Expertenblatt (nummer 1 bis ${groupCount}):
+  - gruppenName: z. B. "Expertengruppe 1: [Teilthema]"
+  - rolleOderAuftrag: Erkläre in 1–2 Sätzen, dass diese Gruppe Expertin für ihr Teilthema wird und es anschließend den anderen in gemischten Stammgruppen verständlich erklärt.
+  - materialText: Klarer, informativer Expertentext (ca. 110–150 Wörter) exklusiv zu diesem Teilthema.
+  - aufgaben: EXAKT ${groupTaskCount} Aufgaben (Erschließung des Expertentexts + Vorbereitung einer kurzen Erklärung für die Stammgruppe).
+  - tafelStichpunkte: 2–3 knackige Kernaussagen, die jeder Experte weitergeben muss.
+- sicherung: Gestalte die Sicherungstabelle als "Stammgruppen-Laufzettel & Tafelbild" mit exakt 3 Spalten (z. B. ["Expertenthema", "Das erklären die Experten", "Wichtiges Beispiel / Merksatz"]) und zeilenMusterloesung mit exakt ${groupCount} ausgefüllten Zeilen.`;
+      } else if (gruppenModus === "rollen") {
+        gruppenMethodeDetail = `METHODE: PERSPEKTIVEN- & ROLLEN-DEBATTE
+- Entwickle EXAKT ${groupCount} unterschiedliche, realistische Perspektiven bzw. Rollen zum Thema (z. B. Betroffene, Politik, Wirtschaft, Jugendliche, historische Akteure).
+- Jede Gruppe erhält ihre eigene Rollenkarte (nummer 1 bis ${groupCount}):
+  - gruppenName: z. B. "Gruppe 1: Perspektive der ..."
+  - rolleOderAuftrag: Beschreibe kurz die Rolle und das Ziel für die anschließende Podiumsdiskussion / Auswertung.
+  - materialText: Konkrete Rollen- und Argumentationsgrundlage mit Fakten, Interessen und Beispielen (ca. 110–150 Wörter).
+  - aufgaben: EXAKT ${groupTaskCount} Aufgaben (Position herausarbeiten, Argumente gewichten, 1–2 Fragen an andere Gruppen vorbereiten).
+  - tafelStichpunkte: 2–3 Kernargumente dieser Position für das gemeinsame Tafelbild.
+- sicherung: Gemeinsame Übersichts- & Debattentabelle mit exakt 3 Spalten (z. B. ["Gruppe / Perspektive", "Zentrale Argumente", "Forderung / Fazit"]) und zeilenMusterloesung mit exakt ${groupCount} Zeilen.`;
+      } else {
+        gruppenMethodeDetail = `METHODE: ARBEITSTEILIGE GRUPPENARBEIT + GEMEINSAMES TAFELBILD
+- Teile das Thema in EXAKT ${groupCount} sinnvolle, eigenständige Teilthemen auf (Gruppe 1 bis Gruppe ${groupCount}), die sich am Ende zu einem stimmigen Gesamtbild an der Tafel zusammenfügen!
+- Jede Gruppe erhält ihr eigenes, sofort druckfertiges DIN-A4-Gruppenblatt (nummer 1 bis ${groupCount}):
+  - gruppenName: z. B. "Gruppe 1: [Konkretes Teilthema]"
+  - rolleOderAuftrag: Kurzer Arbeitsauftrag für die Gruppe (z. B. "Lest euren Text, beantwortet die Fragen und einigt euch auf 2–3 Stichpunkte für das Tafelbild.").
+  - textTitel: Passende Überschrift für den Gruppentext.
+  - materialText: Exklusiver, substanzieller Gruppentext / Quelle / Fallbeispiel (ca. 110–155 Wörter) – jede Gruppe hat EINEN ANDEREN Text!
+  - aufgaben: EXAKT ${groupTaskCount} konkrete Leitfragen zu genau diesem Text (mit schreiblinien: 2–3).
+  - tafelStichpunkte: 2–3 prägnante Stichpunkte, die die Lehrkraft nachher beim Zusammentragen direkt an die Tafel schreiben kann.
+- sicherung: Erstelle eine gemeinsame Sicherungstabelle ("Gemeinsame Sicherung & Tafelbild") mit exakt 3 Spalten (z. B. ["Gruppe & Teilthema", "Wichtigste Ergebnisse", "Beispiel / Bedeutung"]) und zeilenMusterloesung mit EXAKT ${groupCount} fertig ausgefüllten Zeilen für die Lehrkraft!`;
+      }
+
+      let groupMaterialHint = "";
+      if (modus === "frei") {
+        if (fileData?.base64 && eigenerText?.trim()) {
+          groupMaterialHint = `NUTZE DIE ANGEHÄNGTE DATEI (${fileData.name}) UND DEN QUELLENTEXT ALS GRUNDLAGE UND TEILE DIE INHALTE SINNVOLL AUF DIE ${groupCount} GRUPPEN AUF:\n${eigenerText}`;
+        } else if (fileData?.base64) {
+          groupMaterialHint = `NUTZE DIE ANGEHÄNGTE DATEI (${fileData.name}) ALS PRIMÄRE GRUNDLAGE UND TEILE DIE INHALTE SINNVOLL AUF DIE ${groupCount} GRUPPEN AUF.`;
+        } else if (eigenerText?.trim()) {
+          groupMaterialHint = `NUTZE FOLGENDEN QUELLENTEXT ALS GRUNDLAGE UND TEILE DIE INHALTE SINNVOLL AUF DIE ${groupCount} GRUPPEN AUF:\n${eigenerText}`;
+        }
+      }
+
+      const groupPrompt = [
+        "Du bist ein erfahrener Fachlehrer und Didaktik-Experte für kooperatives Lernen.",
+        `Erstelle ein sofort druckfertiges Gruppenarbeit-Set mit EXAKT ${groupCount} unterschiedlichen Gruppenblättern (jeweils 1 DIN-A4-Seite) plus einer gemeinsamen Sicherungstabelle & ausgefülltem Tafelbild als JSON.`,
+        "",
+        "RAHMENBEDINGUNGEN:",
+        `- Bundesland: ${regionLabel} (${lehrplanName})`,
+        `- Fach: ${fach} | Schulform: ${schulform} | Klasse: ${klassenstufe}`,
+        `- Thema: ${zielThema} | Schwierigkeit: ${niveau}`,
+        `- Exakte Anzahl Gruppen: ${groupCount} | Aufgaben je Gruppe: ${groupTaskCount}`,
+        zusatzwuensche ? `- Besondere Vorgaben der Lehrkraft: ${zusatzwuensche}` : "",
+        "",
+        gradeProfileGroup,
+        subjectProfileGroup,
+        languageLevelInstruction,
+        groupMaterialHint,
+        gruppenMethodeDetail,
+        "",
+        "ZWINGENDE REGELN:",
+        `1. Erstelle EXAKT ${groupCount} Einträge im Array "gruppen" (nummer 1 bis ${groupCount}) – JEDE Gruppe bekommt einen inhaltlich eigenen Text und eigene Fragen!`,
+        `2. Befülle "sicherung.zeilenMusterloesung" mit EXAKT ${groupCount} Zeilen (jeweils exakt 3 Zellen passend zu "sicherung.spalten").`,
+        `3. Befülle "musterloesung" mit EXAKT ${groupCount} Einträgen (nummer 1 bis ${groupCount}) mit den knappen Lösungen zu den Aufgaben der jeweiligen Gruppe.`,
+        "4. Setze materialTyp = 'none', einstiegstext = '' und kopiere die Aufgaben von Gruppe 1 zusätzlich ins Top-Level-Feld 'aufgaben' (Kompatibilitätsfeld).",
+        "5. Setze Operatoren in doppelte Sternchen (**Operator**).",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const groupParts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [
+        ...(fileData?.base64 && fileData?.mimeType
+          ? [{ inlineData: { mimeType: fileData.mimeType, data: fileData.base64 } }]
+          : []),
+        { text: groupPrompt },
+      ];
+
+      const { data: parsed } = await generateJsonWithFallback<Record<string, unknown>>({
+        mode: "generate",
+        parts: groupParts,
+        systemInstruction: [
+          `Du erstellst sofort druckfertige Gruppenarbeit-Sets mit exakt ${groupCount} eigenständigen Gruppenblättern, gemeinsamer Sicherungstabelle und fertigem Tafelbild.`,
+          languageLevelInstruction,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        responseSchema: gruppenarbeitSchema,
+        temperature: 0.4,
+        maxOutputTokens: 8192,
+        totalBudgetMs: 52_000,
+      });
+
+      parsed.isGruppenarbeit = true;
+      parsed.gruppenModus = gruppenModus;
+      parsed.materialTyp = "none";
+      parsed.einstiegstext = "";
+      if (Array.isArray(parsed.gruppen)) {
+        parsed.gruppen = parsed.gruppen.map((g: Record<string, unknown>, gIdx: number) => ({
+          ...g,
+          nummer: gIdx + 1,
+          aufgaben: Array.isArray(g.aufgaben)
+            ? g.aufgaben.map((a: Record<string, unknown>, aIdx: number) => ({
+                ...a,
+                nummer: aIdx + 1,
+              }))
+            : [],
+        }));
+      }
+
+      const { setCookieHeader } = await recordUsageEvent(req, billing.userId, "generate");
+      return NextResponse.json(parsed, {
+        headers: { "Set-Cookie": setCookieHeader },
+      });
+    }
+
+    // ========================================================================
+    // FALL C: REGULÄRES EINZELARBEITSBLATT / KLASSENARBEIT
     // ========================================================================
     const targetCount = Math.min(50, Math.max(1, Number(anzahlAufgaben) || 5));
     const selectedAfb: string[] =
@@ -545,6 +835,7 @@ ZWINGENDE REGELN:
       subjectDidacticsInstruction,
       examDidacticsInstruction,
       difficultyInstruction,
+      languageLevelInstruction,
       afbInstruction,
       clarityInstruction,
       compactHint,
@@ -555,6 +846,12 @@ ZWINGENDE REGELN:
       "- Bundesland: " + regionLabel + " (" + lehrplanName + ")",
       "- Fach: " + fach + " | Schulform: " + schulform + " | Klasse: " + klassenstufe,
       "- Thema: " + zielThema + " | Niveau: " + niveau,
+      sprachniveau !== "altersgerecht"
+        ? "- Sprachniveau / Lesbarkeit: " +
+          (sprachniveau === "sehr_einfach"
+            ? "SEHR EINFACH (Leselevel Klasse 3–4, max. 8–10 Wörter pro Satz!)"
+            : "EINFACH / DaZ-freundlich")
+        : "",
       "- Exakte Anzahl Aufgaben: " + targetCount + (dauer ? " (Richtwert: " + dauer + ")" : ""),
       "- Erlaubte AFB-Stufen: " + selectedAfb.join(", "),
       "- Ausschließlich erlaubte Aufgabentypen: " + rawSelectedTypes.join(", "),
@@ -582,6 +879,7 @@ ZWINGENDE REGELN:
         gradeDidacticsInstruction,
         subjectDidacticsInstruction,
         examDidacticsInstruction,
+        languageLevelInstruction,
         afbInstruction,
         clarityInstruction,
       ]

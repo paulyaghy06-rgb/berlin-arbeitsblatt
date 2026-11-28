@@ -30,6 +30,10 @@ import LessonExtrasPanel, {
   type TippKarte,
   type StundenverlaufData,
 } from "../../components/LessonExtrasPanel";
+import GroupWorkPreview, {
+  type GroupSheetData,
+  type GroupSicherungData,
+} from "../../components/GroupWorkPreview";
 import QrCodeBlock from "../../components/QrCodeBlock";
 import { splitGermanWord } from "../../utils/syllables";
 import {
@@ -175,6 +179,10 @@ interface WorksheetData {
   isPartnerarbeit?: boolean;
   partnerModus?: string;
   partnerB?: PartnerBData;
+  isGruppenarbeit?: boolean;
+  gruppenModus?: string;
+  gruppen?: GroupSheetData[];
+  sicherung?: GroupSicherungData;
   // Eingefrorene Metadaten zum Zeitpunkt der Generierung (Snapshot)
   meta?: {
     fach: string;
@@ -385,10 +393,12 @@ function getGradeScale(totalPoints: number) {
 
 export default function WorksheetStudio() {
   const [activeTab, setActiveTab] = useState<"generator" | "katalog" | "sammlung">("generator");
-  type SheetFormatType = "arbeitsblatt" | "klassenarbeit" | "partnerarbeit";
+  type SheetFormatType = "arbeitsblatt" | "klassenarbeit" | "partnerarbeit" | "gruppenarbeit";
   const [sheetFormat, setSheetFormat] = useState<SheetFormatType>("arbeitsblatt");
   const [modus, setModus] = useState<"lehrplan" | "frei">("lehrplan");
   const [partnerModus, setPartnerModus] = useState<"tandem" | "prokontra" | "quiz">("tandem");
+  const [gruppenAnzahl, setGruppenAnzahl] = useState<3 | 4 | 5>(4);
+  const [gruppenModus, setGruppenModus] = useState<"arbeitsteilig" | "gruppenpuzzle" | "rollen">("arbeitsteilig");
 
   const [openSections, setOpenSections] = useState<{
     didaktik: boolean;
@@ -438,6 +448,9 @@ export default function WorksheetStudio() {
   // Didaktische Optionen
   const [materialFormat, setMaterialFormat] = useState<MaterialFormatType>("text");
   const [niveau, setNiveau] = useState(NIVEAUSTUFEN[1].label);
+  const [sprachniveau, setSprachniveau] = useState<"altersgerecht" | "einfach" | "sehr_einfach">(
+    "altersgerecht"
+  );
   const [dauer, setDauer] = useState("Einzelstunde (ca. 45 Min. · 4 Aufgaben)");
   const [anzahlAufgaben, setAnzahlAufgaben] = useState<number>(5);
   const [afbStufen, setAfbStufen] = useState<string[]>(["AFB I", "AFB II", "AFB III"]);
@@ -2752,9 +2765,11 @@ export default function WorksheetStudio() {
   const handleSheetFormatChange = (fmt: SheetFormatType) => {
     setSheetFormat(fmt);
     setIsExam(fmt === "klassenarbeit");
-    if (fmt === "partnerarbeit" && anzahlAufgaben > 6) {
+    if (fmt === "gruppenarbeit") {
+      if (anzahlAufgaben > 4 || anzahlAufgaben < 2) setAnzahlAufgaben(3);
+    } else if (fmt === "partnerarbeit" && anzahlAufgaben > 6) {
       setAnzahlAufgaben(4);
-    } else if (fmt !== "partnerarbeit" && anzahlAufgaben === 4) {
+    } else if (fmt !== "partnerarbeit" && (anzahlAufgaben === 3 || anzahlAufgaben === 4)) {
       setAnzahlAufgaben(5);
     }
   };
@@ -2853,6 +2868,7 @@ export default function WorksheetStudio() {
       eigenerText,
       fileData: uploadedFile,
       niveau: targetNiveau,
+      sprachniveau,
       materialFormat,
       aufgabentypen: selectedTypes,
       anzahlAufgaben,
@@ -2862,6 +2878,9 @@ export default function WorksheetStudio() {
       zusatzwuensche,
       partnerarbeit: sheetFormat === "partnerarbeit",
       partnerModus,
+      gruppenarbeit: sheetFormat === "gruppenarbeit",
+      gruppenAnzahl,
+      gruppenModus,
       isDifferentiationSet,
     });
 
@@ -3837,6 +3856,302 @@ export default function WorksheetStudio() {
       }
     }
 
+    if (worksheet.isGruppenarbeit && Array.isArray(worksheet.gruppen) && worksheet.gruppen.length > 0) {
+      const groupChildren: (Paragraph | Table)[] = [];
+      const totalGroups = worksheet.gruppen.length;
+      const cellBorder = { style: BorderStyle.SINGLE, size: 4, color: "94A3B8" };
+      const tblBorders = { top: cellBorder, bottom: cellBorder, left: cellBorder, right: cellBorder };
+
+      worksheet.gruppen.forEach((group, gIdx) => {
+        groupChildren.push(
+          new Paragraph({
+            border: { bottom: { color: accentHex, space: 4, style: BorderStyle.SINGLE, size: 10 } },
+            pageBreakBefore: gIdx > 0,
+            children: [
+              new TextRun({
+                text: `${sheetFach} · ${sheetKlasse} · Gruppe ${group.nummer} von ${totalGroups}`,
+                bold: true,
+                size: 20,
+                color: accentHex,
+              }),
+              new TextRun({
+                text: `       ${worksheet.meta?.fieldRight1 || "Name: ______________________"}   ${worksheet.meta?.fieldRight2 || "Datum: ____________"}`,
+                size: 19,
+                color: "64748B",
+              }),
+            ],
+            spacing: { after: 180 },
+          }),
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: group.gruppenName || `Gruppe ${group.nummer}`,
+                bold: true,
+                size: 21,
+                color: accentHex,
+              }),
+            ],
+            spacing: { after: 60 },
+          }),
+          new Paragraph({
+            children: [new TextRun({ text: worksheet.titel, bold: true, size: 30, color: "0F172A" })],
+            spacing: { after: 140 },
+          })
+        );
+
+        if (group.rolleOderAuftrag || worksheet.ablaufHinweis) {
+          groupChildren.push(
+            new Paragraph({
+              border: { left: { color: accentHex, space: 8, style: BorderStyle.SINGLE, size: 14 } },
+              children: [
+                new TextRun({ text: "Euer Gruppenauftrag: ", bold: true, size: 20, color: accentHex }),
+                new TextRun({ text: group.rolleOderAuftrag || worksheet.ablaufHinweis || "", size: 20 }),
+              ],
+              spacing: { after: 180 },
+            })
+          );
+        }
+
+        if (group.materialText) {
+          groupChildren.push(
+            new Paragraph({
+              border: { left: { color: accentHex, space: 10, style: BorderStyle.SINGLE, size: 18 } },
+              children: [
+                ...(group.textTitel
+                  ? [
+                      new TextRun({ text: group.textTitel, bold: true, size: 22, color: "0F172A" }),
+                      new TextRun({ text: "", break: 1 }),
+                    ]
+                  : []),
+                ...buildFormattedRuns(group.materialText, 21),
+              ],
+              spacing: { after: 200 },
+            })
+          );
+        }
+
+        if (group.wortliste && group.wortliste.length > 0) {
+          groupChildren.push(
+            new Paragraph({
+              children: [
+                new TextRun({ text: "Worterklärung: ", bold: true, size: 19 }),
+                new TextRun({ text: group.wortliste.join("  •  "), size: 19 }),
+              ],
+              spacing: { after: 180 },
+            })
+          );
+        }
+
+        (group.aufgaben || []).forEach((aufg) => {
+          const cleanBody = aufg.text.replace(/^\s*\d+\.\s*/, "");
+          groupChildren.push(
+            new Paragraph({
+              children: [
+                new TextRun({ text: `${aufg.nummer}. `, bold: true, size: 22 }),
+                ...buildFormattedRuns(cleanBody, 22),
+                ...(showAfb && aufg.anforderungsbereich
+                  ? [new TextRun({ text: `   [${aufg.anforderungsbereich}]`, size: 18, color: "64748B" })]
+                  : []),
+              ],
+              spacing: { before: 120, after: 100 },
+            })
+          );
+          appendAnswerArea(groupChildren, aufg.schreiblinien);
+        });
+
+        groupChildren.push(
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: "Unsere 2–3 wichtigsten Stichpunkte für die Tafel / Präsentation:",
+                bold: true,
+                size: 20,
+              }),
+            ],
+            spacing: { before: 160, after: 100 },
+          })
+        );
+        appendAnswerArea(groupChildren, 3);
+      });
+
+      // GEMEINSAMES SICHERUNGSBLATT (SCHÜLERKOPIE)
+      if (worksheet.sicherung) {
+        const spalten = worksheet.sicherung.spalten?.length
+          ? worksheet.sicherung.spalten
+          : ["Gruppe & Teilthema", "Wichtigste Ergebnisse", "Beispiel / Fazit"];
+        groupChildren.push(
+          new Paragraph({
+            pageBreakBefore: true,
+            border: { bottom: { color: accentHex, space: 4, style: BorderStyle.SINGLE, size: 10 } },
+            children: [
+              new TextRun({
+                text: `${sheetFach} · ${sheetKlasse} · Gemeinsame Sicherung`,
+                bold: true,
+                size: 20,
+                color: accentHex,
+              }),
+            ],
+            spacing: { after: 180 },
+          }),
+          new Paragraph({
+            children: [
+              new TextRun({
+                text: worksheet.sicherung.titel || `${worksheet.titel} – Gemeinsame Sicherung`,
+                bold: true,
+                size: 30,
+                color: "0F172A",
+              }),
+            ],
+            spacing: { after: 100 },
+          }),
+          new Paragraph({
+            children: [new TextRun({ text: worksheet.sicherung.arbeitsauftrag || "", size: 20, color: "475569" })],
+            spacing: { after: 200 },
+          }),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              new TableRow({
+                children: spalten.map(
+                  (col, cIdx) =>
+                    new TableCell({
+                      width: { size: cIdx === 0 ? 26 : cIdx === 1 ? 44 : 30, type: WidthType.PERCENTAGE },
+                      borders: tblBorders,
+                      shading: { fill: "F1F5F9" },
+                      margins: { top: 100, bottom: 100, left: 100, right: 100 },
+                      children: [new Paragraph({ children: [new TextRun({ text: col, bold: true, size: 20 })] })],
+                    })
+                ),
+              }),
+              ...worksheet.gruppen.map(
+                (group) =>
+                  new TableRow({
+                    cantSplit: true,
+                    children: [
+                      new TableCell({
+                        width: { size: 26, type: WidthType.PERCENTAGE },
+                        borders: tblBorders,
+                        margins: { top: 100, bottom: 100, left: 100, right: 100 },
+                        children: [
+                          new Paragraph({
+                            children: [
+                              new TextRun({
+                                text: group.gruppenName || `Gruppe ${group.nummer}`,
+                                bold: true,
+                                size: 19,
+                              }),
+                            ],
+                          }),
+                        ],
+                      }),
+                      new TableCell({
+                        width: { size: 44, type: WidthType.PERCENTAGE },
+                        borders: tblBorders,
+                        children: [new Paragraph({ text: "", spacing: { after: 900 } })],
+                      }),
+                      new TableCell({
+                        width: { size: 30, type: WidthType.PERCENTAGE },
+                        borders: tblBorders,
+                        children: [new Paragraph({ text: "", spacing: { after: 900 } })],
+                      }),
+                    ],
+                  })
+              ),
+            ],
+          })
+        );
+      }
+
+      // LEHRERKOPIE: AUSGEFÜLLTES TAFELBILD + LÖSUNGEN
+      groupChildren.push(
+        new Paragraph({
+          pageBreakBefore: true,
+          children: [
+            new TextRun({
+              text: "Tafelbild & Musterlösung (Lehrerkopie)",
+              bold: true,
+              size: 26,
+              color: accentHex,
+            }),
+          ],
+          spacing: { after: 180 },
+        })
+      );
+
+      if (worksheet.sicherung?.zeilenMusterloesung?.length) {
+        const spalten = worksheet.sicherung.spalten?.length
+          ? worksheet.sicherung.spalten
+          : ["Gruppe & Teilthema", "Wichtigste Ergebnisse", "Beispiel / Fazit"];
+        groupChildren.push(
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              new TableRow({
+                children: spalten.map(
+                  (col, cIdx) =>
+                    new TableCell({
+                      width: { size: cIdx === 0 ? 26 : cIdx === 1 ? 44 : 30, type: WidthType.PERCENTAGE },
+                      borders: tblBorders,
+                      shading: { fill: "EEF2FF" },
+                      margins: { top: 90, bottom: 90, left: 100, right: 100 },
+                      children: [new Paragraph({ children: [new TextRun({ text: col, bold: true, size: 19 })] })],
+                    })
+                ),
+              }),
+              ...worksheet.sicherung.zeilenMusterloesung.map(
+                (row) =>
+                  new TableRow({
+                    cantSplit: true,
+                    children: [0, 1, 2].map(
+                      (cIdx) =>
+                        new TableCell({
+                          width: { size: cIdx === 0 ? 26 : cIdx === 1 ? 44 : 30, type: WidthType.PERCENTAGE },
+                          borders: tblBorders,
+                          margins: { top: 90, bottom: 90, left: 100, right: 100 },
+                          children: [
+                            new Paragraph({
+                              children: [
+                                new TextRun({
+                                  text: row[cIdx] || "",
+                                  bold: cIdx === 0,
+                                  size: 19,
+                                }),
+                              ],
+                            }),
+                          ],
+                        })
+                    ),
+                  })
+              ),
+            ],
+          }),
+          new Paragraph({ text: "", spacing: { after: 200 } })
+        );
+      }
+
+      worksheet.musterloesung.forEach((sol) => {
+        groupChildren.push(
+          new Paragraph({
+            children: [
+              new TextRun({ text: `Gruppe ${sol.nummer}: `, bold: true, size: 20 }),
+              ...buildFormattedRuns(sol.loesung, 20),
+            ],
+            spacing: { after: 140 },
+          })
+        );
+      });
+
+      const groupDoc = new Document({ sections: [{ children: groupChildren }] });
+      const groupBlob = await Packer.toBlob(groupDoc);
+      const groupUrl = URL.createObjectURL(groupBlob);
+      const groupLink = document.createElement("a");
+      groupLink.href = groupUrl;
+      groupLink.download = `Gruppenarbeit_${worksheet.titel.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g, "_")}.docx`;
+      groupLink.click();
+      URL.revokeObjectURL(groupUrl);
+      return;
+    }
+
     const docxChildren: (Paragraph | Table)[] = [
       ...schoolHeaderBlocks,
       new Paragraph({
@@ -4309,7 +4624,7 @@ export default function WorksheetStudio() {
               <button
                 type="button"
                 onClick={() => openUpgradeModal("general")}
-                title="Auf LehrReich Pro (9,90 €/Monat) upgraden oder Gutschein-Code einlösen"
+                title={`Auf LehrReich Pro (aktuell ${SITE_CONFIG.proPriceMonthly}/Monat statt ${SITE_CONFIG.proPriceRegular}) upgraden oder Gutschein-Code einlösen`}
                 className="flex items-center gap-1.5 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-[#3B38F2] border border-indigo-200 px-2 sm:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap"
               >
                 <Crown className="w-3.5 h-3.5 text-amber-500" />
@@ -4319,7 +4634,7 @@ export default function WorksheetStudio() {
                   </span>
                 ) : (
                   <span>
-                    Pro<span className="hidden sm:inline"> · 9,90 €</span>
+                    Pro<span className="hidden sm:inline"> · {SITE_CONFIG.proPriceMonthly}</span>
                   </span>
                 )}
               </button>
@@ -5212,7 +5527,7 @@ export default function WorksheetStudio() {
           {/* LINKE SEITE: KLAR GEGLIEDERTER 4-KARTEN-KONFIGURATOR */}
           <aside className="w-full lg:w-[415px] lg:sticky lg:top-[57px] lg:self-start lg:max-h-[calc(100vh-57px)] bg-slate-50/70 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 sm:p-4 overflow-y-auto no-print flex flex-col gap-3">
             <div className="space-y-3">
-              {/* KARTE 1: BLATT-FORMAT (ARBEITSBLATT · KLASSENARBEIT · PARTNERARBEIT) */}
+              {/* KARTE 1: BLATT-FORMAT (ARBEITSBLATT · KLASSENARBEIT · PARTNERARBEIT · GRUPPENARBEIT) */}
               <div className="p-3.5 rounded-2xl border border-slate-200/90 bg-white shadow-2xs space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -5221,13 +5536,15 @@ export default function WorksheetStudio() {
                   <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B38F2]">
                     {sheetFormat === "partnerarbeit"
                       ? "2 Seiten · Blatt A & B"
+                      : sheetFormat === "gruppenarbeit"
+                      ? `${gruppenAnzahl} Gruppen + Tafelbild`
                       : sheetFormat === "klassenarbeit"
                       ? "Punkte & Notenspiegel"
                       : "1 Seite · Übungsblatt"}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5">
                   {[
                     {
                       id: "arbeitsblatt" as const,
@@ -5247,6 +5564,12 @@ export default function WorksheetStudio() {
                       sub: "Blatt A & B",
                       Icon: Users,
                     },
+                    {
+                      id: "gruppenarbeit" as const,
+                      title: "Gruppenarbeit",
+                      sub: "3–5 Gruppen + Tafel",
+                      Icon: Layers,
+                    },
                   ].map((item) => {
                     const active = sheetFormat === item.id;
                     const IconComp = item.Icon;
@@ -5255,16 +5578,16 @@ export default function WorksheetStudio() {
                         key={item.id}
                         type="button"
                         onClick={() => handleSheetFormatChange(item.id)}
-                        className={`p-2 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${
+                        className={`p-2 rounded-xl border text-left transition cursor-pointer flex items-center gap-2 ${
                           active
                             ? "bg-[#3B38F2] text-white border-[#3B38F2] shadow-xs"
                             : "bg-slate-50/70 text-slate-800 border-slate-200 hover:bg-slate-100/80"
                         }`}
                       >
-                        <IconComp className={`w-4 h-4 mb-1.5 ${active ? "text-white" : "text-[#3B38F2]"}`} />
-                        <div>
-                          <div className="text-[11px] font-bold leading-tight">{item.title}</div>
-                          <div className={`text-[10px] mt-0.5 leading-tight ${active ? "text-indigo-100" : "text-slate-500"}`}>
+                        <IconComp className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-[#3B38F2]"}`} />
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-bold leading-tight truncate">{item.title}</div>
+                          <div className={`text-[10px] mt-0.5 leading-tight truncate ${active ? "text-indigo-100" : "text-slate-500"}`}>
                             {item.sub}
                           </div>
                         </div>
@@ -5277,6 +5600,8 @@ export default function WorksheetStudio() {
                 <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/70 rounded-lg px-2.5 py-1.5 leading-snug">
                   {sheetFormat === "partnerarbeit"
                     ? "Erstellt zwei verzahnte Blätter (Partner A & B) mit komplementären Infos und automatischem Seitenumbruch."
+                    : sheetFormat === "gruppenarbeit"
+                    ? `Erstellt ${gruppenAnzahl} eigenständige Gruppenblätter (je 1 Seite mit eigenem Text & Fragen) plus gemeinsames Sicherungsblatt & fertiges Tafelbild.`
                     : sheetFormat === "klassenarbeit"
                     ? "Vergibt Punkte pro Aufgabe und fügt am Ende automatisch einen Bewertungsschlüssel (Noten 1–6) ein."
                     : "Klassisches Arbeitsblatt für Einzel- oder Plenumsarbeit mit Material, Aufgaben und Musterlösung."}
@@ -5326,6 +5651,78 @@ export default function WorksheetStudio() {
                           </button>
                         );
                       })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Gruppenarbeit-Optionen direkt auswählbar, wenn Gruppenarbeit aktiv */}
+                {sheetFormat === "gruppenarbeit" && (
+                  <div className="pt-1 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-[11px] font-semibold text-slate-700">
+                        Anzahl Gruppen
+                      </label>
+                      <div className="flex items-center gap-1">
+                        {([3, 4, 5] as const).map((cnt) => (
+                          <button
+                            key={cnt}
+                            type="button"
+                            onClick={() => setGruppenAnzahl(cnt)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              gruppenAnzahl === cnt
+                                ? "bg-[#3B38F2] text-white border-[#3B38F2]"
+                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                            }`}
+                          >
+                            {cnt} Gruppen
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-semibold text-slate-700">
+                        Gruppen-Methode
+                      </label>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {[
+                          {
+                            id: "arbeitsteilig" as const,
+                            title: "Arbeitsteilig + Tafelbild",
+                            desc: "Jede Gruppe erhält eigenen Text + Fragen → gemeinsames Zusammentragen an der Tafel",
+                          },
+                          {
+                            id: "gruppenpuzzle" as const,
+                            title: "Gruppenpuzzle (Experten → Stamm)",
+                            desc: "Jede Gruppe wird Experte und erklärt ihr Thema danach in gemischten Gruppen",
+                          },
+                          {
+                            id: "rollen" as const,
+                            title: "Rollen & Perspektiven",
+                            desc: "Unterschiedliche Sichtweisen & Rollenkarten für Diskussion oder Rollenspiel",
+                          },
+                        ].map((gm) => {
+                          const selected = gruppenModus === gm.id;
+                          return (
+                            <button
+                              key={gm.id}
+                              type="button"
+                              onClick={() => setGruppenModus(gm.id)}
+                              className={`px-2.5 py-2 rounded-xl border text-left transition cursor-pointer ${
+                                selected
+                                  ? "bg-indigo-50/90 border-[#3B38F2] ring-1 ring-[#3B38F2]/20"
+                                  : "bg-white border-slate-200 hover:bg-slate-50"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-[11px] font-bold text-[#3B38F2]">{gm.title}</span>
+                                {selected && <Check className="w-3.5 h-3.5 text-[#3B38F2]" />}
+                              </div>
+                              <p className="text-[10px] text-slate-500 leading-snug mt-0.5">{gm.desc}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -5593,7 +5990,14 @@ export default function WorksheetStudio() {
                     <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
                       {sheetFormat === "partnerarbeit"
                         ? `${partnerModus === "tandem" ? "Tandem" : partnerModus === "prokontra" ? "Pro & Kontra" : "Quiz"} · ${anzahlAufgaben} Aufg.`
+                        : sheetFormat === "gruppenarbeit"
+                        ? `${gruppenAnzahl} Gruppen · ${anzahlAufgaben} Aufg./Gr.`
                         : `${MATERIAL_LABELS[materialFormat]} · ${anzahlAufgaben} Aufg.`}
+                      {sprachniveau !== "altersgerecht"
+                        ? sprachniveau === "sehr_einfach"
+                          ? " · Kl. 3–4"
+                          : " · Einfach"
+                        : ""}
                     </span>
                     {openSections.didaktik ? (
                       <ChevronUp className="w-4 h-4 text-slate-400" />
@@ -5605,7 +6009,7 @@ export default function WorksheetStudio() {
 
                 {openSections.didaktik && (
                   <div className="p-3.5 pt-2 border-t border-slate-100 space-y-3">
-                    {sheetFormat !== "partnerarbeit" && (
+                    {sheetFormat !== "partnerarbeit" && sheetFormat !== "gruppenarbeit" && (
                       <div>
                         <label className="block text-[11px] font-semibold text-slate-600 mb-1">
                           Einstiegsmaterial
@@ -5637,7 +6041,7 @@ export default function WorksheetStudio() {
                     {/* Schwierigkeit (volle Breite, damit kein Label abgeschnitten wird) */}
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        Schwierigkeit
+                        Fachliche Schwierigkeit
                       </label>
                       <select
                         value={niveau}
@@ -5652,25 +6056,71 @@ export default function WorksheetStudio() {
                       </select>
                     </div>
 
+                    {/* Sprachniveau / Lesbarkeit (unabhängig vom Fachthema – ideal für Sekundarschule / DaZ / Förderung) */}
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                        Sprachniveau / Lesbarkeit
+                      </label>
+                      <div className="grid grid-cols-3 gap-1 text-[11px]">
+                        {[
+                          { id: "altersgerecht" as const, label: "Standard" },
+                          { id: "einfach" as const, label: "Einfach / DaZ" },
+                          { id: "sehr_einfach" as const, label: "Leselevel Kl. 3–4" },
+                        ].map((sp) => (
+                          <button
+                            key={sp.id}
+                            type="button"
+                            onClick={() => setSprachniveau(sp.id)}
+                            className={`py-1.5 px-1.5 rounded-lg border text-center font-semibold transition cursor-pointer ${
+                              sprachniveau === sp.id
+                                ? "bg-[#3B38F2] text-white border-[#3B38F2]"
+                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                            }`}
+                          >
+                            {sp.label}
+                          </button>
+                        ))}
+                      </div>
+                      {sprachniveau !== "altersgerecht" && (
+                        <p className="mt-1.5 text-[10.5px] text-indigo-900 bg-indigo-50/70 border border-indigo-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
+                          {sprachniveau === "sehr_einfach"
+                            ? "Thema bleibt auf Klassenstufe, aber alle Sachtexte & Aufgaben werden in sehr kurzen Hauptsätzen (Leselevel Kl. 3–4) inkl. Worterklärungen geschrieben."
+                            : "Klarer Satzbau, Alltagssprache ohne Schachtelsätze und kurze Worterklärungen für DaZ & Förderung."}
+                        </p>
+                      )}
+                    </div>
+
                     {/* Aufgabenanzahl mit passenden Presets je Format */}
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-[11px] font-semibold text-slate-600">
-                        {sheetFormat === "partnerarbeit" ? "Aufgaben pro Blatt" : "Aufgabenanzahl"}
+                        {sheetFormat === "gruppenarbeit"
+                          ? "Fragen pro Gruppe"
+                          : sheetFormat === "partnerarbeit"
+                          ? "Aufgaben pro Blatt"
+                          : "Aufgabenanzahl"}
                       </label>
                       <div className="flex items-center gap-1">
                         <input
                           type="number"
-                          min={1}
-                          max={sheetFormat === "partnerarbeit" ? 8 : 50}
+                          min={sheetFormat === "gruppenarbeit" ? 2 : 1}
+                          max={sheetFormat === "gruppenarbeit" ? 4 : sheetFormat === "partnerarbeit" ? 8 : 50}
                           value={anzahlAufgaben}
                           onChange={(e) =>
                             setAnzahlAufgaben(
-                              Math.min(sheetFormat === "partnerarbeit" ? 8 : 50, Math.max(1, Number(e.target.value) || 1))
+                              Math.min(
+                                sheetFormat === "gruppenarbeit" ? 4 : sheetFormat === "partnerarbeit" ? 8 : 50,
+                                Math.max(sheetFormat === "gruppenarbeit" ? 2 : 1, Number(e.target.value) || 2)
+                              )
                             )
                           }
                           className="w-12 rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-semibold text-center text-slate-800 focus:border-[#3B38F2] focus:outline-none"
                         />
-                        {(sheetFormat === "partnerarbeit" ? [3, 4, 5] : [5, 10, 20]).map((num) => (
+                        {(sheetFormat === "gruppenarbeit"
+                          ? [2, 3, 4]
+                          : sheetFormat === "partnerarbeit"
+                          ? [3, 4, 5]
+                          : [5, 10, 20]
+                        ).map((num) => (
                           <button
                             key={num}
                             type="button"
@@ -5687,7 +6137,7 @@ export default function WorksheetStudio() {
                       </div>
                     </div>
 
-                    {sheetFormat !== "partnerarbeit" && (
+                    {sheetFormat !== "partnerarbeit" && sheetFormat !== "gruppenarbeit" && (
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <label className="text-[11px] font-semibold text-slate-600">
@@ -5934,6 +6384,8 @@ export default function WorksheetStudio() {
                     <Loader2 className="w-4 h-4 animate-spin" />
                     {sheetFormat === "partnerarbeit"
                       ? "Erstelle Blatt A & Blatt B..."
+                      : sheetFormat === "gruppenarbeit"
+                      ? `Erstelle ${gruppenAnzahl} Gruppenblätter + Tafelbild...`
                       : sheetFormat === "klassenarbeit"
                       ? "Erstelle Klassenarbeit..."
                       : "Erstelle Arbeitsblatt..."}
@@ -5943,6 +6395,8 @@ export default function WorksheetStudio() {
                     <Sparkles className="w-4 h-4" />
                     {sheetFormat === "partnerarbeit"
                       ? "Partnerarbeit (Blatt A & B) generieren"
+                      : sheetFormat === "gruppenarbeit"
+                      ? `Gruppenarbeit (${gruppenAnzahl} Gruppen) generieren`
                       : sheetFormat === "klassenarbeit"
                       ? "Klassenarbeit generieren"
                       : worksheet
@@ -6202,6 +6656,89 @@ export default function WorksheetStudio() {
                   onUploadSchoolLogo={handleUploadSchoolLogo}
                 />
 
+                {/* GRUPPENARBEIT-SET ODER REGULÄRES DIN A4 BLATT */}
+                {worksheet.isGruppenarbeit &&
+                Array.isArray(worksheet.gruppen) &&
+                worksheet.gruppen.length > 0 ? (
+                  <GroupWorkPreview
+                    titel={worksheet.titel}
+                    untertitel={worksheet.untertitel}
+                    ablaufHinweis={worksheet.ablaufHinweis}
+                    gruppen={worksheet.gruppen}
+                    sicherung={worksheet.sicherung}
+                    sheetFach={sheetFach}
+                    sheetKlasse={sheetKlasse}
+                    sheetFieldRight1={sheetFieldRight1}
+                    sheetFieldRight2={sheetFieldRight2}
+                    theme={theme}
+                    accentKey={accentKey}
+                    activePaperHex={activePaper.hex}
+                    activeTextHex={activeText.hex}
+                    textColorKey={textColorKey}
+                    fontClass={fontClass}
+                    fontSizeMode={fontSizeMode}
+                    answerStyle={answerStyle}
+                    compactMode={compactMode}
+                    showAfb={showAfb}
+                    syllableColors={syllableColors}
+                    renderFormattedText={renderFormattedText}
+                    schoolProfile={schoolProfile}
+                    onUpdateTitel={(nextTitel) => {
+                      pushUndoSnapshot();
+                      setWorksheet({ ...worksheet, titel: nextTitel });
+                    }}
+                    onUpdateAblauf={(nextAblauf) => {
+                      pushUndoSnapshot();
+                      setWorksheet({ ...worksheet, ablaufHinweis: nextAblauf });
+                    }}
+                    onUpdateGroup={(gIdx, patch) => {
+                      if (!worksheet.gruppen) return;
+                      pushUndoSnapshot();
+                      const nextGruppen = worksheet.gruppen.map((g, i) =>
+                        i === gIdx ? { ...g, ...patch } : g
+                      );
+                      setWorksheet({ ...worksheet, gruppen: nextGruppen });
+                    }}
+                    onUpdateGroupTaskText={(gIdx, tIdx, nextText) => {
+                      if (!worksheet.gruppen) return;
+                      pushUndoSnapshot();
+                      const nextGruppen = worksheet.gruppen.map((g, i) => {
+                        if (i !== gIdx) return g;
+                        const nextAufg = g.aufgaben.map((a, j) =>
+                          j === tIdx ? { ...a, text: nextText } : a
+                        );
+                        return { ...g, aufgaben: nextAufg };
+                      });
+                      setWorksheet({ ...worksheet, gruppen: nextGruppen });
+                    }}
+                    onAdjustGroupTaskLines={(gIdx, tIdx, delta) => {
+                      if (!worksheet.gruppen) return;
+                      pushUndoSnapshot();
+                      const nextGruppen = worksheet.gruppen.map((g, i) => {
+                        if (i !== gIdx) return g;
+                        const nextAufg = g.aufgaben.map((a, j) =>
+                          j === tIdx
+                            ? {
+                                ...a,
+                                schreiblinien: Math.max(0, Math.min(12, (a.schreiblinien || 0) + delta)),
+                              }
+                            : a
+                        );
+                        return { ...g, aufgaben: nextAufg };
+                      });
+                      setWorksheet({ ...worksheet, gruppen: nextGruppen });
+                    }}
+                    onUpdateSicherung={(patch) => {
+                      if (!worksheet.sicherung) return;
+                      pushUndoSnapshot();
+                      setWorksheet({
+                        ...worksheet,
+                        sicherung: { ...worksheet.sicherung, ...patch },
+                      });
+                    }}
+                  />
+                ) : (
+                  <>
                 {/* DIN A4 BLATT (JEDES ELEMENT DIREKT EDITIERBAR) */}
                   <div
                   ref={sheetRef}
@@ -7489,6 +8026,8 @@ export default function WorksheetStudio() {
                       </div>
                     </>
                   )}
+                  </>
+                )}
 
                   {/* MUSTERLÖSUNG (EDITIERBAR) */}
                   {showSolutions && (
@@ -7496,7 +8035,7 @@ export default function WorksheetStudio() {
                       <div className="no-print w-full max-w-[210mm] my-5 flex items-center gap-3 text-[11px] font-semibold text-slate-400">
                         <div className="flex-1 border-t border-dashed border-slate-300" />
                         <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-indigo-700 shadow-2xs">
-                          ✂ Seitenumbruch · Musterlösung (Lehrerkopie)
+                          ✂ Seitenumbruch · {worksheet.isGruppenarbeit ? "Tafelbild & Musterlösung" : "Musterlösung"} (Lehrerkopie)
                         </span>
                         <div className="flex-1 border-t border-dashed border-slate-300" />
                       </div>
@@ -7510,7 +8049,11 @@ export default function WorksheetStudio() {
                           style={{ color: theme.hex }}
                         >
                           <CheckSquare className="w-4 h-4 shrink-0" />
-                          <span>Erwartungshorizont & Musterlösung (Lehrerkopie)</span>
+                          <span>
+                            {worksheet.isGruppenarbeit
+                              ? "Tafelbild-Vorlage & Musterlösung (Lehrerkopie)"
+                              : "Erwartungshorizont & Musterlösung (Lehrerkopie)"}
+                          </span>
                         </div>
                         <div className="no-print flex items-center gap-1.5">
                           <button
@@ -7543,11 +8086,76 @@ export default function WorksheetStudio() {
                           </label>
                         </div>
                       </div>
+
+                      {/* AUSGEFÜLLTES TAFELBILD FÜR GRUPPENARBEIT */}
+                      {worksheet.isGruppenarbeit &&
+                        worksheet.sicherung?.zeilenMusterloesung &&
+                        worksheet.sicherung.zeilenMusterloesung.length > 0 && (
+                          <div className="mb-5">
+                            <p className="text-xs font-bold text-slate-800 mb-2">
+                              Fertiges Tafelbild (direkt zum Anschreiben / Beamer):
+                            </p>
+                            <table className="w-full border-collapse border border-slate-300 text-xs">
+                              <thead>
+                                <tr className="bg-indigo-50/70">
+                                  {(worksheet.sicherung.spalten?.length
+                                    ? worksheet.sicherung.spalten
+                                    : ["Gruppe & Teilthema", "Wichtigste Ergebnisse", "Beispiel / Fazit"]
+                                  ).map((col, cIdx) => (
+                                    <th
+                                      key={cIdx}
+                                      className="border border-slate-300 px-2.5 py-2 text-left font-bold text-slate-900"
+                                    >
+                                      {col}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {worksheet.sicherung.zeilenMusterloesung.map((row, rIdx) => (
+                                  <tr key={rIdx} className="align-top break-inside-avoid">
+                                    {[0, 1, 2].map((cIdx) => (
+                                      <td
+                                        key={cIdx}
+                                        contentEditable
+                                        suppressContentEditableWarning
+                                        onBlur={(e) => {
+                                          if (!worksheet.sicherung) return;
+                                          const nextRows = worksheet.sicherung.zeilenMusterloesung.map(
+                                            (r, i) =>
+                                              i === rIdx
+                                                ? [0, 1, 2].map((j) =>
+                                                    j === cIdx ? e.currentTarget.innerText.trim() : r[j] || ""
+                                                  )
+                                                : r
+                                          );
+                                          setWorksheet({
+                                            ...worksheet,
+                                            sicherung: {
+                                              ...worksheet.sicherung,
+                                              zeilenMusterloesung: nextRows,
+                                            },
+                                          });
+                                        }}
+                                        className={`border border-slate-300 px-2.5 py-2 outline-none focus:bg-indigo-50/40 ${
+                                          cIdx === 0 ? "font-bold text-slate-900 bg-slate-50/70" : "text-slate-800"
+                                        }`}
+                                      >
+                                        {row[cIdx] || ""}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+
                       <div className="space-y-3 text-xs text-slate-700">
                         {worksheet.musterloesung.map((sol, sIdx) => (
                           <div key={sol.nummer} className="bg-indigo-50/40 p-3 rounded-lg">
                             <span className="font-bold text-slate-900">
-                              Aufgabe {sol.nummer}:{" "}
+                              {worksheet.isGruppenarbeit ? `Gruppe ${sol.nummer}: ` : `Aufgabe ${sol.nummer}: `}
                             </span>
                             <span
                               contentEditable

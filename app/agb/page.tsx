@@ -78,8 +78,10 @@ export default function AgbPage() {
               4. Preise, Kleinunternehmerregelung & Zahlung
             </h2>
             <p>
-              Der Tarif <strong>Lehrkraft Pro</strong> kostet{" "}
-              <strong>{SITE_CONFIG.proPriceMonthly} pro Monat</strong>.{" "}
+              Der Tarif <strong>Lehrkraft Pro</strong> kostet regulär{" "}
+              <strong>{SITE_CONFIG.proPriceRegular} pro Monat</strong> (während laufender
+              Einführungs- oder Rabattaktionen gilt der jeweils im Bestellvorgang angezeigte
+              Aktionspreis, aktuell <strong>{SITE_CONFIG.proPriceMonthly} pro Monat</strong>).{" "}
               {SITE_CONFIG.vatNoticeLong}
             </p>
             <p className="mt-2">

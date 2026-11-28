@@ -165,9 +165,9 @@ const INSERT_BLOCKS: Array<{
 ];
 
 const QUICK_AI_PROMPTS = [
-  "Aufgaben kürzer & einfacher formulieren",
+  "Texte & Aufgaben stark vereinfachen (Leselevel Klasse 3–4, kurze Hauptsätze, Fachwörter erklären)",
+  "Sprachhilfen / Satzanfänge für DaZ hinzufügen",
   "1 weitere Transfer-Aufgabe ergänzen",
-  "Sprachhilfen / Satzanfänge hinzufügen",
   "Mehr Alltagsbezug einbauen",
 ];
 

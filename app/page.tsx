@@ -327,10 +327,16 @@ export default function LandingPage() {
                 Beliebteste Wahl
               </div>
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="text-sm font-bold text-[#3B38F2]">Lehrkraft Pro</span>
+                  <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
+                    {SITE_CONFIG.proDiscountBadge}
+                  </span>
                 </div>
-                <div className="flex items-baseline gap-1.5 my-3">
+                <div className="flex items-baseline gap-2 my-3 flex-wrap">
+                  <span className="text-base font-semibold text-slate-400 line-through">
+                    {SITE_CONFIG.proPriceRegular}
+                  </span>
                   <span className="text-3xl font-extrabold text-slate-900">
                     {SITE_CONFIG.proPriceMonthly}
                   </span>
