@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Andika, Nunito, Lora, Patrick_Hand } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -9,6 +9,31 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+const andika = Andika({
+  variable: "--font-andika",
+  weight: ["400", "700"],
+  subsets: ["latin"],
+});
+
+const nunito = Nunito({
+  variable: "--font-nunito",
+  weight: ["400", "600", "700"],
+  subsets: ["latin"],
+});
+
+const lora = Lora({
+  variable: "--font-lora",
+  weight: ["400", "600", "700"],
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+});
+
+const patrickHand = Patrick_Hand({
+  variable: "--font-patrick-hand",
+  weight: ["400"],
   subsets: ["latin"],
 });
 
@@ -49,7 +74,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} ${andika.variable} ${nunito.variable} ${lora.variable} ${patrickHand.variable} antialiased`}
+      >
         {children}
       </body>
     </html>

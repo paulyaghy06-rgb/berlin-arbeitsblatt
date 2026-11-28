@@ -25,6 +25,7 @@ import WorksheetRibbon, {
   type InsertedObjectType,
   type SchoolProfile,
   type PageBorderStyle,
+  type WorksheetFontStyle,
 } from "../../components/WorksheetRibbon";
 import LessonExtrasPanel, {
   type TippKarte,
@@ -197,12 +198,14 @@ interface PartnerBData {
   };
   wortliste?: string[];
   aufgaben: Aufgabe[];
+  headerSpacingTop?: number;
+  titleSpacingTop?: number;
   materialSpacingTop?: number;
   wortlisteSpacingTop?: number;
 }
 
 type LayoutTemplateType = "modern" | "klassisch" | "grundschule";
-type FontStyle = "sans" | "serif" | "mono";
+type FontStyle = WorksheetFontStyle;
 type AnswerStyle = "linien" | "karo" | "grundschule_lineatur" | "blanko";
 type MaterialFormatType = "text" | "none" | "infobox" | "tabelle";
 type SpacingMode = "eng" | "normal" | "luftig";
@@ -241,8 +244,12 @@ interface WorksheetData {
   aufgaben: Aufgabe[];
   musterloesung: Loesung[];
   ablaufHinweis?: string;
+  headerSpacingTop?: number;
+  titleSpacingTop?: number;
+  ablaufSpacingTop?: number;
   materialSpacingTop?: number;
   wortlisteSpacingTop?: number;
+  footerSpacingTop?: number;
   isPartnerarbeit?: boolean;
   partnerModus?: string;
   partnerB?: PartnerBData;
@@ -415,6 +422,115 @@ function renderSyllableSegment(segment: string, keyPrefix: string) {
   });
 }
 
+type InlineStyleFlags = {
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+};
+
+type InlineToken = InlineStyleFlags & { text: string };
+
+const INLINE_FORMAT_REGEX =
+  /(\*\*[^\s*](?:[\s\S]*?[^\s*])?\*\*|~~[^\s~](?:[\s\S]*?[^\s~])?~~|__[^\s_](?:[\s\S]*?[^\s_])?__|\*[^\s*](?:[^*]*?[^\s*])?\*)/;
+
+function parseInlineTokens(input: string, inherited: InlineStyleFlags = {}): InlineToken[] {
+  if (!input) return [];
+  const tokens: InlineToken[] = [];
+  let rest = input;
+
+  while (rest.length > 0) {
+    const match = INLINE_FORMAT_REGEX.exec(rest);
+    if (!match || match.index === undefined) {
+      tokens.push({ text: rest, ...inherited });
+      break;
+    }
+    if (match.index > 0) {
+      tokens.push({ text: rest.slice(0, match.index), ...inherited });
+    }
+    const full = match[0];
+    if (full.startsWith("**") && full.endsWith("**")) {
+      tokens.push(...parseInlineTokens(full.slice(2, -2), { ...inherited, bold: true }));
+    } else if (full.startsWith("~~") && full.endsWith("~~")) {
+      tokens.push(...parseInlineTokens(full.slice(2, -2), { ...inherited, strike: true }));
+    } else if (full.startsWith("__") && full.endsWith("__")) {
+      tokens.push(...parseInlineTokens(full.slice(2, -2), { ...inherited, underline: true }));
+    } else if (full.startsWith("*") && full.endsWith("*")) {
+      tokens.push(...parseInlineTokens(full.slice(1, -1), { ...inherited, italic: true }));
+    } else {
+      tokens.push({ text: full, ...inherited });
+    }
+    rest = rest.slice(match.index + full.length);
+  }
+  return tokens;
+}
+
+function wrapWithPreservedSpaces(content: string, marker: string): string {
+  if (!content.trim()) return content;
+  const lead = content.match(/^\s*/)?.[0] ?? "";
+  const trail = content.match(/\s*$/)?.[0] ?? "";
+  const core = content.slice(lead.length, content.length - trail.length);
+  if (!core) return content;
+  return `${lead}${marker}${core}${marker}${trail}`;
+}
+
+function domToFormattedMarkup(root: HTMLElement): string {
+  const serializeNode = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return (node.textContent || "").replace(/\u00A0/g, " ");
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+    const el = node as HTMLElement;
+    if (el.dataset.taskNumber === "true") return "";
+
+    const tag = el.tagName.toUpperCase();
+    if (tag === "BR") return "\n";
+
+    let inner = "";
+    el.childNodes.forEach((child, idx) => {
+      const childEl = child.nodeType === Node.ELEMENT_NODE ? (child as HTMLElement) : null;
+      const isBlockChild =
+        childEl && ["DIV", "P", "LI"].includes(childEl.tagName.toUpperCase());
+      if (isBlockChild && idx > 0 && inner.length > 0 && !inner.endsWith("\n")) {
+        inner += "\n";
+      }
+      inner += serializeNode(child);
+    });
+
+    const st = el.style;
+    const fw = st?.fontWeight || "";
+    const isBold =
+      tag === "B" ||
+      tag === "STRONG" ||
+      fw === "bold" ||
+      fw === "bolder" ||
+      (Number(fw) >= 600 && !Number.isNaN(Number(fw)));
+    const isItalic = tag === "I" || tag === "EM" || st?.fontStyle === "italic";
+    const td = `${st?.textDecoration || ""} ${st?.textDecorationLine || ""}`;
+    const isStrike =
+      tag === "S" || tag === "STRIKE" || tag === "DEL" || td.includes("line-through");
+    const isUnderline = tag === "U" || td.includes("underline");
+
+    let out = inner;
+    if (isUnderline) out = wrapWithPreservedSpaces(out, "__");
+    if (isStrike) out = wrapWithPreservedSpaces(out, "~~");
+    if (isItalic) out = wrapWithPreservedSpaces(out, "*");
+    if (isBold) out = wrapWithPreservedSpaces(out, "**");
+    return out;
+  };
+
+  let result = "";
+  root.childNodes.forEach((child, idx) => {
+    const childEl = child.nodeType === Node.ELEMENT_NODE ? (child as HTMLElement) : null;
+    const isBlockChild = childEl && ["DIV", "P", "LI"].includes(childEl.tagName.toUpperCase());
+    if (isBlockChild && idx > 0 && result.length > 0 && !result.endsWith("\n")) {
+      result += "\n";
+    }
+    result += serializeNode(child);
+  });
+  return result.replace(/\n+$/, "").trim();
+}
+
 function renderFormattedText(text: string, useSyllables = false) {
   const normalized = text
     .replace(/\\n/g, "\n")
@@ -423,23 +539,27 @@ function renderFormattedText(text: string, useSyllables = false) {
     .replace(/\s+(?=Frage\s+[2-9]\d*:)/g, "\n");
   const lines = normalized.split("\n");
   return lines.map((line, lineIdx) => {
-    const parts = line.split(/(\*\*.*?\*\*)/g);
+    const tokens = parseInlineTokens(line);
     return (
       <React.Fragment key={lineIdx}>
-        {parts.map((part, idx) => {
-          if (part.startsWith("**") && part.endsWith("**")) {
-            const inner = part.slice(2, -2);
-            return (
-              <strong key={idx} className="font-bold text-slate-950">
-                {useSyllables ? renderSyllableSegment(inner, `b-${lineIdx}-${idx}`) : inner}
-              </strong>
-            );
+        {tokens.map((tok, idx) => {
+          const content = useSyllables
+            ? renderSyllableSegment(tok.text, `t-${lineIdx}-${idx}`)
+            : tok.text;
+          let node: React.ReactNode = content;
+          if (tok.underline) {
+            node = <u className="underline underline-offset-2">{node}</u>;
           }
-          return (
-            <span key={idx}>
-              {useSyllables ? renderSyllableSegment(part, `t-${lineIdx}-${idx}`) : part}
-            </span>
-          );
+          if (tok.strike) {
+            node = <s className="line-through">{node}</s>;
+          }
+          if (tok.italic) {
+            node = <em className="italic">{node}</em>;
+          }
+          if (tok.bold) {
+            node = <strong className="font-bold text-slate-950">{node}</strong>;
+          }
+          return <React.Fragment key={idx}>{node}</React.Fragment>;
         })}
         {lineIdx < lines.length - 1 && <br />}
       </React.Fragment>
@@ -1865,16 +1985,22 @@ export default function WorksheetStudio() {
     const measure = () => {
       const innerWidth = innerEl.offsetWidth;
       if (innerWidth <= 0) return;
-      const pxPerMm = innerWidth / 178;
-      const pageContentHeightPx = 269 * pxPerMm;
+      // 210mm - 2 * 14mm Seitenrand = 182mm Druckbreite (identisch zu @page margin: 10mm 14mm)
+      const pxPerMm = innerWidth / 182;
+      // 297mm - 2 * 10mm = 277mm Druckhöhe; 264mm als konservative Grenze verhindert,
+      // dass 1-Seiten-Blätter im Browser-Druckdialog durch Rundung/Druckränder auf Seite 2 rutschen.
+      const pageContentHeightPx = 264 * pxPerMm;
       const containerTop = innerEl.getBoundingClientRect().top;
 
-      const blocks = Array.from(innerEl.querySelectorAll<HTMLElement>(".break-inside-avoid"));
+      const blocks = Array.from(innerEl.querySelectorAll<HTMLElement>(".break-inside-avoid")).filter(
+        (b) => !b.closest(".no-print")
+      );
       const breaks: number[] = [];
       let pageEnd = pageContentHeightPx;
 
       for (const block of blocks) {
         const rect = block.getBoundingClientRect();
+        if (rect.height <= 0) continue;
         const top = rect.top - containerTop;
         const height = rect.height;
         const bottom = top + height;
@@ -1892,8 +2018,21 @@ export default function WorksheetStudio() {
         }
       }
 
-      const totalHeight = innerEl.scrollHeight;
-      while (totalHeight > pageEnd + 16) {
+      // Tatsächliche Druckhöhe aus allen sichtbaren, druckbaren Kind-Elementen bestimmen
+      // (ignoriert .no-print-Bereiche wie „Frage ergänzen“ und absolut positionierte Overlays)
+      let printableBottom = 0;
+      Array.from(innerEl.children).forEach((child) => {
+        const el = child as HTMLElement;
+        if (el.classList.contains("no-print") || el.classList.contains("print:hidden")) return;
+        const pos = window.getComputedStyle(el).position;
+        if (pos === "absolute" || pos === "fixed") return;
+        const rect = el.getBoundingClientRect();
+        if (rect.height <= 0) return;
+        const bottom = rect.bottom - containerTop;
+        if (bottom > printableBottom) printableBottom = bottom;
+      });
+
+      while (printableBottom > pageEnd + 2) {
         breaks.push(pageEnd);
         pageEnd += pageContentHeightPx;
       }
@@ -1982,6 +2121,19 @@ export default function WorksheetStudio() {
     if (st.pageBorderStyle) setPageBorderStyle(st.pageBorderStyle);
   };
 
+  const applyInlineFormat = (cmd: "bold" | "italic" | "underline" | "strikeThrough") => {
+    const active = document.activeElement as HTMLElement | null;
+    const isEditable = Boolean(
+      active && (active.isContentEditable || active.closest("[contenteditable='true']"))
+    );
+    if (!isEditable) {
+      setSavedNotice("Tipp: Zuerst Text im Arbeitsblatt anklicken oder markieren, dann B / I / U / S drücken");
+      setTimeout(() => setSavedNotice(null), 3200);
+      return;
+    }
+    document.execCommand(cmd, false);
+  };
+
   const handleChangeSpacingMode = (mode: SpacingMode) => {
     setSpacingMode(mode);
     setCompactMode(mode === "eng");
@@ -2012,9 +2164,17 @@ export default function WorksheetStudio() {
 
   const hasCustomSpacing = Boolean(
     worksheet &&
-      ((worksheet.materialSpacingTop ?? 0) !== 0 ||
+      ((worksheet.headerSpacingTop ?? 0) !== 0 ||
+        (worksheet.titleSpacingTop ?? 0) !== 0 ||
+        (worksheet.ablaufSpacingTop ?? 0) !== 0 ||
+        (worksheet.materialSpacingTop ?? 0) !== 0 ||
         (worksheet.wortlisteSpacingTop ?? 0) !== 0 ||
+        (worksheet.footerSpacingTop ?? 0) !== 0 ||
         (worksheet.aufgaben || []).some((a) => (a.spacingTop ?? 0) !== 0) ||
+        (worksheet.partnerB?.headerSpacingTop ?? 0) !== 0 ||
+        (worksheet.partnerB?.titleSpacingTop ?? 0) !== 0 ||
+        (worksheet.partnerB?.materialSpacingTop ?? 0) !== 0 ||
+        (worksheet.partnerB?.wortlisteSpacingTop ?? 0) !== 0 ||
         (worksheet.partnerB?.aufgaben || []).some((a) => (a.spacingTop ?? 0) !== 0) ||
         insertedObjects.some((o) => (o.offsetY ?? 0) !== 0))
   );
@@ -2026,13 +2186,19 @@ export default function WorksheetStudio() {
       if (!prev) return prev;
       return {
         ...prev,
+        headerSpacingTop: 0,
+        titleSpacingTop: 0,
+        ablaufSpacingTop: 0,
         materialSpacingTop: 0,
         wortlisteSpacingTop: 0,
+        footerSpacingTop: 0,
         aufgaben: prev.aufgaben.map((a) => ({ ...a, spacingTop: 0 })),
         ...(prev.partnerB
           ? {
               partnerB: {
                 ...prev.partnerB,
+                headerSpacingTop: 0,
+                titleSpacingTop: 0,
                 materialSpacingTop: 0,
                 wortlisteSpacingTop: 0,
                 aufgaben: (prev.partnerB.aufgaben || []).map((a) => ({ ...a, spacingTop: 0 })),
@@ -3963,6 +4129,19 @@ export default function WorksheetStudio() {
     const accentHex = (theme.hex || "#3B38F2").replace("#", "");
     const totalPts = worksheet.aufgaben.reduce((sum, a) => sum + (a.punkte || 0), 0);
 
+    const docxFontName =
+      fontStyle === "serif"
+        ? "Georgia"
+        : fontStyle === "mono"
+        ? "Consolas"
+        : fontStyle === "grundschule"
+        ? "Century Gothic"
+        : fontStyle === "freundlich"
+        ? "Verdana"
+        : fontStyle === "hand"
+        ? "Comic Sans MS"
+        : "Calibri";
+
     const buildFormattedRuns = (rawText: string, size = 22, color?: string): TextRun[] => {
       const normalized = rawText
         .replace(/\\n/g, "\n")
@@ -3972,18 +4151,20 @@ export default function WorksheetStudio() {
       const lines = normalized.split("\n");
       const runs: TextRun[] = [];
       lines.forEach((line, lineIdx) => {
-        const parts = line.split(/(\*\*.*?\*\*)/g);
-        parts.forEach((part, partIdx) => {
-          if (!part) return;
-          const isBold = part.startsWith("**") && part.endsWith("**");
-          const clean = isBold ? part.slice(2, -2) : part;
+        const tokens = parseInlineTokens(line);
+        tokens.forEach((tok, tokIdx) => {
+          if (!tok.text) return;
           runs.push(
             new TextRun({
-              text: clean,
-              bold: isBold,
+              text: tok.text,
+              font: docxFontName,
+              bold: Boolean(tok.bold),
+              italics: Boolean(tok.italic),
+              strike: Boolean(tok.strike),
+              ...(tok.underline ? { underline: {} } : {}),
               size,
               ...(color ? { color } : {}),
-              ...(lineIdx > 0 && partIdx === 0 ? { break: 1 } : {}),
+              ...(lineIdx > 0 && tokIdx === 0 ? { break: 1 } : {}),
             })
           );
         });
@@ -5103,7 +5284,18 @@ export default function WorksheetStudio() {
   };
 
   const fontClass =
-    fontStyle === "serif" ? "font-serif" : fontStyle === "mono" ? "font-mono" : "font-sans";
+    fontStyle === "grundschule"
+      ? "sheet-font-grundschule"
+      : fontStyle === "freundlich"
+      ? "sheet-font-freundlich"
+      : fontStyle === "serif"
+      ? "sheet-font-serif"
+      : fontStyle === "hand"
+      ? "sheet-font-hand"
+      : fontStyle === "mono"
+      ? "sheet-font-mono"
+      : "sheet-font-sans";
+  const baseBlockGap = spacingMode === "eng" ? 12 : spacingMode === "luftig" ? 28 : 20;
   const totalPoints = worksheet ? worksheet.aufgaben.reduce((sum, a) => sum + (a.punkte || 0), 0) : 0;
 
   // Aktive Snapshot-Werte für das rechte Blatt (entkoppelt von der linken Formular-Sidebar)
@@ -6654,80 +6846,137 @@ export default function WorksheetStudio() {
                       </div>
                     )}
 
-                    {/* Schwierigkeit (volle Breite, damit kein Label abgeschnitten wird) */}
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        Fachliche Schwierigkeit
-                      </label>
-                      <select
-                        value={niveau}
-                        onChange={(e) => setNiveau(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-[#3B38F2] focus:outline-none"
-                      >
-                        {NIVEAUSTUFEN.map((n) => (
-                          <option key={n.id} value={n.label}>
-                            {n.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* 5-Stufen Sprachniveau-Regler (1. Leichte Sprache bis 5. Fachsprache) */}
+                    {/* EINHEITLICHE NIVEAU-KARTE: Fachliches Niveau (3 Stufen) + Sprachniveau (5 Stufen) */}
                     {(() => {
+                      const activeNiveauIdx = Math.max(
+                        0,
+                        NIVEAUSTUFEN.findIndex((n) => n.label === niveau)
+                      );
+                      const activeNiveau = NIVEAUSTUFEN[activeNiveauIdx] || NIVEAUSTUFEN[1];
+                      const niveauShortLabels = ["Basis", "Standard", "Erweitert"] as const;
+                      const niveauBadgeLabels = [
+                        "1. Basisniveau",
+                        "2. Standardniveau",
+                        "3. Erweitertes Niveau",
+                      ] as const;
                       const activeStage =
                         SPRACHNIVEAU_STUFEN.find((s) => s.key === sprachniveau) ||
                         SPRACHNIVEAU_STUFEN[2];
+
                       return (
-                        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 space-y-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <label
-                              htmlFor="sprachniveau-slider"
-                              className="text-[11px] font-semibold text-slate-700"
-                            >
-                              Sprachniveau
-                            </label>
-                            <span className="text-[10.5px] font-bold text-[#3B38F2] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full">
-                              {activeStage.level}. {activeStage.label}
-                            </span>
+                        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 space-y-3">
+                          {/* 1. Fachliches Niveau (3 Stufen) */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                htmlFor="fachniveau-slider"
+                                className="text-[11px] font-semibold text-slate-700"
+                              >
+                                Fachliches Niveau
+                              </label>
+                              <span className="text-[10.5px] font-bold text-[#3B38F2] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                {niveauBadgeLabels[activeNiveauIdx] || "2. Standardniveau"}
+                              </span>
+                            </div>
+                            <input
+                              id="fachniveau-slider"
+                              type="range"
+                              min={1}
+                              max={3}
+                              step={1}
+                              value={activeNiveauIdx + 1}
+                              onChange={(e) => {
+                                const idx = Math.max(0, Math.min(2, Number(e.target.value) - 1));
+                                setNiveau(NIVEAUSTUFEN[idx].label);
+                              }}
+                              aria-label="Fachliches Niveau von 1 Basis bis 3 Erweitert"
+                              className="w-full accent-[#3B38F2] cursor-pointer h-1.5"
+                            />
+                            <div className="grid grid-cols-3 gap-1">
+                              {NIVEAUSTUFEN.map((n, nIdx) => {
+                                const selected = nIdx === activeNiveauIdx;
+                                return (
+                                  <button
+                                    key={n.id}
+                                    type="button"
+                                    onClick={() => setNiveau(n.label)}
+                                    title={n.label}
+                                    className={`py-1 px-1 rounded-md text-[10px] font-semibold transition cursor-pointer flex flex-col items-center leading-tight ${
+                                      selected
+                                        ? "bg-[#3B38F2] text-white shadow-2xs"
+                                        : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                                    }`}
+                                  >
+                                    <span className={`text-[9px] font-mono ${selected ? "text-indigo-200" : "text-slate-400"}`}>
+                                      {nIdx + 1}
+                                    </span>
+                                    <span>{niveauShortLabels[nIdx]}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <p className="text-[10px] text-slate-500 leading-snug">
+                              {activeNiveau.description}
+                            </p>
                           </div>
-                          <input
-                            id="sprachniveau-slider"
-                            type="range"
-                            min={1}
-                            max={5}
-                            step={1}
-                            value={activeStage.level}
-                            onChange={(e) => {
-                              const lv = Number(e.target.value);
-                              const match = SPRACHNIVEAU_STUFEN.find((s) => s.level === lv);
-                              if (match) setSprachniveau(match.key);
-                            }}
-                            aria-label="Sprachniveau von 1 Leichte Sprache bis 5 Fachsprache"
-                            className="w-full accent-[#3B38F2] cursor-pointer h-1.5"
-                          />
-                          <div className="grid grid-cols-5 gap-1">
-                            {SPRACHNIVEAU_STUFEN.map((st) => {
-                              const selected = st.key === activeStage.key;
-                              return (
-                                <button
-                                  key={st.key}
-                                  type="button"
-                                  onClick={() => setSprachniveau(st.key)}
-                                  title={`${st.level}. ${st.label}`}
-                                  className={`py-1 px-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer text-center ${
-                                    selected
-                                      ? "bg-[#3B38F2] text-white shadow-2xs"
-                                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-                                  }`}
-                                >
-                                  {st.level} · {st.shortLabel}
-                                </button>
-                              );
-                            })}
+
+                          <div className="border-t border-slate-200/80" />
+
+                          {/* 2. Sprachniveau (5 Stufen) */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                htmlFor="sprachniveau-slider"
+                                className="text-[11px] font-semibold text-slate-700"
+                              >
+                                Sprachniveau
+                              </label>
+                              <span className="text-[10.5px] font-bold text-[#3B38F2] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                {activeStage.level}. {activeStage.label}
+                              </span>
+                            </div>
+                            <input
+                              id="sprachniveau-slider"
+                              type="range"
+                              min={1}
+                              max={5}
+                              step={1}
+                              value={activeStage.level}
+                              onChange={(e) => {
+                                const lv = Number(e.target.value);
+                                const match = SPRACHNIVEAU_STUFEN.find((s) => s.level === lv);
+                                if (match) setSprachniveau(match.key);
+                              }}
+                              aria-label="Sprachniveau von 1 Leichte Sprache bis 5 Fachsprache"
+                              className="w-full accent-[#3B38F2] cursor-pointer h-1.5"
+                            />
+                            <div className="grid grid-cols-5 gap-1">
+                              {SPRACHNIVEAU_STUFEN.map((st) => {
+                                const selected = st.key === activeStage.key;
+                                return (
+                                  <button
+                                    key={st.key}
+                                    type="button"
+                                    onClick={() => setSprachniveau(st.key)}
+                                    title={`${st.level}. ${st.label}`}
+                                    className={`py-1 px-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer flex flex-col items-center leading-tight ${
+                                      selected
+                                        ? "bg-[#3B38F2] text-white shadow-2xs"
+                                        : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                                    }`}
+                                  >
+                                    <span className={`text-[9px] font-mono ${selected ? "text-indigo-200" : "text-slate-400"}`}>
+                                      {st.level}
+                                    </span>
+                                    <span className="truncate max-w-full">{st.shortLabel}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <p className="text-[10px] text-slate-500 leading-snug">
+                              {activeStage.desc}
+                            </p>
                           </div>
-                          <p className="text-[10.5px] text-slate-600 leading-snug">
-                            {activeStage.desc}
-                          </p>
                         </div>
                       );
                     })()}
@@ -6988,8 +7237,11 @@ export default function WorksheetStudio() {
                           className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:border-[#3B38F2] focus:outline-none"
                         >
                           <option value="sans">Modern (Sans)</option>
-                          <option value="serif">Buchdruck (Serif)</option>
-                          <option value="mono">Klar / Mono</option>
+                          <option value="grundschule">Schulschrift (GS)</option>
+                          <option value="freundlich">Rund & Klar</option>
+                          <option value="serif">Klassisch (Serif)</option>
+                          <option value="hand">Handschrift</option>
+                          <option value="mono">Schreibmaschine</option>
                         </select>
                       </div>
 
@@ -7235,6 +7487,7 @@ export default function WorksheetStudio() {
                   }}
                   fontStyle={fontStyle}
                   onChangeFontStyle={setFontStyle}
+                  onFormatText={applyInlineFormat}
                   answerStyle={answerStyle}
                   onChangeAnswerStyle={setAnswerStyle}
                   paperColors={PAPER_COLORS}
@@ -7397,55 +7650,10 @@ export default function WorksheetStudio() {
                   }}
                   className={`print-sheet relative w-full max-w-[210mm] min-h-[297mm] ${
                     compactMode
-                      ? "p-3 sm:py-[9mm] sm:px-[13mm] leading-snug"
-                      : "p-4 sm:py-[13mm] sm:px-[15mm] leading-relaxed"
+                      ? "p-3 sm:py-[10mm] sm:px-[14mm] leading-snug"
+                      : "p-4 sm:py-[11mm] sm:px-[14mm] leading-relaxed"
                   } shadow-lg border border-slate-200 text-slate-900 ${fontClass}`}
                 >
-                  {pageBorderStyle === "classic" && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-[7mm] rounded-sm border-2 border-slate-300/90"
-                    />
-                  )}
-                  {pageBorderStyle === "dots" && (
-                    <div
-                      aria-hidden="true"
-                      style={{ borderColor: `${theme.hex}88` }}
-                      className="pointer-events-none absolute inset-[6.5mm] rounded-2xl border-[3px] border-dotted"
-                    />
-                  )}
-                  {pageBorderStyle === "stars" && (
-                    <div
-                      aria-hidden="true"
-                      style={{ borderColor: `${theme.hex}88` }}
-                      className="pointer-events-none absolute inset-[6.5mm] rounded-2xl border-2 border-dashed"
-                    >
-                      <span
-                        style={{ color: theme.hex, backgroundColor: activePaper.hex }}
-                        className="absolute -top-2.5 -left-2 px-1 text-sm leading-none"
-                      >
-                        ★
-                      </span>
-                      <span
-                        style={{ color: theme.hex, backgroundColor: activePaper.hex }}
-                        className="absolute -top-2.5 -right-2 px-1 text-sm leading-none"
-                      >
-                        ★
-                      </span>
-                      <span
-                        style={{ color: theme.hex, backgroundColor: activePaper.hex }}
-                        className="absolute -bottom-2.5 -left-2 px-1 text-sm leading-none"
-                      >
-                        ★
-                      </span>
-                      <span
-                        style={{ color: theme.hex, backgroundColor: activePaper.hex }}
-                        className="absolute -bottom-2.5 -right-2 px-1 text-sm leading-none"
-                      >
-                        ★
-                      </span>
-                    </div>
-                  )}
                   <div
                     ref={innerContentRefA}
                     onDragOver={(e) => {
@@ -7459,21 +7667,21 @@ export default function WorksheetStudio() {
                       if (!raw) return;
                       e.preventDefault();
                       const rect = e.currentTarget.getBoundingClientRect();
-                      const pxPerMm = rect.width / 178;
+                      const pxPerMm = rect.width / 182;
                       const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
                       const yMm = Math.max(4, Math.min(540, (e.clientY - rect.top) / pxPerMm));
                       try {
                         addFloatingSticker(JSON.parse(raw), "A", x, yMm);
                       } catch {}
                     }}
-                    className="print-inner-content relative w-full min-h-[269mm]"
+                    className="print-inner-content relative w-full min-h-[264mm]"
                   >
                   {!worksheet.isPartnerarbeit &&
                     pageMetrics.breakPositionsPx.map((breakY, pIdx) => (
                       <div
                         key={pIdx}
                         style={{ top: `${breakY}px` }}
-                        className="no-print pointer-events-none absolute -left-[15mm] -right-[15mm] z-10 h-0 border-t border-dashed border-amber-400/80"
+                        className="no-print pointer-events-none absolute -left-[14mm] -right-[14mm] z-10 h-0 border-t border-dashed border-amber-400/80"
                       >
                         <span className="absolute right-1 -top-2.5 px-2 py-0.2 rounded-full bg-amber-50/90 border border-amber-300/90 text-[9.5px] font-bold text-amber-800 shadow-2xs">
                           ✂ Seite {pIdx + 2}
@@ -7545,11 +7753,29 @@ export default function WorksheetStudio() {
                     )}
 
                   <div
-                    style={accentKey === "custom" ? { borderColor: theme.hex } : undefined}
-                    className={`border-b-2 ${theme.border} ${
-                      compactMode ? "pb-2 mb-3" : "pb-3 mb-5"
-                    } flex justify-between items-end text-xs text-slate-600`}
+                    style={{
+                      ...(accentKey === "custom" ? { borderColor: theme.hex } : {}),
+                      ...((worksheet.headerSpacingTop ?? 0) !== 0
+                        ? { marginTop: `${worksheet.headerSpacingTop}px` }
+                        : {}),
+                    }}
+                    className={`group relative border-b-2 ${theme.border} ${
+                      spacingMode === "eng" ? "pb-2" : "pb-3"
+                    } flex justify-between items-end text-xs text-slate-600 transition ${
+                      activeSpacingDragId === "header-A" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
+                    }`}
                   >
+                      {renderSpacingHandle(
+                        "header-A",
+                        worksheet.headerSpacingTop ?? 0,
+                        -16,
+                        120,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, headerSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-0 z-20"
+                      )}
                       <div className="flex items-center gap-2">
                         <span
                           contentEditable
@@ -7616,25 +7842,50 @@ export default function WorksheetStudio() {
                         </span>
                       </div>
                     </div>
-                  {/* TITEL & UNTERTITEL (EDITIERBAR) */}
-                  <div className="mb-5 flex items-start justify-between gap-4">
+                  {/* TITEL & UNTERTITEL (EDITIERBAR & SCHIEBBAR) */}
+                  <div
+                    data-title-block="A"
+                    style={{ marginTop: `${baseBlockGap + (worksheet.titleSpacingTop ?? 0)}px` }}
+                    className={`group relative flex items-start justify-between gap-4 rounded-lg transition ${
+                      activeSpacingDragId === "title-A" ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20" : ""
+                    }`}
+                  >
+                    {renderSpacingHandle(
+                      "title-A",
+                      worksheet.titleSpacingTop ?? 0,
+                      -(baseBlockGap + 4),
+                      180,
+                      (nextPx) =>
+                        setWorksheet((prev) =>
+                          prev ? { ...prev, titleSpacingTop: nextPx } : prev
+                        ),
+                      "absolute -top-3.5 left-0 z-20"
+                    )}
                     <div className="flex-1">
                       <p
                         contentEditable
                         suppressContentEditableWarning
-                        onBlur={(e) => setWorksheet({ ...worksheet, untertitel: e.currentTarget.innerText })}
+                        onBlur={(e) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, untertitel: domToFormattedMarkup(e.currentTarget) } : prev
+                          )
+                        }
                         className="text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
                       >
-                        {worksheet.untertitel}
+                        {renderFormattedText(worksheet.untertitel, false)}
                       </p>
-                      
-                    <h1
+
+                      <h1
                         contentEditable
                         suppressContentEditableWarning
-                        onBlur={(e) => setWorksheet({ ...worksheet, titel: e.currentTarget.innerText })}
+                        onBlur={(e) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, titel: domToFormattedMarkup(e.currentTarget) } : prev
+                          )
+                        }
                         className="font-bold text-slate-950 mt-1 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
                       >
-                        {worksheet.titel}
+                        {renderFormattedText(worksheet.titel, false)}
                       </h1>
                     </div>
                     {sheetIsExam && totalPoints > 0 && (
@@ -7645,8 +7896,24 @@ export default function WorksheetStudio() {
                     )}
                   </div>
 
-{worksheet.isPartnerarbeit && worksheet.ablaufHinweis && (
-                    <div className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5">
+                  {worksheet.isPartnerarbeit && worksheet.ablaufHinweis && (
+                    <div
+                      style={{ marginTop: `${baseBlockGap + (worksheet.ablaufSpacingTop ?? 0)}px` }}
+                      className={`group relative rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5 transition ${
+                        activeSpacingDragId === "ablauf-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                      }`}
+                    >
+                      {renderSpacingHandle(
+                        "ablauf-A",
+                        worksheet.ablaufSpacingTop ?? 0,
+                        -(baseBlockGap + 4),
+                        180,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, ablaufSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-2 z-20"
+                      )}
                       <span className="text-base leading-none mt-0.5">🤝</span>
                       <div>
                         <span className="font-bold text-[#3B38F2] uppercase tracking-wide text-[10px] block mb-0.5">
@@ -7655,10 +7922,16 @@ export default function WorksheetStudio() {
                         <p
                           contentEditable
                           suppressContentEditableWarning
-                          onBlur={(e) => setWorksheet({ ...worksheet, ablaufHinweis: e.currentTarget.innerText })}
+                          onBlur={(e) =>
+                            setWorksheet((prev) =>
+                              prev
+                                ? { ...prev, ablaufHinweis: domToFormattedMarkup(e.currentTarget) }
+                                : prev
+                            )
+                          }
                           className="outline-none leading-snug"
                         >
-                          {worksheet.ablaufHinweis}
+                          {renderFormattedText(worksheet.ablaufHinweis, false)}
                         </p>
                       </div>
                     </div>
@@ -7670,7 +7943,10 @@ export default function WorksheetStudio() {
                       (o) => !o.imageFloat && typeof o.afterTask === "number" && o.afterTask < 0
                     );
                     return aboveMaterialObjs.length > 0 ? (
-                      <div className={compactMode ? "mb-3 space-y-2" : "mb-4 space-y-2.5"}>
+                      <div
+                        style={{ marginTop: `${baseBlockGap}px` }}
+                        className={compactMode ? "space-y-2" : "space-y-2.5"}
+                      >
                         {aboveMaterialObjs.map((obj, idx) =>
                           renderSingleInsertedObject(obj, idx, aboveMaterialObjs.length)
                         )}
@@ -7681,21 +7957,15 @@ export default function WorksheetStudio() {
                   {/* FLEXIBLES MATERIAL (VOLL EDITIERBAR INKL. MERKKASTEN & TABELLE) */}
                   {worksheet.materialTyp === "tabelle" && worksheet.tabelle?.spalten?.length ? (
                     <div
-                      style={
-                        (worksheet.materialSpacingTop ?? 0) !== 0
-                          ? { marginTop: `${worksheet.materialSpacingTop}px` }
-                          : undefined
-                      }
-                      className={`${
-                        spacingMode === "eng" ? "mb-3" : spacingMode === "luftig" ? "mb-7" : "mb-5"
-                      } relative group rounded-lg transition ${
+                      style={{ marginTop: `${baseBlockGap + (worksheet.materialSpacingTop ?? 0)}px` }}
+                      className={`relative group rounded-lg transition ${
                         activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""
                       }`}
                     >
                       {renderSpacingHandle(
                         "material-A",
                         worksheet.materialSpacingTop ?? 0,
-                        -24,
+                        -(baseBlockGap + 4),
                         180,
                         (nextPx) =>
                           setWorksheet((prev) =>
@@ -7725,10 +7995,16 @@ export default function WorksheetStudio() {
                         <p
                           contentEditable
                           suppressContentEditableWarning
-                          onBlur={(e) => setWorksheet({ ...worksheet, einstiegstext: e.currentTarget.innerText })}
+                          onBlur={(e) =>
+                            setWorksheet((prev) =>
+                              prev
+                                ? { ...prev, einstiegstext: domToFormattedMarkup(e.currentTarget) }
+                                : prev
+                            )
+                          }
                           className="text-sm text-slate-700 mb-2.5 font-medium outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 pr-20"
                         >
-                          {worksheet.einstiegstext}
+                          {renderFormattedText(worksheet.einstiegstext, syllableColors)}
                         </p>
                       )}
                       <table className="w-full border-collapse border border-slate-300 text-xs">
@@ -7742,7 +8018,7 @@ export default function WorksheetStudio() {
                                 onBlur={(e) => {
                                   if (!worksheet.tabelle) return;
                                   const nextSpalten = [...worksheet.tabelle.spalten];
-                                  nextSpalten[i] = e.currentTarget.innerText;
+                                  nextSpalten[i] = domToFormattedMarkup(e.currentTarget);
                                   setWorksheet({
                                     ...worksheet,
                                     tabelle: { ...worksheet.tabelle, spalten: nextSpalten },
@@ -7750,7 +8026,7 @@ export default function WorksheetStudio() {
                                 }}
                                 className="border border-slate-300 px-3 py-2 text-left font-bold text-slate-900 outline-none"
                               >
-                                {sp}
+                                {renderFormattedText(sp, false)}
                               </th>
                             ))}
                           </tr>
@@ -7763,10 +8039,10 @@ export default function WorksheetStudio() {
                                   key={cIdx}
                                   contentEditable
                                   suppressContentEditableWarning
-                                  onBlur={(e) => updateTableCell(rIdx, cIdx, e.currentTarget.innerText)}
+                                  onBlur={(e) => updateTableCell(rIdx, cIdx, domToFormattedMarkup(e.currentTarget))}
                                   className="border border-slate-300 px-3 py-2 text-slate-800 outline-none focus:bg-indigo-50/40"
                                 >
-                                  {cell}
+                                  {renderFormattedText(cell, false)}
                                 </td>
                               ))}
                             </tr>
@@ -7780,16 +8056,10 @@ export default function WorksheetStudio() {
                         ...(accentKey === "custom"
                           ? { borderColor: theme.hex, backgroundColor: `${theme.hex}12` }
                           : {}),
-                        ...((worksheet.materialSpacingTop ?? 0) !== 0
-                          ? { marginTop: `${worksheet.materialSpacingTop}px` }
-                          : {}),
+                        marginTop: `${baseBlockGap + (worksheet.materialSpacingTop ?? 0)}px`,
                       }}
                       className={`${
-                        spacingMode === "eng"
-                          ? "mb-3 p-3"
-                          : spacingMode === "luftig"
-                          ? "mb-7 p-4"
-                          : "mb-5 p-4"
+                        spacingMode === "eng" ? "p-3" : "p-4"
                       } rounded-xl border-2 ${theme.border} ${theme.softBg} text-sm text-slate-900 relative group transition ${
                         activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""
                       }`}
@@ -7797,7 +8067,7 @@ export default function WorksheetStudio() {
                       {renderSpacingHandle(
                         "material-A",
                         worksheet.materialSpacingTop ?? 0,
-                        -24,
+                        -(baseBlockGap + 4),
                         180,
                         (nextPx) =>
                           setWorksheet((prev) =>
@@ -7825,15 +8095,27 @@ export default function WorksheetStudio() {
                       <div
                         contentEditable
                         suppressContentEditableWarning
-                        onBlur={(e) => setWorksheet({ ...worksheet, infoboxTitel: e.currentTarget.innerText })}
+                        onBlur={(e) =>
+                          setWorksheet((prev) =>
+                            prev
+                              ? { ...prev, infoboxTitel: domToFormattedMarkup(e.currentTarget) }
+                              : prev
+                          )
+                        }
                         className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 pr-20 outline-none focus:bg-white/70 rounded px-1 -mx-1"
                       >
-                        {worksheet.infoboxTitel || "Merkkasten & Übersicht"}
+                        {renderFormattedText(worksheet.infoboxTitel || "Merkkasten & Übersicht", false)}
                       </div>
                       <div
                         contentEditable
                         suppressContentEditableWarning
-                        onBlur={(e) => setWorksheet({ ...worksheet, einstiegstext: e.currentTarget.innerText })}
+                        onBlur={(e) =>
+                          setWorksheet((prev) =>
+                            prev
+                              ? { ...prev, einstiegstext: domToFormattedMarkup(e.currentTarget) }
+                              : prev
+                          )
+                        }
                         className="whitespace-pre-line font-medium outline-none focus:bg-white/70 rounded px-1 -mx-1"
                       >
                         {renderFormattedText(worksheet.einstiegstext, syllableColors)}
@@ -7841,19 +8123,15 @@ export default function WorksheetStudio() {
                     </div>
                   ) : worksheet.materialTyp !== "none" && worksheet.einstiegstext ? (
                     <div
-                      style={
-                        (worksheet.materialSpacingTop ?? 0) !== 0
-                          ? { marginTop: `${worksheet.materialSpacingTop}px` }
-                          : undefined
-                      }
+                      style={{ marginTop: `${baseBlockGap + (worksheet.materialSpacingTop ?? 0)}px` }}
                       className={`relative group rounded-r-lg transition ${
-                        spacingMode === "eng" ? "mb-3" : spacingMode === "luftig" ? "mb-7" : "mb-5"
-                      } ${activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""}`}
+                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                      }`}
                     >
                       {renderSpacingHandle(
                         "material-A",
                         worksheet.materialSpacingTop ?? 0,
-                        -24,
+                        -(baseBlockGap + 4),
                         180,
                         (nextPx) =>
                           setWorksheet((prev) =>
@@ -7880,7 +8158,13 @@ export default function WorksheetStudio() {
                       <div
                         contentEditable
                         suppressContentEditableWarning
-                        onBlur={(e) => setWorksheet({ ...worksheet, einstiegstext: e.currentTarget.innerText })}
+                        onBlur={(e) =>
+                          setWorksheet((prev) =>
+                            prev
+                              ? { ...prev, einstiegstext: domToFormattedMarkup(e.currentTarget) }
+                              : prev
+                          )
+                        }
                         style={
                           accentKey === "custom"
                             ? { borderColor: theme.hex, backgroundColor: `${theme.hex}12` }
@@ -7898,21 +8182,15 @@ export default function WorksheetStudio() {
                   {/* WORTLISTE */}
                   {worksheet.wortliste && worksheet.wortliste.length > 0 && (
                     <div
-                      style={
-                        (worksheet.wortlisteSpacingTop ?? 0) !== 0
-                          ? { marginTop: `${worksheet.wortlisteSpacingTop}px` }
-                          : undefined
-                      }
-                      className={`${
-                        spacingMode === "eng" ? "mb-3" : spacingMode === "luftig" ? "mb-7" : "mb-5"
-                      } p-3 bg-amber-50/70 border border-amber-200 rounded-lg text-xs relative group transition ${
+                      style={{ marginTop: `${baseBlockGap + (worksheet.wortlisteSpacingTop ?? 0)}px` }}
+                      className={`p-3 bg-amber-50/70 border border-amber-200 rounded-lg text-xs relative group transition ${
                         activeSpacingDragId === "wortliste-A" ? "ring-2 ring-[#3B38F2]/40" : ""
                       }`}
                     >
                       {renderSpacingHandle(
                         "wortliste-A",
                         worksheet.wortlisteSpacingTop ?? 0,
-                        -24,
+                        -(baseBlockGap + 4),
                         180,
                         (nextPx) =>
                           setWorksheet((prev) =>
@@ -7960,7 +8238,10 @@ export default function WorksheetStudio() {
                             : worksheet?.aufgaben?.length || 0) === 0
                       );
                       return topObjs.length > 0 ? (
-                        <div className={compactMode ? "my-2 space-y-2" : "my-3 space-y-2.5"}>
+                        <div
+                          style={{ marginTop: `${baseBlockGap}px` }}
+                          className={compactMode ? "space-y-2" : "space-y-2.5"}
+                        >
                           {topObjs.map((obj, idx) => renderSingleInsertedObject(obj, idx, topObjs.length))}
                         </div>
                       ) : null;
@@ -7977,8 +8258,8 @@ export default function WorksheetStudio() {
                           : 14;
                       return worksheet.aufgaben.map((aufg, idx) => {
                         const taskOffset = aufg.spacingTop ?? 0;
-                        const computedMarginTop = (idx === 0 ? 0 : baseTaskGap) + taskOffset;
-                        const minOffset = idx === 0 ? -24 : -(baseTaskGap + 14);
+                        const computedMarginTop = (idx === 0 ? baseBlockGap : baseTaskGap) + taskOffset;
+                        const minOffset = idx === 0 ? -(baseBlockGap + 4) : -(baseTaskGap + 14);
                         const dragId = `task-A-${idx}`;
                         return (
                       <div
@@ -8156,13 +8437,15 @@ export default function WorksheetStudio() {
                                 <p
                                   contentEditable
                                   suppressContentEditableWarning
-                                  onBlur={(e) => updateAufgabeText(idx, e.currentTarget.innerText)}
+                                  onBlur={(e) => updateAufgabeText(idx, domToFormattedMarkup(e.currentTarget))}
                                   className={`text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 ${
                                     layoutTemplate === "grundschule" ? "text-[15px] leading-relaxed" : "text-sm"
                                   }`}
                                 >
                                   {layoutTemplate !== "grundschule" && (
-                                    <span className="font-bold mr-1.5">{aufg.nummer}.</span>
+                                    <span data-task-number="true" contentEditable={false} className="font-bold mr-1.5 select-none">
+                                      {aufg.nummer}.
+                                    </span>
                                   )}
                                   {renderFormattedText(aufg.text.replace(/^\s*\d+\.\s*/, ""), syllableColors)}
                                 </p>
@@ -8245,17 +8528,78 @@ export default function WorksheetStudio() {
                     })()}
                   </div>
 
-{showCuteShapes && (
+                  {showCuteShapes && (
                     <div
-                      className="mt-6 pt-3 border-t-2 border-dashed flex flex-wrap items-center justify-between gap-2 text-xs"
-                      style={{ borderColor: theme.hex + "44" }}
+                      className={`group relative pt-3 border-t-2 border-dashed flex flex-wrap items-center justify-between gap-2 text-xs transition ${
+                        activeSpacingDragId === "footer-A" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
+                      }`}
+                      style={{
+                        borderColor: theme.hex + "44",
+                        marginTop: `${24 + (worksheet.footerSpacingTop ?? 0)}px`,
+                      }}
                     >
+                      {renderSpacingHandle(
+                        "footer-A",
+                        worksheet.footerSpacingTop ?? 0,
+                        -20,
+                        180,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, footerSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-0 z-20"
+                      )}
                       <span className="font-semibold">
-                        Wie hat es geklappt?   😄 Super   🙂 Gut   🤔 Nochmal üben
+                        Wie hat es geklappt?   😄 Super   🙂 Gut   🤔 Nochmal üben
                       </span>
                       <span className="px-3 py-1 rounded-full bg-white/80 border border-amber-300 font-bold text-amber-800">
                         Sterne ausmalen: ☆ ☆ ☆ ☆ ☆
                       </span>
+                    </div>
+                  )}
+
+                  {/* NOTENSPIEGEL BEI KLASSENARBEIT (ÜBER DER .no-print-LEISTE FÜR 1:1 DRUCKVORSCHAU) */}
+                  {sheetIsExam && totalPoints > 0 && (
+                    <div
+                      style={{ marginTop: `${28 + (worksheet.footerSpacingTop ?? 0)}px` }}
+                      className={`group relative pt-4 border-t border-slate-300 break-inside-avoid transition ${
+                        activeSpacingDragId === "footer-A" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
+                      }`}
+                    >
+                      {renderSpacingHandle(
+                        "footer-A",
+                        worksheet.footerSpacingTop ?? 0,
+                        -24,
+                        180,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, footerSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-0 z-20"
+                      )}
+                      <p className="text-xs font-bold text-slate-700 mb-2">
+                        Bewertungsschlüssel ({totalPoints} Punkte gesamt)
+                      </p>
+                      <table className="w-full text-center text-[11px] border-collapse border border-slate-300">
+                        <thead>
+                          <tr className="bg-slate-100">
+                            {getGradeScale(totalPoints).map((g) => (
+                              <th key={g.note} className="border border-slate-300 py-1 px-2 font-bold">
+                                {g.note}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            {getGradeScale(totalPoints).map((g) => (
+                              <td key={g.note} className="border border-slate-300 py-1 px-2">
+                                {g.min}–{g.max} P.
+                              </td>
+                            ))}
+                          </tr>
+                        </tbody>
+                      </table>
                     </div>
                   )}
 
@@ -8305,48 +8649,9 @@ export default function WorksheetStudio() {
                       </button>
                     </div>
                   </div>
-                        {/* NOTENSPIEGEL BEI KLASSENARBEIT */}
-                  {sheetIsExam && totalPoints > 0 && (
-                    <div className="mt-10 pt-4 border-t border-slate-300 break-inside-avoid">
-                      <p className="text-xs font-bold text-slate-700 mb-2">
-                        Bewertungsschlüssel ({totalPoints} Punkte gesamt)
-                      </p>
-                      <table className="w-full text-center text-[11px] border-collapse border border-slate-300">
-                        <thead>
-                          <tr className="bg-slate-100">
-                            {getGradeScale(totalPoints).map((g) => (
-                              <th key={g.note} className="border border-slate-300 py-1 px-2 font-bold">
-                                {g.note}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            {getGradeScale(totalPoints).map((g) => (
-                              <td key={g.note} className="border border-slate-300 py-1 px-2">
-                                {g.min}–{g.max} P.
-                              </td>
-                            ))}
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-
-                  
-
-                    
-                    
                     </div>
                 </div>
                   {worksheet.isPartnerarbeit && worksheet.partnerB && (
-
-
-                  
-
-                    
-                    
                     <>
 
                       {/* VISUELLER SEITENUMBRUCH IN DER VORSCHAU */}
@@ -8369,8 +8674,8 @@ export default function WorksheetStudio() {
                         }}
                         className={`print-sheet print-page-break print:break-before-page relative w-full max-w-[210mm] min-h-[297mm] ${
                           compactMode
-                            ? "p-3 sm:py-[9mm] sm:px-[13mm] leading-snug"
-                            : "p-4 sm:py-[13mm] sm:px-[15mm] leading-relaxed"
+                            ? "p-3 sm:py-[10mm] sm:px-[14mm] leading-snug"
+                            : "p-4 sm:py-[11mm] sm:px-[14mm] leading-relaxed"
                         } shadow-lg border border-slate-200 text-slate-900 ${fontClass}`}
                       >
                         {pageBorderStyle === "classic" && (
@@ -8442,9 +8747,29 @@ export default function WorksheetStudio() {
                         {renderFloatingStickers("B")}
 
                         <div
-                          style={accentKey === "custom" ? { borderColor: theme.hex } : undefined}
-                          className={`border-b-2 ${theme.border} pb-3 mb-6 flex justify-between items-end text-xs text-slate-600`}
+                          style={{
+                            ...(accentKey === "custom" ? { borderColor: theme.hex } : {}),
+                            ...((worksheet.partnerB.headerSpacingTop ?? 0) !== 0
+                              ? { marginTop: `${worksheet.partnerB.headerSpacingTop}px` }
+                              : {}),
+                          }}
+                          className={`group relative border-b-2 ${theme.border} pb-3 mb-5 flex justify-between items-end text-xs text-slate-600 transition ${
+                            activeSpacingDragId === "header-B" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
+                          }`}
                         >
+                          {renderSpacingHandle(
+                            "header-B",
+                            worksheet.partnerB.headerSpacingTop ?? 0,
+                            -16,
+                            120,
+                            (nextPx) =>
+                              setWorksheet((prev) =>
+                                prev && prev.partnerB
+                                  ? { ...prev, partnerB: { ...prev.partnerB, headerSpacingTop: nextPx } }
+                                  : prev
+                              ),
+                            "absolute -top-3.5 left-0 z-20"
+                          )}
                           <div className="flex items-center gap-2">
                             <span
                               style={
@@ -8470,32 +8795,64 @@ export default function WorksheetStudio() {
                           </div>
                         </div>
 
-                        <div className="mb-5">
+                        <div
+                          style={
+                            (worksheet.partnerB.titleSpacingTop ?? 0) !== 0
+                              ? { marginTop: `${worksheet.partnerB.titleSpacingTop}px` }
+                              : undefined
+                          }
+                          className={`group relative mb-5 rounded-lg transition ${
+                            activeSpacingDragId === "title-B" ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20" : ""
+                          }`}
+                        >
+                          {renderSpacingHandle(
+                            "title-B",
+                            worksheet.partnerB.titleSpacingTop ?? 0,
+                            -24,
+                            180,
+                            (nextPx) =>
+                              setWorksheet((prev) =>
+                                prev && prev.partnerB
+                                  ? { ...prev, partnerB: { ...prev.partnerB, titleSpacingTop: nextPx } }
+                                  : prev
+                              ),
+                            "absolute -top-3.5 left-0 z-20"
+                          )}
                           <p
                             contentEditable
                             suppressContentEditableWarning
                             onBlur={(e) =>
-                              worksheet.partnerB &&
-                              setWorksheet({
-                                ...worksheet,
-                                partnerB: { ...worksheet.partnerB, untertitel: e.currentTarget.innerText },
-                              })
+                              setWorksheet((prev) =>
+                                prev && prev.partnerB
+                                  ? {
+                                      ...prev,
+                                      partnerB: {
+                                        ...prev.partnerB,
+                                        untertitel: domToFormattedMarkup(e.currentTarget),
+                                      },
+                                    }
+                                  : prev
+                              )
                             }
                             className="text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
                           >
-                            {worksheet.partnerB.untertitel || worksheet.untertitel}
+                            {renderFormattedText(worksheet.partnerB.untertitel || worksheet.untertitel, false)}
                           </p>
                           <h2
                             contentEditable
                             suppressContentEditableWarning
-                            onBlur={(e) => setWorksheet({ ...worksheet, titel: e.currentTarget.innerText })}
+                            onBlur={(e) =>
+                              setWorksheet((prev) =>
+                                prev ? { ...prev, titel: domToFormattedMarkup(e.currentTarget) } : prev
+                              )
+                            }
                             className="font-bold text-slate-950 mt-1 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
                           >
-                            {worksheet.titel}
+                            {renderFormattedText(worksheet.titel, false)}
                           </h2>
                         </div>
 
-{worksheet.ablaufHinweis && (
+                        {worksheet.ablaufHinweis && (
                           <div className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5">
                             <span className="text-base leading-none mt-0.5">🤝</span>
                             <div>
@@ -8508,10 +8865,16 @@ export default function WorksheetStudio() {
                               <p
                                 contentEditable
                                 suppressContentEditableWarning
-                                onBlur={(e) => setWorksheet({ ...worksheet, ablaufHinweis: e.currentTarget.innerText })}
+                                onBlur={(e) =>
+                                  setWorksheet((prev) =>
+                                    prev
+                                      ? { ...prev, ablaufHinweis: domToFormattedMarkup(e.currentTarget) }
+                                      : prev
+                                  )
+                                }
                                 className="outline-none leading-snug"
                               >
-                                {worksheet.ablaufHinweis}
+                                {renderFormattedText(worksheet.ablaufHinweis, false)}
                               </p>
                             </div>
                           </div>
@@ -8547,15 +8910,21 @@ export default function WorksheetStudio() {
                                 contentEditable
                                 suppressContentEditableWarning
                                 onBlur={(e) =>
-                                  worksheet.partnerB &&
-                                  setWorksheet({
-                                    ...worksheet,
-                                    partnerB: { ...worksheet.partnerB, einstiegstext: e.currentTarget.innerText },
-                                  })
+                                  setWorksheet((prev) =>
+                                    prev && prev.partnerB
+                                      ? {
+                                          ...prev,
+                                          partnerB: {
+                                            ...prev.partnerB,
+                                            einstiegstext: domToFormattedMarkup(e.currentTarget),
+                                          },
+                                        }
+                                      : prev
+                                  )
                                 }
                                 className="text-sm text-slate-700 mb-2.5 font-medium outline-none pr-20"
                               >
-                                {worksheet.partnerB.einstiegstext}
+                                {renderFormattedText(worksheet.partnerB.einstiegstext, syllableColors)}
                               </p>
                             )}
                             <table className="w-full border-collapse border border-slate-300 text-xs">
@@ -8622,25 +8991,40 @@ export default function WorksheetStudio() {
                               contentEditable
                               suppressContentEditableWarning
                               onBlur={(e) =>
-                                worksheet.partnerB &&
-                                setWorksheet({
-                                  ...worksheet,
-                                  partnerB: { ...worksheet.partnerB, infoboxTitel: e.currentTarget.innerText },
-                                })
+                                setWorksheet((prev) =>
+                                  prev && prev.partnerB
+                                    ? {
+                                        ...prev,
+                                        partnerB: {
+                                          ...prev.partnerB,
+                                          infoboxTitel: domToFormattedMarkup(e.currentTarget),
+                                        },
+                                      }
+                                    : prev
+                                )
                               }
                               className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 pr-20 outline-none"
                             >
-                              {worksheet.partnerB.infoboxTitel || "Material & Rollenkarte (Partner B)"}
+                              {renderFormattedText(
+                                worksheet.partnerB.infoboxTitel || "Material & Rollenkarte (Partner B)",
+                                false
+                              )}
                             </div>
                             <div
                               contentEditable
                               suppressContentEditableWarning
                               onBlur={(e) =>
-                                worksheet.partnerB &&
-                                setWorksheet({
-                                  ...worksheet,
-                                  partnerB: { ...worksheet.partnerB, einstiegstext: e.currentTarget.innerText },
-                                })
+                                setWorksheet((prev) =>
+                                  prev && prev.partnerB
+                                    ? {
+                                        ...prev,
+                                        partnerB: {
+                                          ...prev.partnerB,
+                                          einstiegstext: domToFormattedMarkup(e.currentTarget),
+                                        },
+                                      }
+                                    : prev
+                                )
                               }
                               className="whitespace-pre-line font-medium outline-none"
                             >
@@ -8673,11 +9057,17 @@ export default function WorksheetStudio() {
                               contentEditable
                               suppressContentEditableWarning
                               onBlur={(e) =>
-                                worksheet.partnerB &&
-                                setWorksheet({
-                                  ...worksheet,
-                                  partnerB: { ...worksheet.partnerB, einstiegstext: e.currentTarget.innerText },
-                                })
+                                setWorksheet((prev) =>
+                                  prev && prev.partnerB
+                                    ? {
+                                        ...prev,
+                                        partnerB: {
+                                          ...prev.partnerB,
+                                          einstiegstext: domToFormattedMarkup(e.currentTarget),
+                                        },
+                                      }
+                                    : prev
+                                )
                               }
                               style={
                                 accentKey === "custom"
@@ -8773,10 +9163,14 @@ export default function WorksheetStudio() {
                                     <p
                                       contentEditable
                                       suppressContentEditableWarning
-                                      onBlur={(e) => updatePartnerBAufgabeText(idx, e.currentTarget.innerText)}
+                                      onBlur={(e) =>
+                                        updatePartnerBAufgabeText(idx, domToFormattedMarkup(e.currentTarget))
+                                      }
                                       className="text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 text-sm"
                                     >
-                                      <span className="font-bold mr-1.5">{aufg.nummer}.</span>
+                                      <span data-task-number="true" contentEditable={false} className="font-bold mr-1.5 select-none">
+                                        {aufg.nummer}.
+                                      </span>
                                       {renderFormattedText(aufg.text.replace(/^\s*\d+\.\s*/, ""), syllableColors)}
                                     </p>
                                     {showAfb && (

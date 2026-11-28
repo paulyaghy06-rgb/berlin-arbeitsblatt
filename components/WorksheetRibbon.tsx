@@ -75,12 +75,21 @@ export type InsertedObjectType =
   | "zwanzigerfeld"
   | "qrcode";
 
+export type WorksheetFontStyle =
+  | "sans"
+  | "grundschule"
+  | "freundlich"
+  | "serif"
+  | "hand"
+  | "mono";
+
 interface WorksheetRibbonProps {
   // Layout & Schrift
   fontSizeMode: "klein" | "standard" | "gross";
   onChangeFontSize: (sz: "klein" | "standard" | "gross") => void;
-  fontStyle: "sans" | "serif" | "mono";
-  onChangeFontStyle: (fs: "sans" | "serif" | "mono") => void;
+  fontStyle: WorksheetFontStyle;
+  onChangeFontStyle: (fs: WorksheetFontStyle) => void;
+  onFormatText?: (cmd: "bold" | "italic" | "underline" | "strikeThrough") => void;
   answerStyle: "linien" | "karo" | "grundschule_lineatur" | "blanko";
   onChangeAnswerStyle: (as: "linien" | "karo" | "grundschule_lineatur" | "blanko") => void;
   paperColors: Record<string, { name: string; hex: string; swatch: string }>;
@@ -96,8 +105,8 @@ interface WorksheetRibbonProps {
   onToggleShowAfb: (val: boolean) => void;
   syllableColors: boolean;
   onToggleSyllableColors: (val: boolean) => void;
-  pageBorderStyle: PageBorderStyle;
-  onChangePageBorderStyle: (val: PageBorderStyle) => void;
+  pageBorderStyle?: PageBorderStyle;
+  onChangePageBorderStyle?: (val: PageBorderStyle) => void;
   compactMode?: boolean;
   spacingMode?: "eng" | "normal" | "luftig";
   onChangeSpacingMode?: (mode: "eng" | "normal" | "luftig") => void;
@@ -180,6 +189,7 @@ export default function WorksheetRibbon({
   onChangeFontSize,
   fontStyle,
   onChangeFontStyle,
+  onFormatText,
   answerStyle,
   onChangeAnswerStyle,
   paperColors,
@@ -194,8 +204,6 @@ export default function WorksheetRibbon({
   onToggleShowAfb,
   syllableColors,
   onToggleSyllableColors,
-  pageBorderStyle,
-  onChangePageBorderStyle,
   compactMode = false,
   spacingMode = compactMode ? "eng" : "normal",
   onChangeSpacingMode,
@@ -505,17 +513,77 @@ export default function WorksheetRibbon({
 
             <span className="h-4 w-px bg-slate-200 hidden sm:inline-block" />
 
-            {/* Gruppe: Schriftart */}
+            {/* Gruppe: Schriftart (6 Lehrer-Schriften) */}
             <select
               value={fontStyle}
-              onChange={(e) => onChangeFontStyle(e.target.value as "sans" | "serif" | "mono")}
-              title="Schriftart"
+              onChange={(e) => onChangeFontStyle(e.target.value as WorksheetFontStyle)}
+              title="Schriftart fürs Arbeitsblatt"
               className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#3B38F2] focus:outline-none cursor-pointer"
             >
-              <option value="sans">Sans</option>
-              <option value="serif">Serif</option>
-              <option value="mono">Mono</option>
+              <option value="sans">Modern (Sans)</option>
+              <option value="grundschule">Schulschrift (GS)</option>
+              <option value="freundlich">Rund & Klar</option>
+              <option value="serif">Klassisch (Serif)</option>
+              <option value="hand">Handschrift</option>
+              <option value="mono">Schreibmaschine</option>
             </select>
+
+            {/* Gruppe: Text-Formatierung (Fett, Kursiv, Unterstrichen, Durchgestrichen) */}
+            {onFormatText && (
+              <div
+                className="inline-flex items-center rounded-lg bg-slate-100 p-0.5 gap-0.5"
+                title="Text im Arbeitsblatt markieren und formatieren"
+              >
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onFormatText("bold");
+                  }}
+                  title="Fett (Strg+B)"
+                  aria-label="Fett"
+                  className="w-6 h-5.5 rounded-md text-[11px] font-extrabold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onFormatText("italic");
+                  }}
+                  title="Kursiv (Strg+I)"
+                  aria-label="Kursiv"
+                  className="w-6 h-5.5 rounded-md text-[11px] italic font-serif font-bold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
+                >
+                  I
+                </button>
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onFormatText("underline");
+                  }}
+                  title="Unterstrichen (Strg+U)"
+                  aria-label="Unterstrichen"
+                  className="w-6 h-5.5 rounded-md text-[11px] underline font-semibold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
+                >
+                  U
+                </button>
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onFormatText("strikeThrough");
+                  }}
+                  title="Durchgestrichen"
+                  aria-label="Durchgestrichen"
+                  className="w-6 h-5.5 rounded-md text-[11px] line-through font-semibold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
+                >
+                  S
+                </button>
+              </div>
+            )}
 
             {/* Gruppe: Antwort-Papier */}
             <select
@@ -532,19 +600,6 @@ export default function WorksheetRibbon({
               <option value="karo">Karo</option>
               <option value="grundschule_lineatur">Lineatur Kl. 1–2</option>
               <option value="blanko">Blanko</option>
-            </select>
-
-            {/* Gruppe: Seitenrahmen */}
-            <select
-              value={pageBorderStyle}
-              onChange={(e) => onChangePageBorderStyle(e.target.value as PageBorderStyle)}
-              title="Schmuckrahmen für das Blatt"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#3B38F2] focus:outline-none cursor-pointer"
-            >
-              <option value="none">Rahmen: Ohne</option>
-              <option value="classic">Rahmen: Linie</option>
-              <option value="dots">Rahmen: Punkte (GS)</option>
-              <option value="stars">Rahmen: Sterne (GS)</option>
             </select>
 
             <span className="h-4 w-px bg-slate-200 hidden sm:inline-block" />
