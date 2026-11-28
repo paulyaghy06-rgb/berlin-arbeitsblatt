@@ -417,7 +417,7 @@ export default function LessonExtrasPanel({
       {tippKarten && tippKarten.length > 0 && (
         <div
           data-print-section="tippkarten"
-          className={`w-full max-w-[210mm] mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 print:shadow-none print:border-0 print:rounded-none print:mt-0 print:p-0 print:break-before-page ${
+          className={`w-full md:w-[210mm] md:shrink-0 mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 print:shadow-none print:border-0 print:rounded-none print:mt-0 print:break-before-page ${
             printTippKarten ? "print:block" : "print:hidden"
           }`}
         >
@@ -626,7 +626,7 @@ export default function LessonExtrasPanel({
       {stundenverlauf && (
         <div
           data-print-section="stundenverlauf"
-          className={`w-full max-w-[210mm] mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 print:shadow-none print:border-0 print:rounded-none print:mt-0 print:p-0 print:break-before-page ${
+          className={`w-full md:w-[210mm] md:shrink-0 mt-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 print:shadow-none print:border-0 print:rounded-none print:mt-0 print:break-before-page ${
             printStundenverlauf ? "print:block" : "print:hidden"
           }`}
         >

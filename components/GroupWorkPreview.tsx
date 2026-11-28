@@ -200,7 +200,7 @@ export default function GroupWorkPreview({
               }
               className={`print-sheet ${
                 gIdx > 0 ? "print-page-break print:break-before-page" : ""
-              } w-full max-w-[210mm] min-h-[297mm] p-4 sm:p-[16mm] shadow-lg border border-slate-200 print:shadow-none print:border-none print:p-0 print:max-w-none print:min-h-0 ${fontClass}`}
+              } w-full md:w-[210mm] md:shrink-0 min-h-[297mm] p-4 sm:py-[11mm] sm:px-[14mm] shadow-lg border border-slate-200 print:shadow-none print:border-none print:min-h-0 ${fontClass}`}
             >
               {renderSchoolHeader()}
 
@@ -483,7 +483,7 @@ export default function GroupWorkPreview({
                 "--sheet-text": activeTextHex,
               } as React.CSSProperties
             }
-            className={`print-sheet print-page-break print:break-before-page w-full max-w-[210mm] min-h-[297mm] p-4 sm:p-[16mm] shadow-lg border border-slate-200 print:shadow-none print:border-none print:p-0 print:max-w-none print:min-h-0 ${fontClass}`}
+            className={`print-sheet print-page-break print:break-before-page w-full md:w-[210mm] md:shrink-0 min-h-[297mm] p-4 sm:py-[11mm] sm:px-[14mm] shadow-lg border border-slate-200 print:shadow-none print:border-none print:min-h-0 ${fontClass}`}
           >
             {renderSchoolHeader()}
 

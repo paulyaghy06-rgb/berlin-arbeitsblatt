@@ -900,7 +900,7 @@ export default function WorksheetStudio() {
     const containerEl = innerContentRefA.current;
     if (!containerEl) return;
     const rect = containerEl.getBoundingClientRect();
-    const pxPerMm = rect.width / 178;
+    const pxPerMm = 96 / 25.4;
     const startX = e.clientX;
     const startY = e.clientY;
     const origX = obj.floatX ?? 55;
@@ -933,6 +933,7 @@ export default function WorksheetStudio() {
         return (
           <div
             key={`float-obj-${obj.id}`}
+            data-floating-obj={obj.id}
             onPointerDown={(e) => startFloatingImageDrag(e, obj)}
             style={{
               left: `${obj.floatX ?? 55}%`,
@@ -1014,7 +1015,8 @@ export default function WorksheetStudio() {
                   src={obj.imageUrl}
                   alt={obj.title}
                   draggable={false}
-                  className={`w-full h-auto ${getImageShapeClass(shape)} shadow-xs`}
+                  onLoad={() => window.dispatchEvent(new Event("resize"))}
+                  className={`block w-full h-auto ${getImageShapeClass(shape)} shadow-xs`}
                 />
               ) : (
                 renderInsertedObjectBody(obj)
@@ -1089,10 +1091,11 @@ export default function WorksheetStudio() {
     return (
       <div
         key={obj.id}
+        data-inserted-obj={obj.id}
         style={objOffset !== 0 ? { marginTop: `${objOffset}px` } : undefined}
         className={`group relative break-inside-avoid transition ${
           isImage
-            ? "rounded-xl border border-transparent hover:border-slate-200 p-2 print:border-none print:p-0"
+            ? "rounded-xl border border-transparent hover:border-slate-200 py-1 print:border-none"
             : "rounded-xl border border-slate-200 bg-white p-3.5"
         } ${activeSpacingDragId === `obj-${obj.id}` ? "ring-2 ring-[#3B38F2]/50" : ""}`}
       >
@@ -1206,14 +1209,44 @@ export default function WorksheetStudio() {
           <span className="text-slate-200">|</span>
           <button
             type="button"
-            onClick={() =>
+            onClick={(e) => {
+              const objEl = e.currentTarget.closest("[data-inserted-obj]") as HTMLElement | null;
+              const innerEl = innerContentRefA.current;
+              const pxPerMm = 96 / 25.4;
+              const fallbackX =
+                imgAlign === "left"
+                  ? 0
+                  : imgAlign === "right"
+                  ? Math.max(0, 100 - defaultFloatWidth)
+                  : Math.round((100 - defaultFloatWidth) / 2);
+              let measuredYMm = 16;
+              let measuredXPct = fallbackX;
+              if (objEl && innerEl) {
+                const objRect = objEl.getBoundingClientRect();
+                const innerRect = innerEl.getBoundingClientRect();
+                measuredYMm = Math.max(
+                  0,
+                  Math.round(((objRect.top - innerRect.top) / pxPerMm) * 10) / 10
+                );
+                if (innerRect.width > 0) {
+                  const imgEl = objEl.querySelector("img");
+                  const targetLeft = imgEl ? imgEl.getBoundingClientRect().left : objRect.left;
+                  measuredXPct = Math.max(
+                    0,
+                    Math.min(
+                      85,
+                      Math.round((((targetLeft - innerRect.left) / innerRect.width) * 100) * 10) / 10
+                    )
+                  );
+                }
+              }
               updateSheetObject(obj.id, {
                 imageFloat: true,
-                floatX: obj.floatX ?? 48,
-                floatY: obj.floatY ?? 48,
+                floatX: obj.floatX ?? measuredXPct,
+                floatY: obj.floatY ?? measuredYMm,
                 imageWidthPct: defaultFloatWidth,
-              })
-            }
+              });
+            }}
             title="Element frei auf dem Blatt verschieben & skalieren (wie in Word ‚Vor den Text‘)"
             className="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold cursor-pointer"
           >
@@ -1230,21 +1263,23 @@ export default function WorksheetStudio() {
         </div>
 
         {isImage && obj.imageUrl ? (
-          <div
-            className={`flex flex-col ${
-              imgAlign === "left"
-                ? "items-start"
-                : imgAlign === "right"
-                ? "items-end"
-                : "items-center"
-            }`}
-          >
-            <div style={{ width: `${imgPct}%` }} className="relative group/img max-w-full">
+          <div className="block w-full">
+            <div
+              style={{ width: `${imgPct}%` }}
+              className={`relative group/img max-w-full ${
+                imgAlign === "left"
+                  ? "mr-auto"
+                  : imgAlign === "right"
+                  ? "ml-auto"
+                  : "mx-auto"
+              }`}
+            >
               <img
                 src={obj.imageUrl}
                 alt={obj.title}
                 draggable={false}
-                className={`w-full h-auto ${getImageShapeClass(imgShape)} border border-slate-100 print:border-none`}
+                onLoad={() => window.dispatchEvent(new Event("resize"))}
+                className={`block w-full h-auto ${getImageShapeClass(imgShape)} border border-slate-100 print:border-none`}
               />
               {/* ECKEN-ZIEHGRIFF ZUM STUFENLOSEN VERGRÖSSERN/VERKLEINERN WIE IN WORD */}
               <div
@@ -1730,7 +1765,7 @@ export default function WorksheetStudio() {
     const onPointerMove = (e: PointerEvent) => {
       const drag = dragStickerRef.current;
       if (!drag || drag.innerWidth <= 0) return;
-      const pxPerMm = drag.innerWidth / 178;
+      const pxPerMm = 96 / 25.4;
       const dxPct = ((e.clientX - drag.startClientX) / drag.innerWidth) * 100;
       const dyMm = (e.clientY - drag.startClientY) / pxPerMm;
       const nextX = Math.max(2, Math.min(98, drag.origX + dxPct));
@@ -2016,14 +2051,16 @@ export default function WorksheetStudio() {
     useEffect(() => {
     const innerEl = innerContentRefA.current;
     if (!innerEl) return;
+    let active = true;
     const measure = () => {
+      if (!active) return;
       const innerWidth = innerEl.offsetWidth;
       if (innerWidth <= 0) return;
-      // 210mm - 2 * 14mm Seitenrand = 182mm Druckbreite (identisch zu @page margin: 10mm 14mm)
-      const pxPerMm = innerWidth / 182;
-      // 297mm - 2 * 10mm = 277mm Druckhöhe; 264mm als konservative Grenze verhindert,
-      // dass 1-Seiten-Blätter im Browser-Druckdialog durch Rundung/Druckränder auf Seite 2 rutschen.
-      const pageContentHeightPx = 264 * pxPerMm;
+      // Exakter CSS-mm-Faktor (96 dpi / 25.4 mm), identisch zur @media print A4-Engine (210mm x 297mm)
+      const pxPerMm = 96 / 25.4;
+      // 297mm - 2 * 11mm = 275mm druckbare Höhe; 260mm als konservative Sicherheitsgrenze
+      // verhindert zuverlässig, dass 1-Seiten-Blätter im Browser-Druckdialog auf Seite 2 rutschen.
+      const pageContentHeightPx = 260 * pxPerMm;
       const containerTop = innerEl.getBoundingClientRect().top;
 
       const blocks = Array.from(innerEl.querySelectorAll<HTMLElement>(".break-inside-avoid")).filter(
@@ -2078,10 +2115,14 @@ export default function WorksheetStudio() {
     };
 
     const raf = requestAnimationFrame(measure);
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(measure).catch(() => {});
+    }
     const ro = new ResizeObserver(measure);
     ro.observe(innerEl);
     window.addEventListener("resize", measure);
     return () => {
+      active = false;
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("resize", measure);
@@ -7642,7 +7683,7 @@ export default function WorksheetStudio() {
           {/* RECHTE SEITE: VOLL EDITIERBARES DIN A4 BLATT */}
           <section
             ref={previewSectionRef}
-            className="flex-1 p-3 sm:p-5 lg:p-7 overflow-y-auto overflow-x-hidden flex flex-col items-center"
+            className="flex-1 p-3 sm:p-5 lg:p-7 overflow-y-auto overflow-x-auto flex flex-col items-center"
           >
             {error && (
               <div className="max-w-2xl w-full mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm flex items-center justify-between">
@@ -7985,9 +8026,9 @@ export default function WorksheetStudio() {
                     backgroundColor: activePaper.hex,
                     ["--sheet-text" as string]: activeText.hex,
                   }}
-                  className={`print-sheet relative w-full max-w-[210mm] min-h-[297mm] ${
+                  className={`print-sheet relative w-full md:w-[210mm] md:shrink-0 min-h-[297mm] ${
                     compactMode
-                      ? "p-3 sm:py-[10mm] sm:px-[14mm] leading-snug"
+                      ? "p-3 sm:py-[11mm] sm:px-[14mm] leading-snug"
                       : "p-4 sm:py-[11mm] sm:px-[14mm] leading-relaxed"
                   } shadow-lg border border-slate-200 text-slate-900 ${fontClass}`}
                 >
@@ -8004,14 +8045,14 @@ export default function WorksheetStudio() {
                       if (!raw) return;
                       e.preventDefault();
                       const rect = e.currentTarget.getBoundingClientRect();
-                      const pxPerMm = rect.width / 182;
+                      const pxPerMm = 96 / 25.4;
                       const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
                       const yMm = Math.max(4, Math.min(540, (e.clientY - rect.top) / pxPerMm));
                       try {
                         addFloatingSticker(JSON.parse(raw), "A", x, yMm);
                       } catch {}
                     }}
-                    className="print-inner-content relative w-full min-h-[264mm]"
+                    className="print-inner-content relative w-full"
                   >
                   {!worksheet.isPartnerarbeit &&
                     pageMetrics.breakPositionsPx.map((breakY, pIdx) => (
@@ -8199,7 +8240,19 @@ export default function WorksheetStudio() {
                           ),
                         "absolute -top-3.5 left-0 z-20"
                       )}
-                      {renderInlineFormatBar({ kind: "subtitle" }, "absolute -top-8 right-0 z-30")}
+                      {renderInlineFormatBar({ kind: "subtitle" }, "absolute -top-8 left-1/2 -translate-x-1/2 z-30")}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          pushUndoSnapshot();
+                          setWorksheet((prev) => (prev ? { ...prev, untertitel: "" } : prev));
+                        }}
+                        title="Kleine graue Überschrift entfernen (per Rückgängig wiederherstellbar)"
+                        className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-2.5 right-0 inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-red-600 bg-white/95 hover:bg-red-50 border border-slate-200 hover:border-red-200 px-2 py-0.5 rounded-full shadow-2xs transition cursor-pointer z-20"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Entfernen</span>
+                      </button>
                       <p
                         contentEditable
                         suppressContentEditableWarning
@@ -9086,9 +9139,9 @@ export default function WorksheetStudio() {
                           backgroundColor: activePaper.hex,
                           ["--sheet-text" as string]: activeText.hex,
                         }}
-                        className={`print-sheet print-page-break print:break-before-page relative w-full max-w-[210mm] min-h-[297mm] ${
+                        className={`print-sheet print-page-break print:break-before-page relative w-full md:w-[210mm] md:shrink-0 min-h-[297mm] ${
                           compactMode
-                            ? "p-3 sm:py-[10mm] sm:px-[14mm] leading-snug"
+                            ? "p-3 sm:py-[11mm] sm:px-[14mm] leading-snug"
                             : "p-4 sm:py-[11mm] sm:px-[14mm] leading-relaxed"
                         } shadow-lg border border-slate-200 text-slate-900 ${fontClass}`}
                       >
@@ -9104,14 +9157,14 @@ export default function WorksheetStudio() {
                             if (!raw) return;
                             e.preventDefault();
                             const rect = e.currentTarget.getBoundingClientRect();
-                            const pxPerMm = rect.width / 182;
+                            const pxPerMm = 96 / 25.4;
                             const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
                             const yMm = Math.max(4, Math.min(540, (e.clientY - rect.top) / pxPerMm));
                             try {
                               addFloatingSticker(JSON.parse(raw), "B", x, yMm);
                             } catch {}
                           }}
-                          className="print-inner-content relative w-full min-h-[264mm]"
+                          className="print-inner-content relative w-full"
                         >
                         {renderFloatingStickers("B")}
 
@@ -9164,59 +9217,89 @@ export default function WorksheetStudio() {
                           </div>
                         </div>
 
-                        {(worksheet.partnerB.untertitel || worksheet.untertitel) && (
-                          <div
-                            style={{
-                              marginTop: `${baseBlockGap + (worksheet.partnerB.subtitleSpacingTop ?? 0)}px`,
-                            }}
-                            className={`group relative rounded-md transition ${
-                              activeSpacingDragId === "subtitle-B"
-                                ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20"
-                                : ""
-                            }`}
-                          >
-                            {renderSpacingHandle(
-                              "subtitle-B",
-                              worksheet.partnerB.subtitleSpacingTop ?? 0,
-                              -(baseBlockGap + 4),
-                              180,
-                              (nextPx) =>
-                                setWorksheet((prev) =>
-                                  prev && prev.partnerB
-                                    ? {
-                                        ...prev,
-                                        partnerB: { ...prev.partnerB, subtitleSpacingTop: nextPx },
-                                      }
-                                    : prev
-                                ),
-                              "absolute -top-3.5 left-0 z-20"
-                            )}
-                            {renderInlineFormatBar({ kind: "subtitleB" }, "absolute -top-8 right-0 z-30")}
-                            <p
-                              contentEditable
-                              suppressContentEditableWarning
-                              onFocus={() => setFocusedTextBlock({ kind: "subtitleB" })}
-                              onBlur={(e) =>
-                                setWorksheet((prev) =>
-                                  prev && prev.partnerB
-                                    ? {
-                                        ...prev,
-                                        partnerB: {
-                                          ...prev.partnerB,
-                                          untertitel: domToFormattedMarkup(e.currentTarget),
-                                        },
-                                      }
-                                    : prev
-                                )
-                              }
-                              className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
-                                worksheet.partnerB.subtitleAlign
-                              )}`}
+                        {(() => {
+                          const partnerBSubtitle =
+                            worksheet.partnerB.untertitel !== undefined
+                              ? worksheet.partnerB.untertitel
+                              : worksheet.untertitel;
+                          if (!partnerBSubtitle) return null;
+                          return (
+                            <div
+                              data-subtitle-block="B"
+                              style={{
+                                marginTop: `${baseBlockGap + (worksheet.partnerB.subtitleSpacingTop ?? 0)}px`,
+                              }}
+                              className={`group relative rounded-md transition ${
+                                activeSpacingDragId === "subtitle-B"
+                                  ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20"
+                                  : ""
+                              }`}
                             >
-                              {renderFormattedText(worksheet.partnerB.untertitel || worksheet.untertitel, false)}
-                            </p>
-                          </div>
-                        )}
+                              {renderSpacingHandle(
+                                "subtitle-B",
+                                worksheet.partnerB.subtitleSpacingTop ?? 0,
+                                -(baseBlockGap + 4),
+                                180,
+                                (nextPx) =>
+                                  setWorksheet((prev) =>
+                                    prev && prev.partnerB
+                                      ? {
+                                          ...prev,
+                                          partnerB: { ...prev.partnerB, subtitleSpacingTop: nextPx },
+                                        }
+                                      : prev
+                                  ),
+                                "absolute -top-3.5 left-0 z-20"
+                              )}
+                              {renderInlineFormatBar(
+                                { kind: "subtitleB" },
+                                "absolute -top-8 left-1/2 -translate-x-1/2 z-30"
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  pushUndoSnapshot();
+                                  setWorksheet((prev) =>
+                                    prev && prev.partnerB
+                                      ? {
+                                          ...prev,
+                                          partnerB: { ...prev.partnerB, untertitel: "" },
+                                        }
+                                      : prev
+                                  );
+                                }}
+                                title="Kleine graue Überschrift entfernen (per Rückgängig wiederherstellbar)"
+                                className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-2.5 right-0 inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-red-600 bg-white/95 hover:bg-red-50 border border-slate-200 hover:border-red-200 px-2 py-0.5 rounded-full shadow-2xs transition cursor-pointer z-20"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>Entfernen</span>
+                              </button>
+                              <p
+                                contentEditable
+                                suppressContentEditableWarning
+                                onFocus={() => setFocusedTextBlock({ kind: "subtitleB" })}
+                                onBlur={(e) =>
+                                  setWorksheet((prev) =>
+                                    prev && prev.partnerB
+                                      ? {
+                                          ...prev,
+                                          partnerB: {
+                                            ...prev.partnerB,
+                                            untertitel: domToFormattedMarkup(e.currentTarget),
+                                          },
+                                        }
+                                      : prev
+                                  )
+                                }
+                                className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                                  worksheet.partnerB.subtitleAlign
+                                )}`}
+                              >
+                                {renderFormattedText(partnerBSubtitle, false)}
+                              </p>
+                            </div>
+                          );
+                        })()}
 
                         <div
                           style={{
@@ -9645,7 +9728,7 @@ export default function WorksheetStudio() {
                       </div>
                       <div
                         data-print-section="solutions"
-                        className={`${printSolutions ? "print-page-break print:break-before-page" : "print:hidden"} w-full max-w-[210mm] mt-6 bg-white p-4 sm:p-[16mm] shadow-lg border border-slate-200 text-slate-900 print:shadow-none print:border-none print:p-0 print:max-w-none ${fontClass}`}
+                        className={`${printSolutions ? "print-page-break print:break-before-page" : "print:hidden"} w-full md:w-[210mm] md:shrink-0 mt-6 bg-white p-4 sm:py-[11mm] sm:px-[14mm] shadow-lg border border-slate-200 text-slate-900 print:shadow-none print:border-none ${fontClass}`}
                       >
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 print:border-slate-300">
                         <div
