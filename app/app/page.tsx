@@ -2128,6 +2128,34 @@ export default function WorksheetStudio() {
       window.removeEventListener("resize", measure);
     };
   }, [worksheet, insertedObjects, fontSizeMode, fontStyle, layoutTemplate, answerStyle, showCuteShapes, showAfb, syllableColors, pageBorderStyle, compactMode, spacingMode, lineHeightMode]);
+
+  // Beim Drucken / PDF-Speichern den Dokumenttitel sauber auf den Arbeitsblatt-Titel setzen
+  // (schöner PDF-Dateiname & kein „LehrReich Studio“ in älteren Browser-Druckdialogen)
+  useEffect(() => {
+    const cleanTitle = (worksheet?.titel || "")
+      .replace(/(\*\*|~~|__|\*)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    let prevTitle = "";
+    const onBeforePrint = () => {
+      prevTitle = document.title;
+      if (cleanTitle) {
+        document.title = cleanTitle;
+      }
+    };
+    const onAfterPrint = () => {
+      if (prevTitle) {
+        document.title = prevTitle;
+      }
+    };
+    window.addEventListener("beforeprint", onBeforePrint);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("afterprint", onAfterPrint);
+    };
+  }, [worksheet?.titel]);
+
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 

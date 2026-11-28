@@ -3,13 +3,26 @@
 
 
 
-@media print {
-  /* margin: 0 unterdrückt zuverlässig Browser-Kopf-/Fußzeilen (URL, Datum, Titel, Seitenzahl) */
-  @page {
-    size: A4 portrait;
-    margin: 0;
-  }
+/* Top-level @page-Regel (CSS Paged Media Level 3):
+   - margin: 0 unterdrückt Browser-Kopf-/Fußzeilen in Chrome, Edge & Firefox.
+   - Leere Margin-Boxen (content: "") überschreiben zusätzlich in Chrome 131+ & Safari 18.2+
+     alle Standard-Kopf-/Fußzeilen (URL, Titel, Datum/Uhrzeit, Seitenzahl). */
+@page {
+  size: A4 portrait;
+  margin: 0;
+  @top-left-corner { content: ""; }
+  @top-left { content: ""; }
+  @top-center { content: ""; }
+  @top-right { content: ""; }
+  @top-right-corner { content: ""; }
+  @bottom-left-corner { content: ""; }
+  @bottom-left { content: ""; }
+  @bottom-center { content: ""; }
+  @bottom-right { content: ""; }
+  @bottom-right-corner { content: ""; }
+}
 
+@media print {
   aside, header, nav, .no-print, .print\:hidden {
     display: none !important;
   }
