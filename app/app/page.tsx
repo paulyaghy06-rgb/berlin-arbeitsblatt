@@ -1798,14 +1798,11 @@ export default function WorksheetStudio() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
-  const [authTab, setAuthTab] = useState<"password" | "magic">("password");
   const [authPasswordMode, setAuthPasswordMode] = useState<
     "login" | "register" | "forgot" | "set_new"
   >("login");
-  const [authSent, setAuthSent] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authInfoMsg, setAuthInfoMsg] = useState<string | null>(null);
-  const [authResent, setAuthResent] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [savedList, setSavedList] = useState<SavedWorksheet[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(false);
@@ -2016,7 +2013,6 @@ export default function WorksheetStudio() {
         if (session?.user) {
           setUser({ id: session.user.id, email: session.user.email });
         }
-        setAuthTab("password");
         setAuthPasswordMode("set_new");
         setAuthError(null);
         setAuthInfoMsg("Bitte vergib jetzt dein neues Passwort.");
@@ -2106,7 +2102,6 @@ export default function WorksheetStudio() {
       if (!silent) {
         setPendingSaveAfterLogin(true);
         setAuthError(null);
-        setAuthSent(false);
         setAuthInfoMsg(
           "Melde dich kurz kostenlos an – dein aktuelles Arbeitsblatt bleibt erhalten und wird danach direkt in „Meine Blätter“ gespeichert."
         );
@@ -2455,7 +2450,7 @@ export default function WorksheetStudio() {
           const msg = signInErr.message.toLowerCase();
           if (msg.includes("invalid login credentials")) {
             setAuthError(
-              "E-Mail oder Passwort stimmt nicht. Falls du bisher nur den Magic-Link genutzt hast, klicke unten auf „Passwort vergessen / festlegen“ oder nutze den Magic-Link-Tab."
+              "E-Mail oder Passwort stimmt nicht. Falls du dein Passwort vergessen oder noch keines festgelegt hast, klicke unten auf „Passwort vergessen?“."
             );
           } else if (msg.includes("email not confirmed")) {
             setAuthError(
@@ -2491,7 +2486,7 @@ export default function WorksheetStudio() {
           signUpData.user.identities.length === 0
         ) {
           setAuthError(
-            "Für diese E-Mail existiert bereits ein Konto (z. B. über Magic-Link). Nutze einfach „Passwort vergessen / festlegen“ oder melde dich per Magic-Link an."
+            "Für diese E-Mail existiert bereits ein Konto. Melde dich an oder nutze „Passwort vergessen?“, um ein neues Passwort festzulegen."
           );
           return;
         }
@@ -2510,40 +2505,6 @@ export default function WorksheetStudio() {
     } finally {
       setAuthLoading(false);
     }
-  };
-
-  const handleMagicLinkLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    setAuthInfoMsg(null);
-    setAuthResent(false);
-    if (!supabase) {
-      setAuthError("Supabase ist in Vercel noch nicht verknüpft.");
-      return;
-    }
-    if (!authEmail.trim()) return;
-    setAuthLoading(true);
-    const { error: signInErr } = await supabase.auth.signInWithOtp({
-      email: authEmail.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/app` },
-    });
-    setAuthLoading(false);
-    if (signInErr) setAuthError(signInErr.message);
-    else setAuthSent(true);
-  };
-
-  const handleResendMagicLink = async () => {
-    if (!supabase || !authEmail.trim() || authLoading) return;
-    setAuthLoading(true);
-    setAuthError(null);
-    setAuthResent(false);
-    const { error: signInErr } = await supabase.auth.signInWithOtp({
-      email: authEmail.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/app` },
-    });
-    setAuthLoading(false);
-    if (signInErr) setAuthError(signInErr.message);
-    else setAuthResent(true);
   };
 
   const handleLogout = async () => {
@@ -4381,8 +4342,8 @@ export default function WorksheetStudio() {
           ) : (
             <button
               onClick={() => {
+                setAuthPasswordMode("login");
                 setAuthModalOpen(true);
-                setAuthSent(false);
                 setAuthError(null);
                 setAuthInfoMsg(null);
               }}
@@ -4471,8 +4432,8 @@ export default function WorksheetStudio() {
         billingError={billingError}
         onClose={() => setUpgradeModalOpen(false)}
         onOpenAuth={() => {
+          setAuthPasswordMode("login");
           setAuthModalOpen(true);
-          setAuthSent(false);
           setAuthError(null);
           setAuthInfoMsg(null);
         }}
@@ -4481,7 +4442,7 @@ export default function WorksheetStudio() {
         onRedeemPromoCode={handleRedeemPromoCode}
       />
 
-      {/* LOGIN MODAL */}
+      {/* LOGIN MODAL (E-MAIL & PASSWORT) */}
       {authModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print"
@@ -4494,7 +4455,15 @@ export default function WorksheetStudio() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <img src="/logo.svg" alt="LehrReich Studio" className="w-7 h-7" />
-                <h3 className="font-bold text-lg">Bei LehrReich Studio anmelden</h3>
+                <h3 className="font-bold text-lg">
+                  {authPasswordMode === "register"
+                    ? "Kostenloses Konto erstellen"
+                    : authPasswordMode === "forgot"
+                    ? "Passwort zurücksetzen"
+                    : authPasswordMode === "set_new"
+                    ? "Neues Passwort festlegen"
+                    : "Bei LehrReich Studio anmelden"}
+                </h3>
               </div>
               <button
                 type="button"
@@ -4506,39 +4475,41 @@ export default function WorksheetStudio() {
               </button>
             </div>
 
-            {/* LOGIN-METHODE UMSCHALTER */}
-            <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-4 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthTab("password");
-                  setAuthError(null);
-                  setAuthInfoMsg(null);
-                }}
-                className={`py-2 px-3 rounded-lg transition cursor-pointer ${
-                  authTab === "password"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Mit Passwort
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthTab("magic");
-                  setAuthError(null);
-                  setAuthInfoMsg(null);
-                }}
-                className={`py-2 px-3 rounded-lg transition cursor-pointer ${
-                  authTab === "magic"
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Magic-Link
-              </button>
-            </div>
+            {/* KLARER UMSCHALTER: ANMELDEN | KONTO ERSTELLEN */}
+            {authPasswordMode !== "set_new" && (
+              <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl mb-4 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthPasswordMode("login");
+                    setAuthError(null);
+                    setAuthInfoMsg(null);
+                  }}
+                  className={`py-2 px-3 rounded-lg transition cursor-pointer ${
+                    authPasswordMode === "login" || authPasswordMode === "forgot"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Anmelden
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthPasswordMode("register");
+                    setAuthError(null);
+                    setAuthInfoMsg(null);
+                  }}
+                  className={`py-2 px-3 rounded-lg transition cursor-pointer ${
+                    authPasswordMode === "register"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  Konto erstellen
+                </button>
+              </div>
+            )}
 
             {authError && (
               <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 leading-relaxed">
@@ -4552,172 +4523,101 @@ export default function WorksheetStudio() {
               </div>
             )}
 
-            {authTab === "password" ? (
-              <form onSubmit={handlePasswordAuth} className="space-y-4">
-                <div className="flex items-center justify-between text-xs gap-2">
-                  <span className="text-slate-600">
-                    {authPasswordMode === "login"
-                      ? "Mit deinem bestehenden Konto anmelden."
-                      : authPasswordMode === "register"
-                      ? "Neues Konto mit E-Mail & Passwort anlegen."
-                      : authPasswordMode === "forgot"
-                      ? "Passwort zurücksetzen oder erstmals festlegen."
-                      : "Vergib ein neues Passwort für dein Konto."}
-                  </span>
-                  {authPasswordMode !== "set_new" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthPasswordMode(authPasswordMode === "login" ? "register" : "login");
-                        setAuthError(null);
-                        setAuthInfoMsg(null);
-                      }}
-                      className="font-bold text-[#3B38F2] hover:underline shrink-0 cursor-pointer"
-                    >
-                      {authPasswordMode === "login" ? "Neu registrieren" : "Zum Login"}
-                    </button>
-                  )}
-                </div>
+            <form onSubmit={handlePasswordAuth} className="space-y-4">
+              <p className="text-xs text-slate-600 leading-relaxed">
+                {authPasswordMode === "login"
+                  ? "Melde dich mit deiner E-Mail-Adresse und deinem Passwort an."
+                  : authPasswordMode === "register"
+                  ? "Erstelle dein kostenloses Konto mit E-Mail und Passwort, um Arbeitsblätter dauerhaft zu speichern."
+                  : authPasswordMode === "forgot"
+                  ? "Gib deine E-Mail-Adresse ein – wir senden dir einen Link zum Zurücksetzen oder Festlegen deines Passworts."
+                  : "Vergib jetzt ein neues Passwort für dein Konto."}
+              </p>
 
-                {authPasswordMode !== "set_new" && (
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      E-Mail-Adresse
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      autoComplete="email"
-                      placeholder="name@schule.de"
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
-                    />
-                  </div>
-                )}
-
-                {authPasswordMode !== "forgot" && (
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-semibold text-slate-700">
-                        {authPasswordMode === "set_new" ? "Neues Passwort" : "Passwort"}{" "}
-                        {(authPasswordMode === "register" || authPasswordMode === "set_new") && (
-                          <span className="text-slate-400 font-normal">(mind. 6 Zeichen)</span>
-                        )}
-                      </label>
-                      {authPasswordMode === "login" && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAuthPasswordMode("forgot");
-                            setAuthError(null);
-                            setAuthInfoMsg(null);
-                          }}
-                          className="text-[11px] font-semibold text-slate-500 hover:text-[#3B38F2] cursor-pointer"
-                        >
-                          Passwort vergessen / festlegen?
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      autoComplete={authPasswordMode === "login" ? "current-password" : "new-password"}
-                      placeholder="••••••••"
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
-                    />
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full bg-[#3B38F2] hover:opacity-95 disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {authPasswordMode === "login"
-                    ? "Anmelden"
-                    : authPasswordMode === "register"
-                    ? "Kostenloses Konto erstellen"
-                    : authPasswordMode === "forgot"
-                    ? "Passwort-Link senden"
-                    : "Neues Passwort speichern"}
-                </button>
-              </form>
-            ) : authSent ? (
-              <div className="space-y-3.5">
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900">
-                  <p className="font-bold">Anmelde-Link wurde versendet!</p>
-                  <p className="text-xs mt-1 leading-relaxed">
-                    Wir haben dir eine E-Mail an <strong>{authEmail}</strong> geschickt. Klicke einfach auf den Link in der E-Mail, um dich direkt anzumelden.
-                  </p>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
-                  <p className="font-bold mb-0.5">Keine E-Mail im Posteingang?</p>
-                  <p>
-                    Bitte schau auch in deinem <strong>Spam- oder Junk-Ordner</strong> nach – besonders bei Schul-Mailadressen landet der Link manchmal dort (Zustellung dauert gelegentlich 1–2 Minuten).
-                  </p>
-                </div>
-
-                {authResent && (
-                  <p className="text-xs font-semibold text-emerald-700 text-center">
-                    ✓ Neuer Anmelde-Link wurde verschickt!
-                  </p>
-                )}
-
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthSent(false);
-                      setAuthResent(false);
-                      setAuthError(null);
-                    }}
-                    className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 rounded-lg text-xs transition cursor-pointer"
-                  >
-                    Andere E-Mail
-                  </button>
-                  <button
-                    type="button"
-                    disabled={authLoading}
-                    onClick={handleResendMagicLink}
-                    className="flex-1 bg-[#3B38F2] hover:opacity-95 disabled:opacity-50 text-white font-semibold py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    {authLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    Link erneut senden
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleMagicLinkLogin} className="space-y-4">
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Gib deine E-Mail-Adresse ein – wir schicken dir einen direkten Anmelde-Link per E-Mail, ganz ohne Passwort.
-                </p>
+              {authPasswordMode !== "set_new" && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">E-Mail-Adresse</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    E-Mail-Adresse
+                  </label>
                   <input
                     type="email"
                     required
+                    autoComplete="email"
                     placeholder="name@schule.de"
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
                   />
                 </div>
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full bg-[#3B38F2] hover:opacity-95 text-white font-semibold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Anmelde-Link senden
-                </button>
-              </form>
-            )}
+              )}
+
+              {authPasswordMode !== "forgot" && (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      {authPasswordMode === "set_new" ? "Neues Passwort" : "Passwort"}{" "}
+                      {(authPasswordMode === "register" || authPasswordMode === "set_new") && (
+                        <span className="text-slate-400 font-normal">(mind. 6 Zeichen)</span>
+                      )}
+                    </label>
+                    {authPasswordMode === "login" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthPasswordMode("forgot");
+                          setAuthError(null);
+                          setAuthInfoMsg(null);
+                        }}
+                        className="text-[11px] font-semibold text-slate-500 hover:text-[#3B38F2] cursor-pointer"
+                      >
+                        Passwort vergessen?
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    autoComplete={authPasswordMode === "login" ? "current-password" : "new-password"}
+                    placeholder="••••••••"
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full bg-[#3B38F2] hover:opacity-95 disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+                {authPasswordMode === "login"
+                  ? "Anmelden"
+                  : authPasswordMode === "register"
+                  ? "Kostenloses Konto erstellen"
+                  : authPasswordMode === "forgot"
+                  ? "Passwort-Link senden"
+                  : "Neues Passwort speichern"}
+              </button>
+
+              {authPasswordMode === "forgot" && (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthPasswordMode("login");
+                      setAuthError(null);
+                      setAuthInfoMsg(null);
+                    }}
+                    className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                  >
+                    ← Zurück zur Anmeldung
+                  </button>
+                </div>
+              )}
+            </form>
           </div>
         </div>
       )}
@@ -4767,8 +4667,8 @@ export default function WorksheetStudio() {
               <button
                 type="button"
                 onClick={() => {
+                  setAuthPasswordMode("login");
                   setAuthModalOpen(true);
-                  setAuthSent(false);
                   setAuthError(null);
                   setAuthInfoMsg(null);
                 }}

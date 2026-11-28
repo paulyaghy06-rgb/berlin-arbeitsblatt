@@ -333,7 +333,7 @@ export default function UpgradeModal({
                       Kostenlos anmelden (5 Blätter/Monat) oder Pro buchen
                     </button>
                     <p className="text-[11px] text-slate-500 text-center">
-                      Schnelle Anmeldung per E-Mail & Passwort oder Magic-Link.
+                      Schnelle Anmeldung per E-Mail & Passwort.
                     </p>
                   </>
                 ) : stripeReady ? (

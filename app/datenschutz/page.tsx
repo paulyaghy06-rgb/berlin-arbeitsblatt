@@ -54,17 +54,17 @@ export default function DatenschutzPage() {
 
           <section>
             <h2 className="font-bold text-base text-slate-900 mb-1">
-              3. Anmeldung (E-Mail & Passwort / Magic-Link) & Cloud-Bibliothek („Meine Blätter“)
+              3. Anmeldung (E-Mail & Passwort) & Cloud-Bibliothek („Meine Blätter“)
             </h2>
             <p>
-              Wenn du ein Konto erstellst (per E-Mail und Passwort oder per E-Mail-Magic-Link), um
-              Arbeitsblätter unter „Meine Blätter“ dauerhaft zu speichern oder Lehrkraft Pro zu
-              nutzen, werden deine E-Mail-Adresse, dein verschlüsselt gespeichertes Passwort (bei
-              Passwort-Anmeldung), dein Abonnement-Status sowie deine gespeicherten Arbeitsblätter
-              bei unserem Datenbank- und Authentifizierungs-Anbieter Supabase (Serverstandort: EU /
-              Frankfurt) verarbeitet. Du kannst gespeicherte Arbeitsblätter jederzeit selbst löschen
-              oder die vollständige Löschung deines Kontos per E-Mail anfordern. Rechtsgrundlage:
-              Art. 6 Abs. 1 lit. b DSGVO.
+              Wenn du ein Konto per E-Mail und Passwort erstellst, um Arbeitsblätter unter „Meine
+              Blätter“ dauerhaft zu speichern oder Lehrkraft Pro zu nutzen, werden deine
+              E-Mail-Adresse, dein verschlüsselt gespeichertes Passwort, dein Abonnement-Status
+              sowie deine gespeicherten Arbeitsblätter bei unserem Datenbank- und
+              Authentifizierungs-Anbieter Supabase (Serverstandort: EU / Frankfurt) verarbeitet. Du
+              kannst gespeicherte Arbeitsblätter jederzeit selbst löschen oder die vollständige
+              Löschung deines Kontos per E-Mail anfordern. Rechtsgrundlage: Art. 6 Abs. 1 lit. b
+              DSGVO.
             </p>
           </section>
 
@@ -74,7 +74,7 @@ export default function DatenschutzPage() {
             </h2>
             <p>
               Für den zuverlässigen Versand technisch notwendiger System-E-Mails (z. B.
-              Magic-Link-Anmeldung oder Passwort-Zurücksetzen) nutzen wir den E-Mail-Dienstleister
+              Passwort-Zurücksetzen oder Konto-Bestätigungen) nutzen wir den E-Mail-Dienstleister
               Resend Inc. (USA). Hierbei wird deine E-Mail-Adresse ausschließlich zum Versand der
               angeforderten System-E-Mail übermittelt; es erfolgt kein Versand von Werbung oder
               Newslettern. Die Übermittlung erfolgt auf Grundlage von EU-Standardvertragsklauseln
