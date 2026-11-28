@@ -309,23 +309,38 @@ const gruppenarbeitSchema: Schema = {
 };
 
 function buildLanguageLevelInstruction(sprachniveau?: string): string {
-  if (sprachniveau === "sehr_einfach") {
+  const key = (sprachniveau || "standardsprache").toLowerCase();
+  if (key === "leichte_sprache" || key === "sehr_einfach") {
     return [
-      "OBERSTE SPRACHREGEL – SEHR EINFACHE SPRACHE (LESELEVEL KLASSE 3–4 / STARKE FÖRDERUNG / DaZ):",
-      "- WICHTIG: Das Fachthema bleibt inhaltlich auf dem Niveau der gewählten Klasse (z. B. Sekundarschule Klasse 8), ABER die gesamte Sprache (alle Sachtexte, Materialien, Infoboxen und Aufgabenstellungen) MUSS konsequent wie für Leseanfänger / Klasse 3–4 formuliert sein!",
-      "- Schreibe NUR sehr kurze, einfache Hauptsätze (maximal 8–10 Wörter pro Satz). Immer nur EIN Gedanke pro Satz.",
-      "- Absolut KEINE Schachtelsätze, KEINE langen Nebensatzketten, KEIN Passiv, KEIN Nominalstil, KEINE bildungssprachlichen Fachwörter ohne sofortige Erklärung in Klammern.",
-      "- Nutze klare, vertraute Alltagswörter, kurze Absätze (max. 3 Sätze pro Absatz) und direkte Anrede.",
-      "- Befülle die wortliste zwingend mit 4–6 sehr einfach erklärten Schlüsselwörtern (mit kurzem Beispiel).",
+      "OBERSTE SPRACHREGEL – STUFE 1: LEICHTE SPRACHE (LESELEVEL KLASSE 2–4 / STARKE FÖRDERUNG / DaZ):",
+      "- WICHTIG: Das Fachthema bleibt inhaltlich auf dem Niveau der gewählten Klasse (z. B. Sekundarschule Klasse 8), ABER alle Texte, Sachtexte, Infoboxen und Aufgabenstellungen MÜSSEN konsequent in Leichter Sprache formuliert sein!",
+      "- Schreibe NUR sehr kurze, einfache Hauptsätze (maximal 8–10 Wörter pro Satz). Immer genau EIN Gedanke pro Satz.",
+      "- Absolut KEINE Schachtelsätze, KEINE Nebensatzketten, KEIN Passiv, KEIN Nominalstil, KEINE schwierigen Fremdwörter ohne direkte einfache Erklärung.",
+      "- Kurze, klar gegliederte Absätze (max. 2–3 Sätze pro Absatz) und vertraute Alltagswörter.",
+      "- Befülle die wortliste zwingend mit 4–6 sehr einfach erklärten Schlüsselwörtern.",
       "- Diese Sprachregel hat ABSOLUTEN VORRANG vor komplexen Textvorgaben der höheren Klassenstufe!",
     ].join("\n");
   }
-  if (sprachniveau === "einfach") {
+  if (key === "einfache_sprache" || key === "einfach") {
     return [
-      "SPRACHREGEL – EINFACHE SPRACHE / DaZ-FREUNDLICH:",
-      "- Formuliere alle Sachtexte, Infoboxen und Aufgaben in klarer, gut zugänglicher Alltagssprache (kurze bis mittellange Sätze, max. 12–14 Wörter).",
-      "- Vermeide Schachtelsätze, Passivkonstruktionen und unnötigen Nominalstil. Erkläre wichtige Fachbegriffe kurz und anschaulich.",
+      "SPRACHREGEL – STUFE 2: EINFACHE SPRACHE (DaZ- & FÖRDERFREUNDLICH):",
+      "- Formuliere alle Sachtexte, Materialien und Aufgaben in klarer, gut zugänglicher Alltagssprache (kurze bis mittellange Sätze, max. 12–14 Wörter).",
+      "- Vermeide Schachtelsätze, Passiv und komplizierten Nominalstil. Erkläre wichtige Fachwörter kurz und anschaulich.",
       "- Befülle die wortliste mit 4–6 kurz erklärten Schlüsselbegriffen.",
+    ].join("\n");
+  }
+  if (key === "gehobene_sprache") {
+    return [
+      "SPRACHREGEL – STUFE 4: GEHOBENE SPRACHE (BILDUNGSSPRACHLICH ANSPRUCHSVOLL):",
+      "- Verwende ein differenziertes, stilistisch gepflegtes Bildungsdeutsch mit präzisen Verben, klaren logischen Verknüpfungen und abwechslungsreichem Satzbau.",
+      "- Formuliere Sachtexte und Aufgaben sprachlich anspruchsvoll und fördernd (ohne unverständlich verschachtelt zu werden).",
+    ].join("\n");
+  }
+  if (key === "fachsprache") {
+    return [
+      "SPRACHREGEL – STUFE 5: FACHSPRACHE (FACHWISSENSCHAFTLICH / OBERSTUFEN- & ABITURNIVEAU):",
+      "- Nutze konsequent präzise fachwissenschaftliche Terminologie, fachspezifische Konzepte und eine hohe analytische Informationsdichte.",
+      "- Formuliere Sachtexte und Aufgabenstellungen fachsprachlich exakt auf Oberstufen-/Sek-II-Niveau (mit fachspezifischen Operatoren und klarer Begriffsschärfe).",
     ].join("\n");
   }
   return "";
@@ -846,11 +861,15 @@ ZWINGENDE REGELN:
       "- Bundesland: " + regionLabel + " (" + lehrplanName + ")",
       "- Fach: " + fach + " | Schulform: " + schulform + " | Klasse: " + klassenstufe,
       "- Thema: " + zielThema + " | Niveau: " + niveau,
-      sprachniveau !== "altersgerecht"
-        ? "- Sprachniveau / Lesbarkeit: " +
-          (sprachniveau === "sehr_einfach"
-            ? "SEHR EINFACH (Leselevel Klasse 3–4, max. 8–10 Wörter pro Satz!)"
-            : "EINFACH / DaZ-freundlich")
+      sprachniveau && sprachniveau !== "standardsprache" && sprachniveau !== "altersgerecht"
+        ? "- Sprachniveau: " +
+          (sprachniveau === "leichte_sprache" || sprachniveau === "sehr_einfach"
+            ? "1 · Leichte Sprache (Leselevel Klasse 2–4, kurze Hauptsätze)"
+            : sprachniveau === "einfache_sprache" || sprachniveau === "einfach"
+            ? "2 · Einfache Sprache (DaZ- & förderfreundlich)"
+            : sprachniveau === "gehobene_sprache"
+            ? "4 · Gehobene Sprache"
+            : "5 · Fachsprache")
         : "",
       "- Exakte Anzahl Aufgaben: " + targetCount + (dauer ? " (Richtwert: " + dauer + ")" : ""),
       "- Erlaubte AFB-Stufen: " + selectedAfb.join(", "),

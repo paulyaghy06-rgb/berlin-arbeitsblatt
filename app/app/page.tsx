@@ -105,11 +105,68 @@ interface InsertedObject {
   title: string;
   imageUrl?: string;
   imageWidth?: "max-w-xs" | "max-w-md" | "w-full";
+  imageWidthPct?: number;
+  imageShape?: "rounded" | "square" | "circle";
+  imageAlign?: "left" | "center" | "right";
+  imageFloat?: boolean;
+  floatX?: number;
+  floatY?: number;
   placement?: "top" | "bottom";
   afterTask?: number;
   qrUrl?: string;
   dotsFilled?: number[];
 }
+
+type SprachniveauKey =
+  | "leichte_sprache"
+  | "einfache_sprache"
+  | "standardsprache"
+  | "gehobene_sprache"
+  | "fachsprache";
+
+const SPRACHNIVEAU_STUFEN: Array<{
+  level: 1 | 2 | 3 | 4 | 5;
+  key: SprachniveauKey;
+  label: string;
+  shortLabel: string;
+  desc: string;
+}> = [
+  {
+    level: 1,
+    key: "leichte_sprache",
+    label: "Leichte Sprache",
+    shortLabel: "Leicht",
+    desc: "Leselevel Kl. 2–4: sehr kurze Hauptsätze (max. 8–10 Wörter), ein Gedanke pro Satz, Fachwörter sofort erklärt.",
+  },
+  {
+    level: 2,
+    key: "einfache_sprache",
+    label: "Einfache Sprache",
+    shortLabel: "Einfach",
+    desc: "DaZ- & förderfreundlich: klare Alltagssprache, kurze Sätze ohne Schachtelsätze und hilfreiche Worterklärungen.",
+  },
+  {
+    level: 3,
+    key: "standardsprache",
+    label: "Standardsprache",
+    shortLabel: "Standard",
+    desc: "Altersgerechtes, klares Unterrichtsdeutsch passend zur gewählten Klassenstufe und Schulform.",
+  },
+  {
+    level: 4,
+    key: "gehobene_sprache",
+    label: "Gehobene Sprache",
+    shortLabel: "Gehoben",
+    desc: "Differenziertes Bildungsdeutsch mit präzisem Ausdruck, logischen Verknüpfungen und anspruchsvollerem Satzbau.",
+  },
+  {
+    level: 5,
+    key: "fachsprache",
+    label: "Fachsprache",
+    shortLabel: "Fach",
+    desc: "Präzise fachwissenschaftliche Terminologie und hohe analytische Dichte (Oberstufen- / Abiturniveau).",
+  },
+];
 
 interface Aufgabe {
   nummer: number;
@@ -448,9 +505,7 @@ export default function WorksheetStudio() {
   // Didaktische Optionen
   const [materialFormat, setMaterialFormat] = useState<MaterialFormatType>("text");
   const [niveau, setNiveau] = useState(NIVEAUSTUFEN[1].label);
-  const [sprachniveau, setSprachniveau] = useState<"altersgerecht" | "einfach" | "sehr_einfach">(
-    "altersgerecht"
-  );
+  const [sprachniveau, setSprachniveau] = useState<SprachniveauKey>("standardsprache");
   const [dauer, setDauer] = useState("Einzelstunde (ca. 45 Min. · 4 Aufgaben)");
   const [anzahlAufgaben, setAnzahlAufgaben] = useState<number>(5);
   const [afbStufen, setAfbStufen] = useState<string[]>(["AFB I", "AFB II", "AFB III"]);
@@ -485,14 +540,33 @@ export default function WorksheetStudio() {
     ]);
   };
 
+  const updateSheetObject = (id: string, patch: Partial<InsertedObject>) => {
+    setInsertedObjects((prev) => prev.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+  };
+
+  const getImageWidthPct = (obj: InsertedObject): number => {
+    if (typeof obj.imageWidthPct === "number" && Number.isFinite(obj.imageWidthPct)) {
+      return Math.max(15, Math.min(100, Math.round(obj.imageWidthPct)));
+    }
+    if (obj.imageWidth === "max-w-xs") return 42;
+    if (obj.imageWidth === "w-full") return 100;
+    return 62;
+  };
+
+  const getImageShapeClass = (shape?: "rounded" | "square" | "circle"): string => {
+    if (shape === "square") return "rounded-none object-contain";
+    if (shape === "circle") return "rounded-full aspect-square object-cover";
+    return "rounded-xl object-contain";
+  };
+
   const moveSheetObject = (id: string, direction: "up" | "down") => {
     const maxTask = worksheet?.aufgaben?.length || 0;
     setInsertedObjects((prev) =>
       prev.map((o) => {
         if (o.id !== id) return o;
         const currentPos = typeof o.afterTask === "number" ? o.afterTask : o.placement === "top" ? 0 : maxTask;
-        const nextPos = direction === "up" ? Math.max(0, currentPos - 1) : Math.min(maxTask, currentPos + 1);
-        return { ...o, afterTask: nextPos, placement: nextPos === 0 ? "top" : "bottom" };
+        const nextPos = direction === "up" ? Math.max(-1, currentPos - 1) : Math.min(maxTask, currentPos + 1);
+        return { ...o, afterTask: nextPos, placement: nextPos <= 0 ? "top" : "bottom" };
       })
     );
   };
@@ -500,25 +574,177 @@ export default function WorksheetStudio() {
   const setObjectAfterTask = (id: string, pos: number) => {
     setInsertedObjects((prev) =>
       prev.map((o) =>
-        o.id === id ? { ...o, afterTask: pos, placement: pos === 0 ? "top" : "bottom" } : o
+        o.id === id ? { ...o, afterTask: pos, placement: pos <= 0 ? "top" : "bottom" } : o
       )
     );
   };
 
-  const cycleImageWidth = (id: string) => {
+  const adjustImageWidthPct = (id: string, delta: number) => {
     setInsertedObjects((prev) =>
       prev.map((o) => {
         if (o.id !== id) return o;
-        const next =
-          o.imageWidth === "max-w-xs"
-            ? "max-w-md"
-            : o.imageWidth === "max-w-md"
-            ? "w-full"
-            : "max-w-xs";
-        return { ...o, imageWidth: next };
+        const cur = getImageWidthPct(o);
+        const next = Math.max(15, Math.min(100, cur + delta));
+        return { ...o, imageWidthPct: next };
       })
     );
   };
+
+  const startImageCornerResize = (
+    e: React.PointerEvent,
+    obj: InsertedObject,
+    isFloating = false
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const containerEl = innerContentRefA.current || sheetRef.current;
+    const containerWidth = containerEl ? containerEl.getBoundingClientRect().width : 660;
+    const startX = e.clientX;
+    const startPct = getImageWidthPct(obj);
+    const alignFactor = !isFloating && (obj.imageAlign || "center") === "center" ? 2 : 1;
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const deltaPct = ((dx * alignFactor) / Math.max(240, containerWidth)) * 100;
+      const nextPct = Math.max(15, Math.min(100, Math.round(startPct + deltaPct)));
+      setInsertedObjects((prev) =>
+        prev.map((o) => (o.id === obj.id ? { ...o, imageWidthPct: nextPct } : o))
+      );
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startFloatingImageDrag = (e: React.PointerEvent, obj: InsertedObject) => {
+    if ((e.target as HTMLElement).closest("button, select, input, [data-resize-handle='true']")) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const containerEl = innerContentRefA.current;
+    if (!containerEl) return;
+    const rect = containerEl.getBoundingClientRect();
+    const pxPerMm = rect.width / 178;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = obj.floatX ?? 55;
+    const origYMm = obj.floatY ?? 45;
+
+    const onMove = (ev: PointerEvent) => {
+      const dxPct = ((ev.clientX - startX) / rect.width) * 100;
+      const dyMm = (ev.clientY - startY) / pxPerMm;
+      const nextX = Math.max(0, Math.min(85, Math.round((origX + dxPct) * 10) / 10));
+      const nextY = Math.max(0, Math.min(520, Math.round((origYMm + dyMm) * 10) / 10));
+      setInsertedObjects((prev) =>
+        prev.map((o) => (o.id === obj.id ? { ...o, floatX: nextX, floatY: nextY } : o))
+      );
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const renderFloatingImages = () =>
+    insertedObjects
+      .filter((o) => o.type === "bild" && o.imageFloat && o.imageUrl)
+      .map((obj) => {
+        const pct = getImageWidthPct(obj);
+        const shape = obj.imageShape || "rounded";
+        return (
+          <div
+            key={`float-img-${obj.id}`}
+            onPointerDown={(e) => startFloatingImageDrag(e, obj)}
+            style={{
+              left: `${obj.floatX ?? 55}%`,
+              top: `${obj.floatY ?? 45}mm`,
+              width: `${pct}%`,
+            }}
+            className="group absolute z-25 select-none cursor-grab active:cursor-grabbing"
+          >
+            {/* SCHWEBENDE BILD-TOOLBAR */}
+            <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-9 left-0 z-30 flex flex-wrap items-center gap-1 bg-white/98 border border-slate-200 shadow-md rounded-lg px-1.5 py-1 text-[10px] whitespace-nowrap">
+              <button
+                type="button"
+                onClick={() => updateSheetObject(obj.id, { imageFloat: false })}
+                title="Zurück in den normalen Textfluss setzen"
+                className="px-1.5 py-0.5 rounded bg-indigo-50 text-[#3B38F2] font-semibold hover:bg-indigo-100 cursor-pointer"
+              >
+                Im Fluss
+              </button>
+              <span className="text-slate-200">|</span>
+              {(
+                [
+                  { id: "rounded", label: "Rund" },
+                  { id: "square", label: "Eckig" },
+                  { id: "circle", label: "Kreis" },
+                ] as const
+              ).map((sh) => (
+                <button
+                  key={sh.id}
+                  type="button"
+                  onClick={() => updateSheetObject(obj.id, { imageShape: sh.id })}
+                  className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
+                    shape === sh.id
+                      ? "bg-[#3B38F2] text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {sh.label}
+                </button>
+              ))}
+              <span className="text-slate-200">|</span>
+              <button
+                type="button"
+                onClick={() => adjustImageWidthPct(obj.id, -8)}
+                title="Kleiner"
+                className="px-1 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+              >
+                −
+              </button>
+              <span className="font-mono text-slate-500">{pct}%</span>
+              <button
+                type="button"
+                onClick={() => adjustImageWidthPct(obj.id, 8)}
+                title="Größer"
+                className="px-1 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() => removeSheetObject(obj.id)}
+                title="Bild entfernen"
+                className="px-1.5 py-0.5 rounded bg-red-50 text-red-600 font-semibold border border-red-200 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="relative ring-1 ring-transparent group-hover:ring-[#3B38F2]/60 print:ring-0 rounded-lg transition">
+              <img
+                src={obj.imageUrl}
+                alt={obj.title}
+                draggable={false}
+                className={`w-full h-auto ${getImageShapeClass(shape)} shadow-xs`}
+              />
+              {/* ECKEN-ZIEHGRIFF WIE IN WORD */}
+              <div
+                data-resize-handle="true"
+                onPointerDown={(e) => startImageCornerResize(e, obj, true)}
+                title="Ziehen zum Vergrößern oder Verkleinern"
+                className="no-print print:hidden opacity-0 group-hover:opacity-100 touch-visible absolute -right-1.5 -bottom-1.5 w-4 h-4 rounded-full bg-[#3B38F2] border-2 border-white shadow cursor-nwse-resize"
+              />
+            </div>
+          </div>
+        );
+      });
 
   const handleInsertImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -543,7 +769,11 @@ export default function WorksheetStudio() {
           title: file.name.replace(/\.[^.]+$/, ""),
           imageUrl: compressed.dataUrl,
           imageWidth: "max-w-md",
-          afterTask: 0,
+          imageWidthPct: 55,
+          imageShape: "rounded",
+          imageAlign: "center",
+          imageFloat: false,
+          afterTask: -1,
           placement: "top",
         },
       ]);
@@ -554,79 +784,191 @@ export default function WorksheetStudio() {
   };
 
   
-  const renderSingleInsertedObject = (obj: InsertedObject, idx: number, listLength: number) => (
-    <div
-      key={obj.id}
-      className="group relative rounded-xl border border-slate-200 bg-white p-3.5 break-inside-avoid"
-    >
-      <div className="print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute top-2 right-2 flex items-center gap-1 bg-white/95 p-1 rounded-lg border border-slate-200 shadow-xs transition z-10">
-        <select
-          value={typeof obj.afterTask === "number" ? obj.afterTask : obj.placement === "top" ? 0 : (worksheet?.aufgaben?.length || 0)}
-          onChange={(e) => setObjectAfterTask(obj.id, Number(e.target.value))}
-          title="Position auf dem Arbeitsblatt wählen"
-          className="px-1.5 py-0.5 rounded bg-indigo-50 text-[#3B38F2] text-[10px] font-semibold border border-indigo-100 focus:outline-none cursor-pointer"
-        >
-          <option value={0}>Vor Aufgabe 1</option>
-          {(worksheet?.aufgaben || []).map((a) => (
-            <option key={a.nummer} value={a.nummer}>
-              Nach Aufgabe {a.nummer}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => moveSheetObject(obj.id, "up")}
-          disabled={(typeof obj.afterTask === "number" ? obj.afterTask : obj.placement === "top" ? 0 : (worksheet?.aufgaben?.length || 0)) <= 0}
-          title="Eine Position höher schieben"
-          className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold disabled:opacity-30 cursor-pointer"
-        >
-          ↑
-        </button>
-        <button
-          type="button"
-          onClick={() => moveSheetObject(obj.id, "down")}
-          disabled={(typeof obj.afterTask === "number" ? obj.afterTask : obj.placement === "top" ? 0 : (worksheet?.aufgaben?.length || 0)) >= (worksheet?.aufgaben?.length || 0)}
-          title="Eine Position tiefer schieben"
-          className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold disabled:opacity-30 cursor-pointer"
-        >
-          ↓
-        </button>
-        {obj.type === "bild" && (
+  const renderSingleInsertedObject = (obj: InsertedObject, idx: number, listLength: number) => {
+    const currentPos =
+      typeof obj.afterTask === "number"
+        ? obj.afterTask
+        : obj.placement === "top"
+        ? 0
+        : worksheet?.aufgaben?.length || 0;
+    const isImage = obj.type === "bild";
+    const imgPct = getImageWidthPct(obj);
+    const imgShape = obj.imageShape || "rounded";
+    const imgAlign = obj.imageAlign || "center";
+
+    return (
+      <div
+        key={obj.id}
+        className={`group relative break-inside-avoid transition ${
+          isImage
+            ? "rounded-xl border border-transparent hover:border-slate-200 p-2 print:border-none print:p-0"
+            : "rounded-xl border border-slate-200 bg-white p-3.5"
+        }`}
+      >
+        <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-2 right-2 flex flex-wrap items-center gap-1 bg-white/98 p-1 rounded-lg border border-slate-200 shadow-md transition z-20">
+          <select
+            value={currentPos}
+            onChange={(e) => setObjectAfterTask(obj.id, Number(e.target.value))}
+            title="Position auf dem Arbeitsblatt wählen"
+            className="px-1.5 py-0.5 rounded bg-indigo-50 text-[#3B38F2] text-[10px] font-semibold border border-indigo-100 focus:outline-none cursor-pointer"
+          >
+            <option value={-1}>Ganz oben (über Text/Material)</option>
+            <option value={0}>Vor Aufgabe 1</option>
+            {(worksheet?.aufgaben || []).map((a) => (
+              <option key={a.nummer} value={a.nummer}>
+                Nach Aufgabe {a.nummer}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
-            onClick={() => cycleImageWidth(obj.id)}
-            title="Bildgröße ändern"
-            className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold cursor-pointer"
+            onClick={() => moveSheetObject(obj.id, "up")}
+            disabled={currentPos <= -1}
+            title="Eine Position höher schieben"
+            className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold disabled:opacity-30 cursor-pointer"
           >
-            Größe
+            ↑
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => removeSheetObject(obj.id)}
-          title="Objekt entfernen"
-          className="px-1.5 py-0.5 rounded bg-red-50 text-red-600 text-[10px] font-semibold border border-red-200 cursor-pointer"
-        >
-          ✕
-        </button>
-      </div>
-
-      {obj.type === "bild" && obj.imageUrl && (
-        <div className="flex flex-col items-center">
-          <img
-            src={obj.imageUrl}
-            alt={obj.title}
-            className={`${obj.imageWidth || "max-w-md"} h-auto rounded-lg object-contain border border-slate-100`}
-          />
-          <p
-            contentEditable
-            suppressContentEditableWarning
-            className="mt-2 text-center text-[11px] italic text-slate-500 outline-none"
+          <button
+            type="button"
+            onClick={() => moveSheetObject(obj.id, "down")}
+            disabled={currentPos >= (worksheet?.aufgaben?.length || 0)}
+            title="Eine Position tiefer schieben"
+            className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold disabled:opacity-30 cursor-pointer"
           >
-            Abb.: {obj.title} (hier klicken zum Beschriften)
-          </p>
+            ↓
+          </button>
+          {isImage && (
+            <>
+              <span className="text-slate-200">|</span>
+              <button
+                type="button"
+                onClick={() => adjustImageWidthPct(obj.id, -10)}
+                title="Bild verkleinern"
+                className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer"
+              >
+                −
+              </button>
+              <span className="text-[10px] font-mono text-slate-500">{imgPct}%</span>
+              <button
+                type="button"
+                onClick={() => adjustImageWidthPct(obj.id, 10)}
+                title="Bild vergrößern"
+                className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer"
+              >
+                +
+              </button>
+              <span className="text-slate-200">|</span>
+              {(
+                [
+                  { id: "rounded", label: "Rund" },
+                  { id: "square", label: "Eckig" },
+                  { id: "circle", label: "Kreis" },
+                ] as const
+              ).map((sh) => (
+                <button
+                  key={sh.id}
+                  type="button"
+                  onClick={() => updateSheetObject(obj.id, { imageShape: sh.id })}
+                  title={`Bildform: ${sh.label}`}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
+                    imgShape === sh.id
+                      ? "bg-[#3B38F2] text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {sh.label}
+                </button>
+              ))}
+              <span className="text-slate-200">|</span>
+              {(
+                [
+                  { id: "left", label: "Links" },
+                  { id: "center", label: "Mitte" },
+                  { id: "right", label: "Rechts" },
+                ] as const
+              ).map((al) => (
+                <button
+                  key={al.id}
+                  type="button"
+                  onClick={() => updateSheetObject(obj.id, { imageAlign: al.id })}
+                  title={`Ausrichtung: ${al.label}`}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
+                    imgAlign === al.id
+                      ? "bg-slate-800 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {al.label}
+                </button>
+              ))}
+              <span className="text-slate-200">|</span>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSheetObject(obj.id, {
+                    imageFloat: true,
+                    floatX: obj.floatX ?? 52,
+                    floatY: obj.floatY ?? 48,
+                    imageWidthPct: Math.min(45, imgPct),
+                  })
+                }
+                title="Bild frei auf dem Blatt verschieben (wie in Word ‚Vor den Text‘)"
+                className="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold cursor-pointer"
+              >
+                Frei schieben
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => removeSheetObject(obj.id)}
+            title="Objekt entfernen"
+            className="px-1.5 py-0.5 rounded bg-red-50 text-red-600 text-[10px] font-semibold border border-red-200 cursor-pointer"
+          >
+            ✕
+          </button>
         </div>
-      )}
+
+        {isImage && obj.imageUrl && (
+          <div
+            className={`flex flex-col ${
+              imgAlign === "left"
+                ? "items-start"
+                : imgAlign === "right"
+                ? "items-end"
+                : "items-center"
+            }`}
+          >
+            <div style={{ width: `${imgPct}%` }} className="relative group/img max-w-full">
+              <img
+                src={obj.imageUrl}
+                alt={obj.title}
+                draggable={false}
+                className={`w-full h-auto ${getImageShapeClass(imgShape)} border border-slate-100 print:border-none`}
+              />
+              {/* ECKEN-ZIEHGRIFF ZUM STUFENLOSEN VERGRÖSSERN/VERKLEINERN WIE IN WORD */}
+              <div
+                data-resize-handle="true"
+                onPointerDown={(e) => startImageCornerResize(e, obj, false)}
+                title="An der Ecke ziehen, um die Bildgröße anzupassen"
+                className="no-print print:hidden opacity-0 group-hover:opacity-100 touch-visible absolute -right-1.5 -bottom-1.5 w-4 h-4 rounded-full bg-[#3B38F2] border-2 border-white shadow cursor-nwse-resize"
+              />
+            </div>
+            <p
+              contentEditable
+              suppressContentEditableWarning
+              onBlur={(e) =>
+                updateSheetObject(obj.id, {
+                  title: e.currentTarget.innerText.replace(/^Abb\.:\s*/i, "").trim(),
+                })
+              }
+              className="mt-1.5 text-center text-[11px] italic text-slate-500 outline-none"
+            >
+              Abb.: {obj.title}
+            </p>
+          </div>
+        )}
 
       {obj.type === "zeichenfeld" && (
         <div>
@@ -976,7 +1318,8 @@ export default function WorksheetStudio() {
         />
       )}
     </div>
-  );
+    );
+  };
 
   const removeSheetObject = (id: string) => {
     pushUndoSnapshot();
@@ -3441,12 +3784,19 @@ export default function WorksheetStudio() {
 
     const appendInsertedObject = async (target: (Paragraph | Table)[], obj: InsertedObject) => {
       if (obj.type === "bild" && obj.imageUrl?.startsWith("data:image/")) {
-        const widthPx = obj.imageWidth === "max-w-xs" ? 260 : obj.imageWidth === "w-full" ? 540 : 400;
+        const pct = getImageWidthPct(obj);
+        const widthPx = Math.max(95, Math.min(540, Math.round((540 * pct) / 100)));
+        const alignVal =
+          obj.imageAlign === "left"
+            ? AlignmentType.LEFT
+            : obj.imageAlign === "right"
+            ? AlignmentType.RIGHT
+            : AlignmentType.CENTER;
         const prepared = await prepareDataUrlForDocx(obj.imageUrl, widthPx);
         if (prepared) {
           target.push(
             new Paragraph({
-              alignment: AlignmentType.CENTER,
+              alignment: alignVal,
               children: [
                 new ImageRun({
                   type: prepared.imgType,
@@ -3457,7 +3807,7 @@ export default function WorksheetStudio() {
               spacing: { before: 140, after: 80 },
             }),
             new Paragraph({
-              alignment: AlignmentType.CENTER,
+              alignment: alignVal,
               children: [new TextRun({ text: `Abb.: ${obj.title}`, italics: true, size: 18, color: "64748B" })],
               spacing: { after: 180 },
             })
@@ -4196,6 +4546,14 @@ export default function WorksheetStudio() {
           spacing: { after: 200 },
         })
       );
+    }
+
+    // Eingefügte Objekte ganz oben (über Einführungstext / Material)
+    const aboveMaterialObjects = insertedObjects.filter(
+      (o) => typeof o.afterTask === "number" && o.afterTask < 0
+    );
+    for (const obj of aboveMaterialObjects) {
+      await appendInsertedObject(docxChildren, obj);
     }
 
     if (worksheet.materialTyp !== "none" && worksheet.einstiegstext) {
@@ -5993,11 +6351,10 @@ export default function WorksheetStudio() {
                         : sheetFormat === "gruppenarbeit"
                         ? `${gruppenAnzahl} Gruppen · ${anzahlAufgaben} Aufg./Gr.`
                         : `${MATERIAL_LABELS[materialFormat]} · ${anzahlAufgaben} Aufg.`}
-                      {sprachniveau !== "altersgerecht"
-                        ? sprachniveau === "sehr_einfach"
-                          ? " · Kl. 3–4"
-                          : " · Einfach"
-                        : ""}
+                      {sprachniveau !== "standardsprache" &&
+                        ` · ${
+                          SPRACHNIVEAU_STUFEN.find((s) => s.key === sprachniveau)?.shortLabel || ""
+                        }`}
                     </span>
                     {openSections.didaktik ? (
                       <ChevronUp className="w-4 h-4 text-slate-400" />
@@ -6056,39 +6413,65 @@ export default function WorksheetStudio() {
                       </select>
                     </div>
 
-                    {/* Sprachniveau / Lesbarkeit (unabhängig vom Fachthema – ideal für Sekundarschule / DaZ / Förderung) */}
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                        Sprachniveau / Lesbarkeit
-                      </label>
-                      <div className="grid grid-cols-3 gap-1 text-[11px]">
-                        {[
-                          { id: "altersgerecht" as const, label: "Standard" },
-                          { id: "einfach" as const, label: "Einfach / DaZ" },
-                          { id: "sehr_einfach" as const, label: "Leselevel Kl. 3–4" },
-                        ].map((sp) => (
-                          <button
-                            key={sp.id}
-                            type="button"
-                            onClick={() => setSprachniveau(sp.id)}
-                            className={`py-1.5 px-1.5 rounded-lg border text-center font-semibold transition cursor-pointer ${
-                              sprachniveau === sp.id
-                                ? "bg-[#3B38F2] text-white border-[#3B38F2]"
-                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                            }`}
-                          >
-                            {sp.label}
-                          </button>
-                        ))}
-                      </div>
-                      {sprachniveau !== "altersgerecht" && (
-                        <p className="mt-1.5 text-[10.5px] text-indigo-900 bg-indigo-50/70 border border-indigo-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
-                          {sprachniveau === "sehr_einfach"
-                            ? "Thema bleibt auf Klassenstufe, aber alle Sachtexte & Aufgaben werden in sehr kurzen Hauptsätzen (Leselevel Kl. 3–4) inkl. Worterklärungen geschrieben."
-                            : "Klarer Satzbau, Alltagssprache ohne Schachtelsätze und kurze Worterklärungen für DaZ & Förderung."}
-                        </p>
-                      )}
-                    </div>
+                    {/* 5-Stufen Sprachniveau-Regler (1. Leichte Sprache bis 5. Fachsprache) */}
+                    {(() => {
+                      const activeStage =
+                        SPRACHNIVEAU_STUFEN.find((s) => s.key === sprachniveau) ||
+                        SPRACHNIVEAU_STUFEN[2];
+                      return (
+                        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="sprachniveau-slider"
+                              className="text-[11px] font-semibold text-slate-700"
+                            >
+                              Sprachniveau
+                            </label>
+                            <span className="text-[10.5px] font-bold text-[#3B38F2] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full">
+                              {activeStage.level}. {activeStage.label}
+                            </span>
+                          </div>
+                          <input
+                            id="sprachniveau-slider"
+                            type="range"
+                            min={1}
+                            max={5}
+                            step={1}
+                            value={activeStage.level}
+                            onChange={(e) => {
+                              const lv = Number(e.target.value);
+                              const match = SPRACHNIVEAU_STUFEN.find((s) => s.level === lv);
+                              if (match) setSprachniveau(match.key);
+                            }}
+                            aria-label="Sprachniveau von 1 Leichte Sprache bis 5 Fachsprache"
+                            className="w-full accent-[#3B38F2] cursor-pointer h-1.5"
+                          />
+                          <div className="grid grid-cols-5 gap-1">
+                            {SPRACHNIVEAU_STUFEN.map((st) => {
+                              const selected = st.key === activeStage.key;
+                              return (
+                                <button
+                                  key={st.key}
+                                  type="button"
+                                  onClick={() => setSprachniveau(st.key)}
+                                  title={`${st.level}. ${st.label}`}
+                                  className={`py-1 px-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer text-center ${
+                                    selected
+                                      ? "bg-[#3B38F2] text-white shadow-2xs"
+                                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                                  }`}
+                                >
+                                  {st.level} · {st.shortLabel}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <p className="text-[10.5px] text-slate-600 leading-snug">
+                            {activeStage.desc}
+                          </p>
+                        </div>
+                      );
+                    })()}
 
                     {/* Aufgabenanzahl mit passenden Presets je Format */}
                     <div className="flex items-center justify-between gap-2">
@@ -6827,17 +7210,16 @@ export default function WorksheetStudio() {
                       <div
                         key={pIdx}
                         style={{ top: `${breakY}px` }}
-                        className="no-print pointer-events-none absolute -left-[16mm] -right-[16mm] z-20 flex items-center"
+                        className="no-print pointer-events-none absolute -left-[15mm] -right-[15mm] z-10 h-0 border-t border-dashed border-amber-400/80"
                       >
-                        <div className="w-full border-t-2 border-dashed border-amber-400/90 bg-amber-50/80 py-1 flex justify-center">
-                          <span className="px-3 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-bold text-amber-900 shadow-2xs">
-                            ✂ Seitenumbruch · Ende Seite {pIdx + 1} / Beginn Seite {pIdx + 2}
-                          </span>
-                        </div>
+                        <span className="absolute right-1 -top-2.5 px-2 py-0.2 rounded-full bg-amber-50/90 border border-amber-300/90 text-[9.5px] font-bold text-amber-800 shadow-2xs">
+                          ✂ Seite {pIdx + 2}
+                        </span>
                       </div>
                     ))}
 
-{renderFloatingStickers("A")}
+                  {renderFloatingStickers("A")}
+                  {renderFloatingImages()}
 
                   {showCuteShapes && (
                     <>
@@ -7018,6 +7400,20 @@ export default function WorksheetStudio() {
                       </div>
                     </div>
                   )}
+
+                  {/* EINGEFÜGTE OBJEKTE / BILDER GANZ OBEN (ÜBER EINFÜHRUNGSTEXT / MATERIAL) */}
+                  {(() => {
+                    const aboveMaterialObjs = insertedObjects.filter(
+                      (o) => !o.imageFloat && typeof o.afterTask === "number" && o.afterTask < 0
+                    );
+                    return aboveMaterialObjs.length > 0 ? (
+                      <div className={compactMode ? "mb-3 space-y-2" : "mb-4 space-y-2.5"}>
+                        {aboveMaterialObjs.map((obj, idx) =>
+                          renderSingleInsertedObject(obj, idx, aboveMaterialObjs.length)
+                        )}
+                      </div>
+                    ) : null;
+                  })()}
 
                   {/* FLEXIBLES MATERIAL (VOLL EDITIERBAR INKL. MERKKASTEN & TABELLE) */}
                   {worksheet.materialTyp === "tabelle" && worksheet.tabelle?.spalten?.length ? (
@@ -7214,7 +7610,13 @@ export default function WorksheetStudio() {
                   >
                     {(() => {
                       const topObjs = insertedObjects.filter(
-                        (o) => (typeof o.afterTask === "number" ? o.afterTask : o.placement === "top" ? 0 : (worksheet?.aufgaben?.length || 0)) === 0
+                        (o) =>
+                          !o.imageFloat &&
+                          (typeof o.afterTask === "number"
+                            ? o.afterTask
+                            : o.placement === "top"
+                            ? 0
+                            : worksheet?.aufgaben?.length || 0) === 0
                       );
                       return topObjs.length > 0 ? (
                         <div className={compactMode ? "my-2 space-y-2" : "my-3 space-y-2.5"}>
@@ -7456,6 +7858,7 @@ export default function WorksheetStudio() {
                         {(() => {
                           const maxT = worksheet.aufgaben.length;
                           const hereObjs = insertedObjects.filter((o) => {
+                            if (o.imageFloat) return false;
                             const rawPos = typeof o.afterTask === "number" ? o.afterTask : 0;
                             const clamped = Math.min(maxT, Math.max(1, rawPos));
                             return rawPos > 0 && clamped === aufg.nummer;
