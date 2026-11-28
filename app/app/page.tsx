@@ -97,6 +97,8 @@ import {
   Pencil,
   Printer,
   MessageSquare,
+  MoveVertical,
+  RotateCcw,
 } from "lucide-react";
 
 interface InsertedObject {
@@ -111,6 +113,7 @@ interface InsertedObject {
   imageFloat?: boolean;
   floatX?: number;
   floatY?: number;
+  offsetY?: number;
   placement?: "top" | "bottom";
   afterTask?: number;
   qrUrl?: string;
@@ -175,6 +178,7 @@ interface Aufgabe {
   punkte?: number;
   text: string;
   schreiblinien: number;
+  spacingTop?: number;
 }
 
 interface Loesung {
@@ -193,12 +197,15 @@ interface PartnerBData {
   };
   wortliste?: string[];
   aufgaben: Aufgabe[];
+  materialSpacingTop?: number;
+  wortlisteSpacingTop?: number;
 }
 
 type LayoutTemplateType = "modern" | "klassisch" | "grundschule";
 type FontStyle = "sans" | "serif" | "mono";
 type AnswerStyle = "linien" | "karo" | "grundschule_lineatur" | "blanko";
 type MaterialFormatType = "text" | "none" | "infobox" | "tabelle";
+type SpacingMode = "eng" | "normal" | "luftig";
 
 interface StudioStateSnapshot {
   insertedObjects: InsertedObject[];
@@ -217,6 +224,7 @@ interface StudioStateSnapshot {
   folder?: string;
   customAccentHex?: string;
   compactMode?: boolean;
+  spacingMode?: SpacingMode;
 }
 
 interface WorksheetData {
@@ -233,6 +241,8 @@ interface WorksheetData {
   aufgaben: Aufgabe[];
   musterloesung: Loesung[];
   ablaufHinweis?: string;
+  materialSpacingTop?: number;
+  wortlisteSpacingTop?: number;
   isPartnerarbeit?: boolean;
   partnerModus?: string;
   partnerB?: PartnerBData;
@@ -619,8 +629,132 @@ export default function WorksheetStudio() {
     window.addEventListener("pointerup", onUp);
   };
 
+  const startVerticalSpacingDrag = (
+    e: React.PointerEvent,
+    dragId: string,
+    currentOffset: number,
+    minOffset: number,
+    maxOffset: number,
+    onApply: (nextPx: number) => void
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startY = e.clientY;
+    let pushedUndo = false;
+    setActiveSpacingDragId(dragId);
+
+    const onMove = (ev: PointerEvent) => {
+      const dy = Math.round(ev.clientY - startY);
+      if (!pushedUndo && Math.abs(dy) >= 2) {
+        pushUndoSnapshot();
+        pushedUndo = true;
+      }
+      const next = Math.max(minOffset, Math.min(maxOffset, currentOffset + dy));
+      onApply(next);
+    };
+    const onUp = () => {
+      setActiveSpacingDragId(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const renderSpacingHandle = (
+    dragId: string,
+    currentOffset: number,
+    minOffset: number,
+    maxOffset: number,
+    onApply: (nextPx: number) => void,
+    positionClass = "absolute -top-3.5 left-2 z-20"
+  ) => {
+    const isDragging = activeSpacingDragId === dragId;
+    const isModified = currentOffset !== 0;
+    return (
+      <div
+        data-spacing-handle={dragId}
+        className={`no-print print:hidden ${positionClass} flex items-center gap-0.5 rounded-full border bg-white/98 px-1 py-0.5 text-[10px] shadow-sm transition-opacity ${
+          isDragging
+            ? "opacity-100 pointer-events-auto border-[#3B38F2] ring-2 ring-indigo-200"
+            : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto touch-visible border-slate-200"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            pushUndoSnapshot();
+            onApply(Math.max(minOffset, currentOffset - 6));
+          }}
+          disabled={currentOffset <= minOffset}
+          title="6 px hochrücken (enger zusammen)"
+          className="px-1 py-0.5 rounded-full hover:bg-indigo-50 text-slate-500 hover:text-[#3B38F2] disabled:opacity-30 cursor-pointer leading-none font-bold"
+        >
+          ▲
+        </button>
+        <span
+          onPointerDown={(e) =>
+            startVerticalSpacingDrag(e, dragId, currentOffset, minOffset, maxOffset, onApply)
+          }
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            if (currentOffset !== 0) {
+              pushUndoSnapshot();
+              onApply(0);
+            }
+          }}
+          title="Gedrückt halten & hoch/runter ziehen (Doppelklick = Zurücksetzen)"
+          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full select-none touch-none cursor-ns-resize font-semibold ${
+            isDragging || isModified
+              ? "bg-indigo-50 text-[#3B38F2]"
+              : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          <MoveVertical className="w-3 h-3 shrink-0" />
+          <span className="font-mono">
+            {isModified || isDragging
+              ? `${currentOffset > 0 ? `+${currentOffset}` : currentOffset}px`
+              : "Schieben"}
+          </span>
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            pushUndoSnapshot();
+            onApply(Math.min(maxOffset, currentOffset + 6));
+          }}
+          disabled={currentOffset >= maxOffset}
+          title="6 px runterrücken (mehr Platz)"
+          className="px-1 py-0.5 rounded-full hover:bg-indigo-50 text-slate-500 hover:text-[#3B38F2] disabled:opacity-30 cursor-pointer leading-none font-bold"
+        >
+          ▼
+        </button>
+        {isModified && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              pushUndoSnapshot();
+              onApply(0);
+            }}
+            title="Abstand auf 0 zurücksetzen"
+            className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
+          >
+            <RotateCcw className="w-2.5 h-2.5" />
+          </button>
+        )}
+      </div>
+    );
+  };
+
   const startFloatingImageDrag = (e: React.PointerEvent, obj: InsertedObject) => {
-    if ((e.target as HTMLElement).closest("button, select, input, [data-resize-handle='true']")) {
+    if (
+      (e.target as HTMLElement).closest(
+        "button, select, input, [data-resize-handle='true'], [contenteditable='true']"
+      )
+    ) {
       return;
     }
     e.preventDefault();
@@ -653,13 +787,14 @@ export default function WorksheetStudio() {
 
   const renderFloatingImages = () =>
     insertedObjects
-      .filter((o) => o.type === "bild" && o.imageFloat && o.imageUrl)
+      .filter((o) => o.imageFloat && (o.type !== "bild" || Boolean(o.imageUrl)))
       .map((obj) => {
+        const isImage = obj.type === "bild";
         const pct = getImageWidthPct(obj);
         const shape = obj.imageShape || "rounded";
         return (
           <div
-            key={`float-img-${obj.id}`}
+            key={`float-obj-${obj.id}`}
             onPointerDown={(e) => startFloatingImageDrag(e, obj)}
             style={{
               left: `${obj.floatX ?? 55}%`,
@@ -668,7 +803,7 @@ export default function WorksheetStudio() {
             }}
             className="group absolute z-25 select-none cursor-grab active:cursor-grabbing"
           >
-            {/* SCHWEBENDE BILD-TOOLBAR */}
+            {/* SCHWEBENDE OBJEKT-TOOLBAR */}
             <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-9 left-0 z-30 flex flex-wrap items-center gap-1 bg-white/98 border border-slate-200 shadow-md rounded-lg px-1.5 py-1 text-[10px] whitespace-nowrap">
               <button
                 type="button"
@@ -678,27 +813,31 @@ export default function WorksheetStudio() {
               >
                 Im Fluss
               </button>
-              <span className="text-slate-200">|</span>
-              {(
-                [
-                  { id: "rounded", label: "Rund" },
-                  { id: "square", label: "Eckig" },
-                  { id: "circle", label: "Kreis" },
-                ] as const
-              ).map((sh) => (
-                <button
-                  key={sh.id}
-                  type="button"
-                  onClick={() => updateSheetObject(obj.id, { imageShape: sh.id })}
-                  className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
-                    shape === sh.id
-                      ? "bg-[#3B38F2] text-white"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
-                >
-                  {sh.label}
-                </button>
-              ))}
+              {isImage && (
+                <>
+                  <span className="text-slate-200">|</span>
+                  {(
+                    [
+                      { id: "rounded", label: "Rund" },
+                      { id: "square", label: "Eckig" },
+                      { id: "circle", label: "Kreis" },
+                    ] as const
+                  ).map((sh) => (
+                    <button
+                      key={sh.id}
+                      type="button"
+                      onClick={() => updateSheetObject(obj.id, { imageShape: sh.id })}
+                      className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
+                        shape === sh.id
+                          ? "bg-[#3B38F2] text-white"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                      }`}
+                    >
+                      {sh.label}
+                    </button>
+                  ))}
+                </>
+              )}
               <span className="text-slate-200">|</span>
               <button
                 type="button"
@@ -720,20 +859,28 @@ export default function WorksheetStudio() {
               <button
                 type="button"
                 onClick={() => removeSheetObject(obj.id)}
-                title="Bild entfernen"
+                title="Element entfernen"
                 className="px-1.5 py-0.5 rounded bg-red-50 text-red-600 font-semibold border border-red-200 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="relative ring-1 ring-transparent group-hover:ring-[#3B38F2]/60 print:ring-0 rounded-lg transition">
-              <img
-                src={obj.imageUrl}
-                alt={obj.title}
-                draggable={false}
-                className={`w-full h-auto ${getImageShapeClass(shape)} shadow-xs`}
-              />
+            <div
+              className={`relative ring-1 ring-transparent group-hover:ring-[#3B38F2]/60 print:ring-0 rounded-xl transition ${
+                isImage ? "" : "bg-white/95 border border-slate-200 p-2.5 shadow-xs print:shadow-none"
+              }`}
+            >
+              {isImage ? (
+                <img
+                  src={obj.imageUrl}
+                  alt={obj.title}
+                  draggable={false}
+                  className={`w-full h-auto ${getImageShapeClass(shape)} shadow-xs`}
+                />
+              ) : (
+                renderInsertedObjectBody(obj)
+              )}
               {/* ECKEN-ZIEHGRIFF WIE IN WORD */}
               <div
                 data-resize-handle="true"
@@ -783,7 +930,6 @@ export default function WorksheetStudio() {
     }
   };
 
-  
   const renderSingleInsertedObject = (obj: InsertedObject, idx: number, listLength: number) => {
     const currentPos =
       typeof obj.afterTask === "number"
@@ -795,16 +941,31 @@ export default function WorksheetStudio() {
     const imgPct = getImageWidthPct(obj);
     const imgShape = obj.imageShape || "rounded";
     const imgAlign = obj.imageAlign || "center";
+    const objOffset = obj.offsetY ?? 0;
+    const defaultFloatWidth = isImage
+      ? Math.min(45, imgPct)
+      : obj.type === "qrcode" || obj.type === "merksatz" || obj.type === "sprechblase"
+      ? 46
+      : 58;
 
     return (
       <div
         key={obj.id}
+        style={objOffset !== 0 ? { marginTop: `${objOffset}px` } : undefined}
         className={`group relative break-inside-avoid transition ${
           isImage
             ? "rounded-xl border border-transparent hover:border-slate-200 p-2 print:border-none print:p-0"
             : "rounded-xl border border-slate-200 bg-white p-3.5"
-        }`}
+        } ${activeSpacingDragId === `obj-${obj.id}` ? "ring-2 ring-[#3B38F2]/50" : ""}`}
       >
+        {renderSpacingHandle(
+          `obj-${obj.id}`,
+          objOffset,
+          -24,
+          180,
+          (nextPx) => updateSheetObject(obj.id, { offsetY: nextPx }),
+          "absolute -top-3.5 left-2 z-20"
+        )}
         <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-2 right-2 flex flex-wrap items-center gap-1 bg-white/98 p-1 rounded-lg border border-slate-200 shadow-md transition z-20">
           <select
             value={currentPos}
@@ -902,24 +1063,24 @@ export default function WorksheetStudio() {
                   {al.label}
                 </button>
               ))}
-              <span className="text-slate-200">|</span>
-              <button
-                type="button"
-                onClick={() =>
-                  updateSheetObject(obj.id, {
-                    imageFloat: true,
-                    floatX: obj.floatX ?? 52,
-                    floatY: obj.floatY ?? 48,
-                    imageWidthPct: Math.min(45, imgPct),
-                  })
-                }
-                title="Bild frei auf dem Blatt verschieben (wie in Word ‚Vor den Text‘)"
-                className="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold cursor-pointer"
-              >
-                Frei schieben
-              </button>
             </>
           )}
+          <span className="text-slate-200">|</span>
+          <button
+            type="button"
+            onClick={() =>
+              updateSheetObject(obj.id, {
+                imageFloat: true,
+                floatX: obj.floatX ?? 48,
+                floatY: obj.floatY ?? 48,
+                imageWidthPct: defaultFloatWidth,
+              })
+            }
+            title="Element frei auf dem Blatt verschieben & skalieren (wie in Word ‚Vor den Text‘)"
+            className="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold cursor-pointer"
+          >
+            Frei schieben
+          </button>
           <button
             type="button"
             onClick={() => removeSheetObject(obj.id)}
@@ -930,7 +1091,7 @@ export default function WorksheetStudio() {
           </button>
         </div>
 
-        {isImage && obj.imageUrl && (
+        {isImage && obj.imageUrl ? (
           <div
             className={`flex flex-col ${
               imgAlign === "left"
@@ -968,7 +1129,15 @@ export default function WorksheetStudio() {
               Abb.: {obj.title}
             </p>
           </div>
+        ) : (
+          renderInsertedObjectBody(obj)
         )}
+      </div>
+    );
+  };
+
+  const renderInsertedObjectBody = (obj: InsertedObject) => (
+    <>
 
       {obj.type === "zeichenfeld" && (
         <div>
@@ -1317,9 +1486,8 @@ export default function WorksheetStudio() {
           }
         />
       )}
-    </div>
-    );
-  };
+    </>
+  );
 
   const removeSheetObject = (id: string) => {
     pushUndoSnapshot();
@@ -1384,6 +1552,8 @@ export default function WorksheetStudio() {
   const [accentKey, setAccentKey] = useState<string>("kobalt");
   const [customAccentHex, setCustomAccentHex] = useState<string>("#3B38F2");
   const [compactMode, setCompactMode] = useState<boolean>(false);
+  const [spacingMode, setSpacingMode] = useState<SpacingMode>("normal");
+  const [activeSpacingDragId, setActiveSpacingDragId] = useState<string | null>(null);
   const [paperColorKey, setPaperColorKey] = useState<string>("weiss");
   const [textColorKey, setTextColorKey] = useState<string>("schwarz");
   const [showCuteShapes, setShowCuteShapes] = useState<boolean>(false);
@@ -1743,7 +1913,7 @@ export default function WorksheetStudio() {
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [worksheet, insertedObjects, fontSizeMode, fontStyle, layoutTemplate, answerStyle, showCuteShapes, showAfb, syllableColors, pageBorderStyle, compactMode]);
+  }, [worksheet, insertedObjects, fontSizeMode, fontStyle, layoutTemplate, answerStyle, showCuteShapes, showAfb, syllableColors, pageBorderStyle, compactMode, spacingMode]);
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -1765,6 +1935,7 @@ export default function WorksheetStudio() {
     accentKey,
     customAccentHex,
     compactMode,
+    spacingMode,
     paperColorKey,
     textColorKey,
     fontStyle,
@@ -1783,12 +1954,20 @@ export default function WorksheetStudio() {
       setFloatingStickers([]);
       setCurrentFolder("");
       setCompactMode(false);
+      setSpacingMode("normal");
       return;
     }
     setInsertedObjects(Array.isArray(st.insertedObjects) ? st.insertedObjects : []);
     setFloatingStickers(Array.isArray(st.floatingStickers) ? st.floatingStickers : []);
     setCurrentFolder(typeof st.folder === "string" ? st.folder : "");
-    setCompactMode(Boolean(st.compactMode));
+    const nextSpacing: SpacingMode =
+      st.spacingMode === "eng" || st.spacingMode === "normal" || st.spacingMode === "luftig"
+        ? st.spacingMode
+        : st.compactMode
+        ? "eng"
+        : "normal";
+    setSpacingMode(nextSpacing);
+    setCompactMode(nextSpacing === "eng");
     if (st.layoutTemplate) setLayoutTemplate(st.layoutTemplate);
     if (st.accentKey) setAccentKey(st.accentKey);
     if (st.customAccentHex) setCustomAccentHex(st.customAccentHex);
@@ -1801,6 +1980,70 @@ export default function WorksheetStudio() {
     if (typeof st.showAfb === "boolean") setShowAfb(st.showAfb);
     if (typeof st.syllableColors === "boolean") setSyllableColors(st.syllableColors);
     if (st.pageBorderStyle) setPageBorderStyle(st.pageBorderStyle);
+  };
+
+  const handleChangeSpacingMode = (mode: SpacingMode) => {
+    setSpacingMode(mode);
+    setCompactMode(mode === "eng");
+  };
+
+  const updateTaskSpacing = (idx: number, nextPx: number) => {
+    setWorksheet((prev) => {
+      if (!prev) return prev;
+      const nextAufgaben = prev.aufgaben.map((a, i) =>
+        i === idx ? { ...a, spacingTop: nextPx } : a
+      );
+      return { ...prev, aufgaben: nextAufgaben };
+    });
+  };
+
+  const updatePartnerBTaskSpacing = (idx: number, nextPx: number) => {
+    setWorksheet((prev) => {
+      if (!prev || !prev.partnerB) return prev;
+      const nextAufgaben = (prev.partnerB.aufgaben || []).map((a, i) =>
+        i === idx ? { ...a, spacingTop: nextPx } : a
+      );
+      return {
+        ...prev,
+        partnerB: { ...prev.partnerB, aufgaben: nextAufgaben },
+      };
+    });
+  };
+
+  const hasCustomSpacing = Boolean(
+    worksheet &&
+      ((worksheet.materialSpacingTop ?? 0) !== 0 ||
+        (worksheet.wortlisteSpacingTop ?? 0) !== 0 ||
+        (worksheet.aufgaben || []).some((a) => (a.spacingTop ?? 0) !== 0) ||
+        (worksheet.partnerB?.aufgaben || []).some((a) => (a.spacingTop ?? 0) !== 0) ||
+        insertedObjects.some((o) => (o.offsetY ?? 0) !== 0))
+  );
+
+  const resetAllSpacing = () => {
+    if (!worksheet) return;
+    pushUndoSnapshot();
+    setWorksheet((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        materialSpacingTop: 0,
+        wortlisteSpacingTop: 0,
+        aufgaben: prev.aufgaben.map((a) => ({ ...a, spacingTop: 0 })),
+        ...(prev.partnerB
+          ? {
+              partnerB: {
+                ...prev.partnerB,
+                materialSpacingTop: 0,
+                wortlisteSpacingTop: 0,
+                aufgaben: (prev.partnerB.aufgaben || []).map((a) => ({ ...a, spacingTop: 0 })),
+              },
+            }
+          : {}),
+      };
+    });
+    setInsertedObjects((prev) => prev.map((o) => ({ ...o, offsetY: 0 })));
+    setSavedNotice("Alle händischen Abstände wurden auf Standard zurückgesetzt");
+    setTimeout(() => setSavedNotice(null), 2800);
   };
 
   const pushUndoSnapshot = () => {
@@ -1817,6 +2060,7 @@ export default function WorksheetStudio() {
     pushUndoSnapshot();
     const alreadyCompact = compactMode;
     setCompactMode(true);
+    setSpacingMode("eng");
     setFontSizeMode("klein");
 
     const hasLinesAboveOne = worksheet.aufgaben.some((a) => a.schreiblinien > 1);
@@ -1848,7 +2092,7 @@ export default function WorksheetStudio() {
 
     setSavedNotice(
       alreadyCompact && !hasLinesAboveOne
-        ? "Bereits maximal kompakt – einzelne Zeilen lassen sich per Minus auf 0Z stellen"
+        ? "Bereits maximal kompakt – einzelne Aufgaben lassen sich per Ziehen noch weiter hochrücken"
         : "Kompakt-Modus aktiv – Abstände, Schrift & Zeilen für 1 Seite verdichtet"
     );
     setTimeout(() => setSavedNotice(null), 3500);
@@ -3333,6 +3577,7 @@ export default function WorksheetStudio() {
       setCurrentSavedId(null);
       setCurrentFolder("");
       setCompactMode(false);
+      setSpacingMode("normal");
       setSaveStatus("idle");
       setUndoStack([]);
       setRedoStack([]);
@@ -3343,6 +3588,7 @@ export default function WorksheetStudio() {
         saveWorksheetToCloud(data, true, false, {
           ...visualOverrides,
           compactMode: false,
+          spacingMode: "normal",
           insertedObjects: [],
           floatingStickers: [],
           folder: undefined,
@@ -3393,6 +3639,7 @@ export default function WorksheetStudio() {
       setCurrentSavedId(null);
       setCurrentFolder("");
       setCompactMode(false);
+      setSpacingMode("normal");
       setSaveStatus("idle");
       setUndoStack([]);
       setRedoStack([]);
@@ -3403,6 +3650,7 @@ export default function WorksheetStudio() {
         saveWorksheetToCloud(standard, true, false, {
           ...visualOverrides,
           compactMode: false,
+          spacingMode: "normal",
           insertedObjects: [],
           floatingStickers: [],
           folder: undefined,
@@ -4556,7 +4804,15 @@ export default function WorksheetStudio() {
       await appendInsertedObject(docxChildren, obj);
     }
 
+    const baseBeforeTwips =
+      spacingMode === "eng" ? 80 : spacingMode === "luftig" ? 240 : 140;
+    const baseAfterTwips =
+      spacingMode === "eng" ? 120 : spacingMode === "luftig" ? 280 : 200;
+    const toTwips = (base: number, offsetPx?: number) =>
+      Math.max(0, Math.min(3600, base + Math.round((offsetPx ?? 0) * 15)));
+
     if (worksheet.materialTyp !== "none" && worksheet.einstiegstext) {
+      const matBefore = toTwips(0, worksheet.materialSpacingTop);
       if (worksheet.materialTyp === "infobox") {
         docxChildren.push(
           new Paragraph({
@@ -4566,7 +4822,7 @@ export default function WorksheetStudio() {
               new TextRun({ text: "", break: 1 }),
               ...buildFormattedRuns(worksheet.einstiegstext, 21),
             ],
-            spacing: { after: 220 },
+            spacing: { before: matBefore, after: baseAfterTwips },
           })
         );
       } else {
@@ -4574,7 +4830,7 @@ export default function WorksheetStudio() {
           new Paragraph({
             border: { left: { color: accentHex, space: 10, style: BorderStyle.SINGLE, size: 16 } },
             children: buildFormattedRuns(worksheet.einstiegstext, 21),
-            spacing: { after: 220 },
+            spacing: { before: matBefore, after: baseAfterTwips },
           })
         );
       }
@@ -4619,7 +4875,10 @@ export default function WorksheetStudio() {
             new TextRun({ text: "Worterklärung: ", bold: true, size: 20 }),
             new TextRun({ text: worksheet.wortliste.join("  •  "), size: 20 }),
           ],
-          spacing: { after: 220 },
+          spacing: {
+            before: toTwips(0, worksheet.wortlisteSpacingTop),
+            after: baseAfterTwips,
+          },
         })
       );
     }
@@ -4654,7 +4913,7 @@ export default function WorksheetStudio() {
             ...buildFormattedRuns(cleanBody, 22),
             ...(suffix ? [new TextRun({ text: suffix, size: 18, color: "64748B" })] : []),
           ],
-          spacing: { before: 140, after: 120 },
+          spacing: { before: toTwips(baseBeforeTwips, aufg.spacingTop), after: spacingMode === "eng" ? 80 : 120 },
         })
       );
 
@@ -7002,6 +7261,10 @@ export default function WorksheetStudio() {
                   pageBorderStyle={pageBorderStyle}
                   onChangePageBorderStyle={setPageBorderStyle}
                   compactMode={compactMode}
+                  spacingMode={spacingMode}
+                  onChangeSpacingMode={handleChangeSpacingMode}
+                  hasCustomSpacing={hasCustomSpacing}
+                  onResetAllSpacing={resetAllSpacing}
                   onFitToOnePage={fitToOnePage}
                   onRegenerate={handleGenerateSingle}
                   isLoggedIn={Boolean(user)}
@@ -7417,7 +7680,29 @@ export default function WorksheetStudio() {
 
                   {/* FLEXIBLES MATERIAL (VOLL EDITIERBAR INKL. MERKKASTEN & TABELLE) */}
                   {worksheet.materialTyp === "tabelle" && worksheet.tabelle?.spalten?.length ? (
-                    <div className="mb-6 relative group">
+                    <div
+                      style={
+                        (worksheet.materialSpacingTop ?? 0) !== 0
+                          ? { marginTop: `${worksheet.materialSpacingTop}px` }
+                          : undefined
+                      }
+                      className={`${
+                        spacingMode === "eng" ? "mb-3" : spacingMode === "luftig" ? "mb-7" : "mb-5"
+                      } relative group rounded-lg transition ${
+                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                      }`}
+                    >
+                      {renderSpacingHandle(
+                        "material-A",
+                        worksheet.materialSpacingTop ?? 0,
+                        -24,
+                        180,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, materialSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-1 z-20"
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -7491,13 +7776,35 @@ export default function WorksheetStudio() {
                     </div>
                   ) : worksheet.materialTyp === "infobox" && worksheet.einstiegstext ? (
                     <div
-                      style={
-                        accentKey === "custom"
+                      style={{
+                        ...(accentKey === "custom"
                           ? { borderColor: theme.hex, backgroundColor: `${theme.hex}12` }
-                          : undefined
-                      }
-                      className={`${compactMode ? "mb-3 p-3" : "mb-5 p-4"} rounded-xl border-2 ${theme.border} ${theme.softBg} text-sm text-slate-900 relative group`}
+                          : {}),
+                        ...((worksheet.materialSpacingTop ?? 0) !== 0
+                          ? { marginTop: `${worksheet.materialSpacingTop}px` }
+                          : {}),
+                      }}
+                      className={`${
+                        spacingMode === "eng"
+                          ? "mb-3 p-3"
+                          : spacingMode === "luftig"
+                          ? "mb-7 p-4"
+                          : "mb-5 p-4"
+                      } rounded-xl border-2 ${theme.border} ${theme.softBg} text-sm text-slate-900 relative group transition ${
+                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                      }`}
                     >
+                      {renderSpacingHandle(
+                        "material-A",
+                        worksheet.materialSpacingTop ?? 0,
+                        -24,
+                        180,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, materialSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-2 z-20"
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -7533,7 +7840,27 @@ export default function WorksheetStudio() {
                       </div>
                     </div>
                   ) : worksheet.materialTyp !== "none" && worksheet.einstiegstext ? (
-                    <div className={`relative group ${compactMode ? "mb-3" : "mb-5"}`}>
+                    <div
+                      style={
+                        (worksheet.materialSpacingTop ?? 0) !== 0
+                          ? { marginTop: `${worksheet.materialSpacingTop}px` }
+                          : undefined
+                      }
+                      className={`relative group rounded-r-lg transition ${
+                        spacingMode === "eng" ? "mb-3" : spacingMode === "luftig" ? "mb-7" : "mb-5"
+                      } ${activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""}`}
+                    >
+                      {renderSpacingHandle(
+                        "material-A",
+                        worksheet.materialSpacingTop ?? 0,
+                        -24,
+                        180,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, materialSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-2 z-20"
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -7570,7 +7897,29 @@ export default function WorksheetStudio() {
 
                   {/* WORTLISTE */}
                   {worksheet.wortliste && worksheet.wortliste.length > 0 && (
-                    <div className="mb-6 p-3 bg-amber-50/70 border border-amber-200 rounded-lg text-xs relative group">
+                    <div
+                      style={
+                        (worksheet.wortlisteSpacingTop ?? 0) !== 0
+                          ? { marginTop: `${worksheet.wortlisteSpacingTop}px` }
+                          : undefined
+                      }
+                      className={`${
+                        spacingMode === "eng" ? "mb-3" : spacingMode === "luftig" ? "mb-7" : "mb-5"
+                      } p-3 bg-amber-50/70 border border-amber-200 rounded-lg text-xs relative group transition ${
+                        activeSpacingDragId === "wortliste-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                      }`}
+                    >
+                      {renderSpacingHandle(
+                        "wortliste-A",
+                        worksheet.wortlisteSpacingTop ?? 0,
+                        -24,
+                        180,
+                        (nextPx) =>
+                          setWorksheet((prev) =>
+                            prev ? { ...prev, wortlisteSpacingTop: nextPx } : prev
+                          ),
+                        "absolute -top-3.5 left-2 z-20"
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -7598,16 +7947,8 @@ export default function WorksheetStudio() {
                     </div>
                   )}
 
-                  {/* AUFGABEN MIT SCHWEBENDER INTERAKTIVER WERKZEUGLEISTE */}
-                  <div
-                    className={
-                      compactMode
-                        ? "space-y-2"
-                        : layoutTemplate === "grundschule"
-                        ? "space-y-3"
-                        : "space-y-3.5"
-                    }
-                  >
+                  {/* AUFGABEN MIT SCHWEBENDER INTERAKTIVER WERKZEUGLEISTE & HÄNDISCHEM VERTIKAL-SCHIEBEN */}
+                  <div>
                     {(() => {
                       const topObjs = insertedObjects.filter(
                         (o) =>
@@ -7625,9 +7966,25 @@ export default function WorksheetStudio() {
                       ) : null;
                     })()}
 
-                    {worksheet.aufgaben.map((aufg, idx) => (
+                    {(() => {
+                      const baseTaskGap =
+                        spacingMode === "eng"
+                          ? 6
+                          : spacingMode === "luftig"
+                          ? 24
+                          : layoutTemplate === "grundschule"
+                          ? 12
+                          : 14;
+                      return worksheet.aufgaben.map((aufg, idx) => {
+                        const taskOffset = aufg.spacingTop ?? 0;
+                        const computedMarginTop = (idx === 0 ? 0 : baseTaskGap) + taskOffset;
+                        const minOffset = idx === 0 ? -24 : -(baseTaskGap + 14);
+                        const dragId = `task-A-${idx}`;
+                        return (
                       <div
                         key={`${aufg.nummer}-${idx}`}
+                        data-task-idx={idx}
+                        style={{ marginTop: `${computedMarginTop}px` }}
                         onDragOver={(e) => {
                           if (dragTaskIdx === null) return;
                           e.preventDefault();
@@ -7655,8 +8012,21 @@ export default function WorksheetStudio() {
                           dragOverTaskIdx === idx && dragTaskIdx !== null && dragTaskIdx !== idx
                             ? "ring-2 ring-[#3B38F2] bg-indigo-50/30"
                             : ""
+                        } ${
+                          activeSpacingDragId === dragId
+                            ? "ring-1 ring-[#3B38F2]/60 bg-indigo-50/20"
+                            : ""
                         }`}
                       >
+                        {/* HÄNDISCH HOCH-/RUNTERRÜCKEN (ZIEHEN ODER KLICKEN) */}
+                        {renderSpacingHandle(
+                          dragId,
+                          taskOffset,
+                          minOffset,
+                          220,
+                          (nextPx) => updateTaskSpacing(idx, nextPx),
+                          "absolute -top-3.5 left-1 z-20"
+                        )}
                         {/* SCHWEBENDE HOVER-TOOLBAR PRO AUFGABE (0px Platzverbrauch im Fluss) */}
                         <div className="no-print print:hidden opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto touch-visible transition-opacity absolute -top-6 right-1 z-20 flex flex-wrap items-center gap-1 bg-white/98 border border-slate-200 shadow-md rounded-lg px-2 py-0.5 text-[11px]">
                           <span
@@ -7869,8 +8239,10 @@ export default function WorksheetStudio() {
                             </div>
                           ) : null;
                         })()}
-</div>
-                    ))}
+                        </div>
+                        );
+                      });
+                    })()}
                   </div>
 
 {showCuteShapes && (
@@ -8350,80 +8722,103 @@ export default function WorksheetStudio() {
                         )}
 
                         {/* AUFGABEN BLATT B */}
-                        <div className={compactMode ? "space-y-2" : "space-y-3.5"}>
-                          {(worksheet.partnerB.aufgaben || []).map((aufg, idx) => (
-                            <div
-                              key={`pb-${aufg.nummer}-${idx}`}
-                              className="group relative break-inside-avoid rounded-lg hover:bg-slate-50/60 -mx-2 px-2 py-1 transition"
-                            >
-                              <div className="no-print print:hidden opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto touch-visible transition-opacity absolute -top-6 right-1 z-20 flex items-center gap-1 bg-white/98 border border-slate-200 shadow-md rounded-lg px-2 py-0.5 text-[11px] w-fit">
-                                <button
-                                  type="button"
-                                  onClick={() => adjustPartnerBLines(idx, -1)}
-                                  title="Weniger Schreibzeilen"
-                                  className="p-0.5 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
-                                >
-                                  <Minus className="w-3 h-3" />
-                                </button>
-                                <span className="text-[10px] text-slate-500 font-mono">{aufg.schreiblinien}Z</span>
-                                <button
-                                  type="button"
-                                  onClick={() => adjustPartnerBLines(idx, 1)}
-                                  title="Mehr Schreibzeilen"
-                                  className="p-0.5 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
-                                >
-                                  <Plus className="w-3 h-3" />
-                                </button>
-                              </div>
-
-                              <div className="flex items-start justify-between gap-2">
-                                <p
-                                  contentEditable
-                                  suppressContentEditableWarning
-                                  onBlur={(e) => updatePartnerBAufgabeText(idx, e.currentTarget.innerText)}
-                                  className="text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 text-sm"
-                                >
-                                  <span className="font-bold mr-1.5">{aufg.nummer}.</span>
-                                  {renderFormattedText(aufg.text.replace(/^\s*\d+\.\s*/, ""), syllableColors)}
-                                </p>
-                                {showAfb && (
-                                  <span className="text-[11px] font-mono font-semibold text-slate-600 shrink-0 mt-0.5">
-                                    [{aufg.anforderungsbereich}]
-                                  </span>
-                                )}
-                              </div>
-
-                              {aufg.schreiblinien > 0 && answerStyle === "karo" && (
+                        <div>
+                          {(() => {
+                            const baseTaskGapB =
+                              spacingMode === "eng" ? 6 : spacingMode === "luftig" ? 24 : 14;
+                            return (worksheet.partnerB.aufgaben || []).map((aufg, idx) => {
+                              const taskOffset = aufg.spacingTop ?? 0;
+                              const computedMarginTop = (idx === 0 ? 0 : baseTaskGapB) + taskOffset;
+                              const minOffset = idx === 0 ? -24 : -(baseTaskGapB + 14);
+                              const dragId = `task-B-${idx}`;
+                              return (
                                 <div
-                                  className={`${compactMode ? "mt-1.5" : "mt-2"} w-full border border-slate-300 rounded-md`}
-                                  style={{
-                                    height: `${aufg.schreiblinien * (compactMode ? 16 : 20)}px`,
-                                    backgroundImage:
-                                      "linear-gradient(to right, #cbd5e1 1px, transparent 1px), linear-gradient(to bottom, #cbd5e1 1px, transparent 1px)",
-                                    backgroundSize: "18.9px 18.9px",
-                                  }}
-                                />
-                              )}
+                                  key={`pb-${aufg.nummer}-${idx}`}
+                                  style={{ marginTop: `${computedMarginTop}px` }}
+                                  className={`group relative break-inside-avoid rounded-lg hover:bg-slate-50/60 -mx-2 px-2 py-1 transition ${
+                                    activeSpacingDragId === dragId
+                                      ? "ring-1 ring-[#3B38F2]/60 bg-indigo-50/20"
+                                      : ""
+                                  }`}
+                                >
+                                  {renderSpacingHandle(
+                                    dragId,
+                                    taskOffset,
+                                    minOffset,
+                                    220,
+                                    (nextPx) => updatePartnerBTaskSpacing(idx, nextPx),
+                                    "absolute -top-3.5 left-1 z-20"
+                                  )}
+                                  <div className="no-print print:hidden opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto touch-visible transition-opacity absolute -top-6 right-1 z-20 flex items-center gap-1 bg-white/98 border border-slate-200 shadow-md rounded-lg px-2 py-0.5 text-[11px] w-fit">
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustPartnerBLines(idx, -1)}
+                                      title="Weniger Schreibzeilen"
+                                      className="p-0.5 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
+                                    >
+                                      <Minus className="w-3 h-3" />
+                                    </button>
+                                    <span className="text-[10px] text-slate-500 font-mono">{aufg.schreiblinien}Z</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => adjustPartnerBLines(idx, 1)}
+                                      title="Mehr Schreibzeilen"
+                                      className="p-0.5 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
+                                    >
+                                      <Plus className="w-3 h-3" />
+                                    </button>
+                                  </div>
 
-                              {aufg.schreiblinien > 0 && answerStyle === "linien" && (
-                                <div className={compactMode ? "mt-1 space-y-1.5" : "mt-1.5 space-y-2"}>
-                                  {Array.from({ length: aufg.schreiblinien }).map((_, i) => (
+                                  <div className="flex items-start justify-between gap-2">
+                                    <p
+                                      contentEditable
+                                      suppressContentEditableWarning
+                                      onBlur={(e) => updatePartnerBAufgabeText(idx, e.currentTarget.innerText)}
+                                      className="text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 text-sm"
+                                    >
+                                      <span className="font-bold mr-1.5">{aufg.nummer}.</span>
+                                      {renderFormattedText(aufg.text.replace(/^\s*\d+\.\s*/, ""), syllableColors)}
+                                    </p>
+                                    {showAfb && (
+                                      <span className="text-[11px] font-mono font-semibold text-slate-600 shrink-0 mt-0.5">
+                                        [{aufg.anforderungsbereich}]
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {aufg.schreiblinien > 0 && answerStyle === "karo" && (
                                     <div
-                                      key={i}
-                                      className={`border-b border-slate-300 ${compactMode ? "h-3" : "h-4"}`}
+                                      className={`${compactMode ? "mt-1.5" : "mt-2"} w-full border border-slate-300 rounded-md`}
+                                      style={{
+                                        height: `${aufg.schreiblinien * (compactMode ? 16 : 20)}px`,
+                                        backgroundImage:
+                                          "linear-gradient(to right, #cbd5e1 1px, transparent 1px), linear-gradient(to bottom, #cbd5e1 1px, transparent 1px)",
+                                        backgroundSize: "18.9px 18.9px",
+                                      }}
                                     />
-                                  ))}
-                                </div>
-                              )}
+                                  )}
 
-                              {aufg.schreiblinien > 0 && answerStyle === "blanko" && (
-                                <div
-                                  style={{ height: `${aufg.schreiblinien * (compactMode ? 16 : 22)}px` }}
-                                  className="mt-1.5 border border-dashed border-slate-300 rounded-md"
-                                />
-                              )}
-                            </div>
-                          ))}
+                                  {aufg.schreiblinien > 0 && answerStyle === "linien" && (
+                                    <div className={compactMode ? "mt-1 space-y-1.5" : "mt-1.5 space-y-2"}>
+                                      {Array.from({ length: aufg.schreiblinien }).map((_, i) => (
+                                        <div
+                                          key={i}
+                                          className={`border-b border-slate-300 ${compactMode ? "h-3" : "h-4"}`}
+                                        />
+                                      ))}
+                                    </div>
+                                  )}
+
+                                  {aufg.schreiblinien > 0 && answerStyle === "blanko" && (
+                                    <div
+                                      style={{ height: `${aufg.schreiblinien * (compactMode ? 16 : 22)}px` }}
+                                      className="mt-1.5 border border-dashed border-slate-300 rounded-md"
+                                    />
+                                  )}
+                                </div>
+                              );
+                            });
+                          })()}
                         </div>
                         </div>
                       </div>

@@ -99,6 +99,10 @@ interface WorksheetRibbonProps {
   pageBorderStyle: PageBorderStyle;
   onChangePageBorderStyle: (val: PageBorderStyle) => void;
   compactMode?: boolean;
+  spacingMode?: "eng" | "normal" | "luftig";
+  onChangeSpacingMode?: (mode: "eng" | "normal" | "luftig") => void;
+  hasCustomSpacing?: boolean;
+  onResetAllSpacing?: () => void;
   onFitToOnePage: () => void;
   // Seitenstatus
   isPartnerarbeit: boolean;
@@ -193,6 +197,10 @@ export default function WorksheetRibbon({
   pageBorderStyle,
   onChangePageBorderStyle,
   compactMode = false,
+  spacingMode = compactMode ? "eng" : "normal",
+  onChangeSpacingMode,
+  hasCustomSpacing = false,
+  onResetAllSpacing,
   onFitToOnePage,
   isPartnerarbeit,
   totalPages,
@@ -463,6 +471,38 @@ export default function WorksheetRibbon({
               </div>
             </div>
 
+            {onChangeSpacingMode && (
+              <>
+                <span className="h-4 w-px bg-slate-200 hidden sm:inline-block" />
+                <div className="flex items-center gap-1">
+                  <span className="text-[10px] font-semibold text-slate-400">Abstand</span>
+                  <div className="inline-flex rounded-lg bg-slate-100 p-0.5">
+                    {(
+                      [
+                        { id: "eng", label: "Eng" },
+                        { id: "normal", label: "Normal" },
+                        { id: "luftig", label: "Luftig" },
+                      ] as const
+                    ).map((sp) => (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        onClick={() => onChangeSpacingMode(sp.id)}
+                        title={`Gesamtabstand: ${sp.label} (einzelne Aufgaben lassen sich zusätzlich direkt am Blatt hoch-/runterziehen)`}
+                        className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                          spacingMode === sp.id
+                            ? "bg-white text-[#3B38F2] shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {sp.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
             <span className="h-4 w-px bg-slate-200 hidden sm:inline-block" />
 
             {/* Gruppe: Schriftart */}
@@ -603,6 +643,17 @@ export default function WorksheetRibbon({
 
           {/* Seitenstatus-Badge + Auf-1-Seite-Einpasser */}
           <div className="shrink-0 flex items-center gap-1.5">
+            {hasCustomSpacing && onResetAllSpacing && (
+              <button
+                type="button"
+                onClick={onResetAllSpacing}
+                title="Alle händisch verschobenen Abstände auf Standard zurücksetzen"
+                className="inline-flex items-center gap-1 font-semibold text-[11px] text-slate-600 hover:text-[#3B38F2] bg-slate-100 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 px-2 py-0.5 rounded-full transition cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Abstände
+              </button>
+            )}
             {isPartnerarbeit ? (
               <span className="inline-flex items-center gap-1 font-semibold text-[11px] text-[#3B38F2] bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full whitespace-nowrap">
                 2 Seiten · A & B
