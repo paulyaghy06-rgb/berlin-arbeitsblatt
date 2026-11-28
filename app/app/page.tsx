@@ -2802,7 +2802,7 @@ export default function WorksheetStudio() {
       const dataUrl = reader.result as string;
       const img = new window.Image();
       img.onload = () => {
-        const maxDim = 220;
+        const maxDim = 400;
         const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
         const w = Math.max(1, Math.round((img.width || 100) * scale));
         const h = Math.max(1, Math.round((img.height || 100) * scale));
@@ -8141,7 +8141,7 @@ export default function WorksheetStudio() {
                             <img
                               src={schoolProfile.logoDataUrl}
                               alt="Schullogo"
-                              className="h-8 w-auto max-w-[96px] object-contain shrink-0"
+                              className="max-h-8 max-w-[110px] w-auto h-auto object-contain shrink-0"
                             />
                           )}
                           {schoolProfile.schoolName.trim() && (
@@ -9195,6 +9195,33 @@ export default function WorksheetStudio() {
                           className="print-inner-content relative w-full"
                         >
                         {renderFloatingStickers("B")}
+
+                        {schoolProfile.enabled &&
+                          (schoolProfile.schoolName.trim() ||
+                            schoolProfile.teacherShort.trim() ||
+                            schoolProfile.logoDataUrl) && (
+                            <div className="mb-3 pb-2 border-b border-slate-200/80 flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {schoolProfile.logoDataUrl && (
+                                  <img
+                                    src={schoolProfile.logoDataUrl}
+                                    alt="Schullogo"
+                                    className="max-h-8 max-w-[110px] w-auto h-auto object-contain shrink-0"
+                                  />
+                                )}
+                                {schoolProfile.schoolName.trim() && (
+                                  <span className="text-xs font-bold text-slate-800 tracking-tight truncate">
+                                    {schoolProfile.schoolName.trim()}
+                                  </span>
+                                )}
+                              </div>
+                              {schoolProfile.teacherShort.trim() && (
+                                <span className="text-[11px] font-medium text-slate-500 shrink-0">
+                                  {schoolProfile.teacherShort.trim()}
+                                </span>
+                              )}
+                            </div>
+                          )}
 
                         <div
                           style={{

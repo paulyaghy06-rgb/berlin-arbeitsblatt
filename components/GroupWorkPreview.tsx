@@ -130,7 +130,7 @@ export default function GroupWorkPreview({
             <img
               src={schoolProfile.logoDataUrl}
               alt="Schullogo"
-              className="h-8 w-auto max-w-[110px] object-contain shrink-0"
+              className="max-h-8 max-w-[110px] w-auto h-auto object-contain shrink-0"
             />
           )}
           {schoolProfile.schoolName.trim() && (
