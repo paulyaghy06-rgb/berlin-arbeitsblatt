@@ -492,7 +492,8 @@ function wrapWithPreservedSpaces(content: string, marker: string): string {
   return `${lead}${marker}${core}${marker}${trail}`;
 }
 
-function domToFormattedMarkup(root: HTMLElement): string {
+function domToFormattedMarkup(root: HTMLElement | null): string {
+  if (!root) return "";
   const serializeNode = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) {
       return (node.textContent || "").replace(/\u00A0/g, " ");
@@ -8282,14 +8283,14 @@ export default function WorksheetStudio() {
                         <span>Entfernen</span>
                       </button>
                       <p
+                        key={`subA-${worksheet.untertitel}`}
                         contentEditable
                         suppressContentEditableWarning
                         onFocus={() => setFocusedTextBlock({ kind: "subtitle" })}
-                        onBlur={(e) =>
-                          setWorksheet((prev) =>
-                            prev ? { ...prev, untertitel: domToFormattedMarkup(e.currentTarget) } : prev
-                          )
-                        }
+                        onBlur={(e) => {
+                          const nextVal = domToFormattedMarkup(e.currentTarget);
+                          setWorksheet((prev) => (prev ? { ...prev, untertitel: nextVal } : prev));
+                        }}
                         className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
                           worksheet.subtitleAlign
                         )}`}
@@ -8323,14 +8324,14 @@ export default function WorksheetStudio() {
                     {renderInlineFormatBar({ kind: "title" }, "absolute -top-8 right-0 z-30")}
                     <div className="flex-1">
                       <h1
+                        key={`titleA-${worksheet.titel}`}
                         contentEditable
                         suppressContentEditableWarning
                         onFocus={() => setFocusedTextBlock({ kind: "title" })}
-                        onBlur={(e) =>
-                          setWorksheet((prev) =>
-                            prev ? { ...prev, titel: domToFormattedMarkup(e.currentTarget) } : prev
-                          )
-                        }
+                        onBlur={(e) => {
+                          const nextVal = domToFormattedMarkup(e.currentTarget);
+                          setWorksheet((prev) => (prev ? { ...prev, titel: nextVal } : prev));
+                        }}
                         className={`font-bold text-slate-950 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
                           worksheet.titleAlign
                         )}`}
@@ -8371,16 +8372,16 @@ export default function WorksheetStudio() {
                           Ablauf der Partnerarbeit (Blatt A)
                         </span>
                         <p
+                          key={`ablaufA-${worksheet.ablaufHinweis}`}
                           contentEditable
                           suppressContentEditableWarning
                           onFocus={() => setFocusedTextBlock({ kind: "ablauf" })}
-                          onBlur={(e) =>
+                          onBlur={(e) => {
+                            const nextVal = domToFormattedMarkup(e.currentTarget);
                             setWorksheet((prev) =>
-                              prev
-                                ? { ...prev, ablaufHinweis: domToFormattedMarkup(e.currentTarget) }
-                                : prev
-                            )
-                          }
+                              prev ? { ...prev, ablaufHinweis: nextVal } : prev
+                            );
+                          }}
                           className={`outline-none leading-snug ${getTextAlignClass(worksheet.ablaufAlign)}`}
                         >
                           {renderFormattedText(worksheet.ablaufHinweis, false)}
@@ -8446,16 +8447,16 @@ export default function WorksheetStudio() {
                       </button>
                       {worksheet.einstiegstext && (
                         <p
+                          key={`tblIntroA-${worksheet.einstiegstext}`}
                           contentEditable
                           suppressContentEditableWarning
                           onFocus={() => setFocusedTextBlock({ kind: "material" })}
-                          onBlur={(e) =>
+                          onBlur={(e) => {
+                            const nextVal = domToFormattedMarkup(e.currentTarget);
                             setWorksheet((prev) =>
-                              prev
-                                ? { ...prev, einstiegstext: domToFormattedMarkup(e.currentTarget) }
-                                : prev
-                            )
-                          }
+                              prev ? { ...prev, einstiegstext: nextVal } : prev
+                            );
+                          }}
                           className={`text-sm text-slate-700 mb-2.5 font-medium outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 pr-20 ${getTextAlignClass(
                             worksheet.materialAlign
                           )}`}
@@ -8468,7 +8469,7 @@ export default function WorksheetStudio() {
                           <tr className={theme.softBg}>
                             {worksheet.tabelle.spalten.map((sp, i) => (
                               <th
-                                key={i}
+                                key={`${i}-${sp}`}
                                 contentEditable
                                 suppressContentEditableWarning
                                 onFocus={() => setFocusedTextBlock({ kind: "material" })}
@@ -8493,7 +8494,7 @@ export default function WorksheetStudio() {
                             <tr key={rIdx} className="even:bg-slate-50/60">
                               {row.map((cell, cIdx) => (
                                 <td
-                                  key={cIdx}
+                                  key={`${cIdx}-${cell}`}
                                   contentEditable
                                   suppressContentEditableWarning
                                   onFocus={() => setFocusedTextBlock({ kind: "material" })}
@@ -8552,16 +8553,16 @@ export default function WorksheetStudio() {
                         <span>Entfernen</span>
                       </button>
                       <div
+                        key={`infoTitleA-${worksheet.infoboxTitel || ""}`}
                         contentEditable
                         suppressContentEditableWarning
                         onFocus={() => setFocusedTextBlock({ kind: "material" })}
-                        onBlur={(e) =>
+                        onBlur={(e) => {
+                          const nextVal = domToFormattedMarkup(e.currentTarget);
                           setWorksheet((prev) =>
-                            prev
-                              ? { ...prev, infoboxTitel: domToFormattedMarkup(e.currentTarget) }
-                              : prev
-                          )
-                        }
+                            prev ? { ...prev, infoboxTitel: nextVal } : prev
+                          );
+                        }}
                         className={`text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 pr-20 outline-none focus:bg-white/70 rounded px-1 -mx-1 ${getTextAlignClass(
                           worksheet.materialAlign
                         )}`}
@@ -8569,16 +8570,16 @@ export default function WorksheetStudio() {
                         {renderFormattedText(worksheet.infoboxTitel || "Merkkasten & Übersicht", false)}
                       </div>
                       <div
+                        key={`infoBodyA-${worksheet.einstiegstext}`}
                         contentEditable
                         suppressContentEditableWarning
                         onFocus={() => setFocusedTextBlock({ kind: "material" })}
-                        onBlur={(e) =>
+                        onBlur={(e) => {
+                          const nextVal = domToFormattedMarkup(e.currentTarget);
                           setWorksheet((prev) =>
-                            prev
-                              ? { ...prev, einstiegstext: domToFormattedMarkup(e.currentTarget) }
-                              : prev
-                          )
-                        }
+                            prev ? { ...prev, einstiegstext: nextVal } : prev
+                          );
+                        }}
                         className={`whitespace-pre-line font-medium outline-none focus:bg-white/70 rounded px-1 -mx-1 ${getTextAlignClass(
                           worksheet.materialAlign
                         )}`}
@@ -8622,16 +8623,16 @@ export default function WorksheetStudio() {
                         <span>Entfernen</span>
                       </button>
                       <div
+                        key={`matBodyA-${worksheet.einstiegstext}`}
                         contentEditable
                         suppressContentEditableWarning
                         onFocus={() => setFocusedTextBlock({ kind: "material" })}
-                        onBlur={(e) =>
+                        onBlur={(e) => {
+                          const nextVal = domToFormattedMarkup(e.currentTarget);
                           setWorksheet((prev) =>
-                            prev
-                              ? { ...prev, einstiegstext: domToFormattedMarkup(e.currentTarget) }
-                              : prev
-                          )
-                        }
+                            prev ? { ...prev, einstiegstext: nextVal } : prev
+                          );
+                        }}
                         style={
                           accentKey === "custom"
                             ? { borderColor: theme.hex, backgroundColor: `${theme.hex}12` }
@@ -8922,6 +8923,7 @@ export default function WorksheetStudio() {
                                   </span>
                                 )}
                                 <p
+                                  key={`taskA-${aufg.nummer}-${aufg.text}`}
                                   contentEditable
                                   suppressContentEditableWarning
                                   onFocus={() => setFocusedTextBlock({ kind: "task", idx })}
@@ -9330,22 +9332,24 @@ export default function WorksheetStudio() {
                                 <span>Entfernen</span>
                               </button>
                               <p
+                                key={`subB-${partnerBSubtitle}`}
                                 contentEditable
                                 suppressContentEditableWarning
                                 onFocus={() => setFocusedTextBlock({ kind: "subtitleB" })}
-                                onBlur={(e) =>
+                                onBlur={(e) => {
+                                  const nextVal = domToFormattedMarkup(e.currentTarget);
                                   setWorksheet((prev) =>
                                     prev && prev.partnerB
                                       ? {
                                           ...prev,
                                           partnerB: {
                                             ...prev.partnerB,
-                                            untertitel: domToFormattedMarkup(e.currentTarget),
+                                            untertitel: nextVal,
                                           },
                                         }
                                       : prev
-                                  )
-                                }
+                                  );
+                                }}
                                 className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
                                   worksheet.partnerB.subtitleAlign
                                 )}`}
@@ -9379,14 +9383,14 @@ export default function WorksheetStudio() {
                           )}
                           {renderInlineFormatBar({ kind: "titleB" }, "absolute -top-8 right-0 z-30")}
                           <h2
+                            key={`titleB-${worksheet.titel}`}
                             contentEditable
                             suppressContentEditableWarning
                             onFocus={() => setFocusedTextBlock({ kind: "titleB" })}
-                            onBlur={(e) =>
-                              setWorksheet((prev) =>
-                                prev ? { ...prev, titel: domToFormattedMarkup(e.currentTarget) } : prev
-                              )
-                            }
+                            onBlur={(e) => {
+                              const nextVal = domToFormattedMarkup(e.currentTarget);
+                              setWorksheet((prev) => (prev ? { ...prev, titel: nextVal } : prev));
+                            }}
                             className={`font-bold text-slate-950 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
                               worksheet.partnerB.titleAlign
                             )}`}
@@ -9406,15 +9410,15 @@ export default function WorksheetStudio() {
                                 Ablauf der Partnerarbeit (Blatt B)
                               </span>
                               <p
+                                key={`ablaufB-${worksheet.ablaufHinweis}`}
                                 contentEditable
                                 suppressContentEditableWarning
-                                onBlur={(e) =>
+                                onBlur={(e) => {
+                                  const nextVal = domToFormattedMarkup(e.currentTarget);
                                   setWorksheet((prev) =>
-                                    prev
-                                      ? { ...prev, ablaufHinweis: domToFormattedMarkup(e.currentTarget) }
-                                      : prev
-                                  )
-                                }
+                                    prev ? { ...prev, ablaufHinweis: nextVal } : prev
+                                  );
+                                }}
                                 className="outline-none leading-snug"
                               >
                                 {renderFormattedText(worksheet.ablaufHinweis, false)}
@@ -9450,21 +9454,23 @@ export default function WorksheetStudio() {
                             </button>
                             {worksheet.partnerB.einstiegstext && (
                               <p
+                                key={`tblIntroB-${worksheet.partnerB.einstiegstext}`}
                                 contentEditable
                                 suppressContentEditableWarning
-                                onBlur={(e) =>
+                                onBlur={(e) => {
+                                  const nextVal = domToFormattedMarkup(e.currentTarget);
                                   setWorksheet((prev) =>
                                     prev && prev.partnerB
                                       ? {
                                           ...prev,
                                           partnerB: {
                                             ...prev.partnerB,
-                                            einstiegstext: domToFormattedMarkup(e.currentTarget),
+                                            einstiegstext: nextVal,
                                           },
                                         }
                                       : prev
-                                  )
-                                }
+                                  );
+                                }}
                                 className="text-sm text-slate-700 mb-2.5 font-medium outline-none pr-20"
                               >
                                 {renderFormattedText(worksheet.partnerB.einstiegstext, syllableColors)}
@@ -9531,21 +9537,23 @@ export default function WorksheetStudio() {
                               <span>Entfernen</span>
                             </button>
                             <div
+                              key={`infoTitleB-${worksheet.partnerB.infoboxTitel || ""}`}
                               contentEditable
                               suppressContentEditableWarning
-                              onBlur={(e) =>
+                              onBlur={(e) => {
+                                const nextVal = domToFormattedMarkup(e.currentTarget);
                                 setWorksheet((prev) =>
                                   prev && prev.partnerB
                                     ? {
                                         ...prev,
                                         partnerB: {
                                           ...prev.partnerB,
-                                          infoboxTitel: domToFormattedMarkup(e.currentTarget),
+                                          infoboxTitel: nextVal,
                                         },
                                       }
                                     : prev
-                                )
-                              }
+                                );
+                              }}
                               className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1 pr-20 outline-none"
                             >
                               {renderFormattedText(
@@ -9554,21 +9562,23 @@ export default function WorksheetStudio() {
                               )}
                             </div>
                             <div
+                              key={`infoBodyB-${worksheet.partnerB.einstiegstext}`}
                               contentEditable
                               suppressContentEditableWarning
-                              onBlur={(e) =>
+                              onBlur={(e) => {
+                                const nextVal = domToFormattedMarkup(e.currentTarget);
                                 setWorksheet((prev) =>
                                   prev && prev.partnerB
                                     ? {
                                         ...prev,
                                         partnerB: {
                                           ...prev.partnerB,
-                                          einstiegstext: domToFormattedMarkup(e.currentTarget),
+                                          einstiegstext: nextVal,
                                         },
                                       }
                                     : prev
-                                )
-                              }
+                                );
+                              }}
                               className="whitespace-pre-line font-medium outline-none"
                             >
                               {renderFormattedText(worksheet.partnerB.einstiegstext, syllableColors)}
@@ -9597,21 +9607,23 @@ export default function WorksheetStudio() {
                               <span>Entfernen</span>
                             </button>
                             <div
+                              key={`matBodyB-${worksheet.partnerB.einstiegstext}`}
                               contentEditable
                               suppressContentEditableWarning
-                              onBlur={(e) =>
+                              onBlur={(e) => {
+                                const nextVal = domToFormattedMarkup(e.currentTarget);
                                 setWorksheet((prev) =>
                                   prev && prev.partnerB
                                     ? {
                                         ...prev,
                                         partnerB: {
                                           ...prev.partnerB,
-                                          einstiegstext: domToFormattedMarkup(e.currentTarget),
+                                          einstiegstext: nextVal,
                                         },
                                       }
                                     : prev
-                                )
-                              }
+                                );
+                              }}
                               style={
                                 accentKey === "custom"
                                   ? { borderLeftColor: theme.hex, backgroundColor: `${theme.hex}0F` }
@@ -9708,6 +9720,7 @@ export default function WorksheetStudio() {
                                       "absolute -top-8 left-1/2 -translate-x-1/2 z-30"
                                     )}
                                     <p
+                                      key={`taskB-${aufg.nummer}-${aufg.text}`}
                                       contentEditable
                                       suppressContentEditableWarning
                                       onFocus={() => setFocusedTextBlock({ kind: "taskB", idx })}
