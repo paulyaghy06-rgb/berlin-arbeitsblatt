@@ -3,13 +3,15 @@
 
 
 
-/* Top-level @page-Regel (CSS Paged Media Level 3):
-   - margin: 0 unterdrückt Browser-Kopf-/Fußzeilen in Chrome, Edge & Firefox.
-   - Leere Margin-Boxen (content: "") überschreiben zusätzlich in Chrome 131+ & Safari 18.2+
-     alle Standard-Kopf-/Fußzeilen (URL, Titel, Datum/Uhrzeit, Seitenzahl). */
+/* Standard Top-Level @page-Regel (separat gehalten für 100% Safari/WebKit-Kompatibilität) */
 @page {
   size: A4 portrait;
   margin: 0;
+}
+
+/* CSS Paged Media Level 3 Margin-Boxen (Chrome 131+ / Edge):
+   Leere Margin-Boxen überschreiben alle Browser-Standard-Kopf-/Fußzeilen (URL, Titel, Datum, Seitenzahl). */
+@page {
   @top-left-corner { content: ""; }
   @top-left { content: ""; }
   @top-center { content: ""; }
@@ -27,9 +29,10 @@
     display: none !important;
   }
 
-  html, body, main, section {
+  html, body, .print-root, main, section {
     display: block !important;
     width: 100% !important;
+    min-height: 0 !important;
     height: auto !important;
     padding: 0 !important;
     margin: 0 !important;
@@ -44,7 +47,7 @@
     display: block !important;
     box-shadow: none !important;
     border: none !important;
-    width: 210mm !important;
+    width: 100% !important;
     max-width: 210mm !important;
     min-height: 0 !important;
     margin: 0 auto !important;
