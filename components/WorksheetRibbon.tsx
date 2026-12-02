@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
   Type,
   LayoutGrid,
@@ -12,8 +12,6 @@ import {
   Cloud,
   Download,
   Printer,
-  ChevronUp,
-  ChevronDown,
   Search,
   ImagePlus,
   Pencil,
@@ -44,6 +42,10 @@ import {
   AlignCenter,
   AlignRight,
   AlignJustify,
+  PanelLeftClose,
+  PanelLeftOpen,
+  MapPin,
+  History,
 } from "lucide-react";
 import {
   DECO_ITEMS,
@@ -54,6 +56,12 @@ import {
 } from "../data/shapesAndIcons";
 
 export type RibbonTabId = "layout" | "einfuegen" | "formen" | "ki" | "extras" | null;
+
+export type PageJumpTarget = {
+  id: string;
+  label: string;
+  selector: string;
+};
 
 export type PageBorderStyle = "none" | "classic" | "dots" | "stars";
 
@@ -90,7 +98,15 @@ export type WorksheetFontStyle =
 export type LineHeightMode = "eng" | "normal" | "weit" | "sehr_weit";
 export type TextAlignMode = "left" | "center" | "right" | "justify";
 
+const RECENT_DECO_STORAGE_KEY = "lehrreich_recent_deco_v1";
+
 interface WorksheetRibbonProps {
+  // Fokus-Modus (Sidebar einklappen) & Schnellnavigation
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
+  activeInsertTargetLabel?: string;
+  pageJumpTargets?: PageJumpTarget[];
+  onSelectJumpTarget?: (targetId: string) => void;
   // Layout & Schrift
   fontSizeMode: "klein" | "standard" | "gross";
   onChangeFontSize: (sz: "klein" | "standard" | "gross") => void;
@@ -172,20 +188,21 @@ const INSERT_BLOCKS: Array<{
   label: string;
   sub: string;
   title: string;
+  keywords: string;
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { type: "zeichenfeld", label: "Zeichenfeld", sub: "Skizzenbox", title: "Skizze / Zeichnung", Icon: Pencil },
-  { type: "koordinaten", label: "Koordinaten", sub: "x/y-Gitter", title: "Koordinatensystem", Icon: Axis3d },
-  { type: "rechenmauer", label: "Rechenmauer", sub: "3-stöckig · GS", title: "Rechenmauer (Grundschule)", Icon: Triangle },
-  { type: "zahlenstrahl", label: "Zahlenstrahl", sub: "0–20 / editierbar", title: "Zahlenstrahl", Icon: MoveHorizontal },
-  { type: "zwanzigerfeld", label: "Zwanzigerfeld", sub: "2×10 Punkte · GS", title: "Zwanzigerfeld", Icon: Grid2x2 },
-  { type: "qrcode", label: "QR-Code Link", sub: "Video / Übung", title: "Erklärvideo / Online-Übung öffnen", Icon: QrCode },
-  { type: "zeitstrahl", label: "Zeitstrahl", sub: "4 Stationen", title: "Zeitstrahl", Icon: Clock3 },
-  { type: "prokontra", label: "Pro & Kontra", sub: "2 Spalten", title: "Gegenüberstellung", Icon: Scale },
-  { type: "merksatz", label: "Merksatz-Box", sub: "Hervorgehoben", title: "Wichtiger Merksatz", Icon: Lightbulb },
-  { type: "formen", label: "Formen-Übung", sub: "5 Geometrie-Formen", title: "Geometrische Formen", Icon: Pentagon },
-  { type: "sprechblase", label: "Eulen-Tipp", sub: "Hinweis-Box", title: "Tipp-Sprechblase", Icon: MessageSquareText },
-  { type: "sticker", label: "Belohnung", sub: "Sterne-Leiste", title: "Geschafft-Stempel", Icon: Award },
+  { type: "zeichenfeld", label: "Zeichenfeld", sub: "Skizzenbox", title: "Skizze / Zeichnung", keywords: "malen zeichnen skizze box", Icon: Pencil },
+  { type: "koordinaten", label: "Koordinaten", sub: "x/y-Gitter", title: "Koordinatensystem", keywords: "mathe graph gitter achsen", Icon: Axis3d },
+  { type: "rechenmauer", label: "Rechenmauer", sub: "3-stöckig · GS", title: "Rechenmauer (Grundschule)", keywords: "mathe grundschule rechnen pyramide", Icon: Triangle },
+  { type: "zahlenstrahl", label: "Zahlenstrahl", sub: "0–20 / editierbar", title: "Zahlenstrahl", keywords: "mathe grundschule zahlen linie", Icon: MoveHorizontal },
+  { type: "zwanzigerfeld", label: "Zwanzigerfeld", sub: "2×10 Punkte · GS", title: "Zwanzigerfeld", keywords: "mathe grundschule punkte rechnen", Icon: Grid2x2 },
+  { type: "qrcode", label: "QR-Code Link", sub: "Video / Übung", title: "Erklärvideo / Online-Übung öffnen", keywords: "qr link url video webseite", Icon: QrCode },
+  { type: "zeitstrahl", label: "Zeitstrahl", sub: "4 Stationen", title: "Zeitstrahl", keywords: "geschichte ablauf timeline epoche", Icon: Clock3 },
+  { type: "prokontra", label: "Pro & Kontra", sub: "2 Spalten", title: "Gegenüberstellung", keywords: "diskussion argumente tabelle vergleich", Icon: Scale },
+  { type: "merksatz", label: "Merksatz-Box", sub: "Hervorgehoben", title: "Wichtiger Merksatz", keywords: "regel info kasten merken", Icon: Lightbulb },
+  { type: "formen", label: "Formen-Übung", sub: "5 Geometrie-Formen", title: "Geometrische Formen", keywords: "geometrie dreieck kreis quadrat", Icon: Pentagon },
+  { type: "sprechblase", label: "Eulen-Tipp", sub: "Hinweis-Box", title: "Tipp-Sprechblase", keywords: "hilfe hinweis tipp eule", Icon: MessageSquareText },
+  { type: "sticker", label: "Belohnung", sub: "Sterne-Leiste", title: "Geschafft-Stempel", keywords: "sterne lob stempel motivation", Icon: Award },
 ];
 
 const QUICK_AI_PROMPTS = [
@@ -195,7 +212,20 @@ const QUICK_AI_PROMPTS = [
   "Mehr Alltagsbezug einbauen",
 ];
 
+const TAB_TITLES: Record<Exclude<RibbonTabId, null>, string> = {
+  layout: "Layout, Schrift & Farben",
+  einfuegen: "Bausteine & Bilder einfügen",
+  formen: "Figuren, Formen & Icons",
+  ki: "KI-Feinschliff",
+  extras: "Unterrichts-Extras & Schullogo",
+};
+
 export default function WorksheetRibbon({
+  sidebarCollapsed = false,
+  onToggleSidebar,
+  activeInsertTargetLabel,
+  pageJumpTargets = [],
+  onSelectJumpTarget,
   fontSizeMode,
   onChangeFontSize,
   fontStyle,
@@ -259,9 +289,75 @@ export default function WorksheetRibbon({
   onChangeSchoolProfile,
   onUploadSchoolLogo,
 }: WorksheetRibbonProps) {
-  const [activeTab, setActiveTab] = useState<RibbonTabId>("layout");
+  const [activeTab, setActiveTab] = useState<RibbonTabId>(null);
   const [shapeCategory, setShapeCategory] = useState<ShapeCategoryId>("formen");
   const [shapeQuery, setShapeQuery] = useState("");
+  const [insertQuery, setInsertQuery] = useState("");
+  const [recentDecoIds, setRecentDecoIds] = useState<string[]>([]);
+  const [activeJumpId, setActiveJumpId] = useState<string | null>(null);
+  const ribbonRef = useRef<HTMLDivElement | null>(null);
+
+  // Zuletzt verwendete Icons / Figuren aus localStorage laden
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(RECENT_DECO_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        setRecentDecoIds(parsed.filter((id): id is string => typeof id === "string").slice(0, 8));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const recordRecentDeco = (item: DecoItemDef) => {
+    setRecentDecoIds((prev) => {
+      const next = [item.id, ...prev.filter((id) => id !== item.id)].slice(0, 8);
+      try {
+        localStorage.setItem(RECENT_DECO_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const recentDecoItems = useMemo(() => {
+    const map = new Map(DECO_ITEMS.map((i) => [i.id, i]));
+    return recentDecoIds
+      .map((id) => map.get(id))
+      .filter((i): i is DecoItemDef => Boolean(i));
+  }, [recentDecoIds]);
+
+  // Escape & Klick außerhalb schließen das schwebende Popover
+  // (Bei "Einfügen" & "Figuren" bleibt es beim Klick auf das Blatt offen, damit man zielen & stempeln kann!)
+  useEffect(() => {
+    if (!activeTab) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setActiveTab(null);
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (ribbonRef.current && ribbonRef.current.contains(target)) return;
+      if (
+        (activeTab === "formen" || activeTab === "einfuegen") &&
+        target.closest(".print-sheet")
+      ) {
+        return;
+      }
+      setActiveTab(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [activeTab]);
 
   const filteredDecoItems = useMemo(() => {
     const q = shapeQuery.trim().toLowerCase();
@@ -275,8 +371,36 @@ export default function WorksheetRibbon({
     return DECO_ITEMS.filter((item) => item.category === shapeCategory);
   }, [shapeCategory, shapeQuery]);
 
+  const filteredInsertBlocks = useMemo(() => {
+    const q = insertQuery.trim().toLowerCase();
+    if (!q) return INSERT_BLOCKS;
+    return INSERT_BLOCKS.filter(
+      (b) =>
+        b.label.toLowerCase().includes(q) ||
+        b.sub.toLowerCase().includes(q) ||
+        b.title.toLowerCase().includes(q) ||
+        b.keywords.toLowerCase().includes(q)
+    );
+  }, [insertQuery]);
+
+  const showImageUploadTile = useMemo(() => {
+    const q = insertQuery.trim().toLowerCase();
+    if (!q) return true;
+    return "bild foto grafik upload hochladen".includes(q) || q.includes("bild") || q.includes("foto");
+  }, [insertQuery]);
+
   const toggleTab = (tab: Exclude<RibbonTabId, null>) => {
     setActiveTab((prev) => (prev === tab ? null : tab));
+  };
+
+  const handleJumpToSection = (target: PageJumpTarget) => {
+    setActiveJumpId(target.id);
+    onSelectJumpTarget?.(target.id);
+    const el = document.querySelector<HTMLElement>(target.selector);
+    if (!el) return;
+    const sheetCard = (el.closest(".print-sheet") as HTMLElement | null) || el;
+    const top = sheetCard.getBoundingClientRect().top + window.scrollY - 152;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   };
 
   const tabs: Array<{
@@ -284,183 +408,290 @@ export default function WorksheetRibbon({
     label: string;
     Icon: React.ComponentType<{ className?: string }>;
   }> = [
-    { id: "layout", label: "Start & Layout", Icon: Type },
+    { id: "layout", label: "Layout", Icon: Type },
     { id: "einfuegen", label: "Einfügen", Icon: LayoutGrid },
-    { id: "formen", label: "Formen & Icons", Icon: Shapes },
-    { id: "ki", label: "KI-Feinschliff", Icon: Wand2 },
+    { id: "formen", label: "Figuren", Icon: Shapes },
+    { id: "ki", label: "KI", Icon: Wand2 },
     { id: "extras", label: "Extras", Icon: GraduationCap },
   ];
 
+  const showSubStrip =
+    pageJumpTargets.length > 1 ||
+    (!isPartnerarbeit && totalPages > 1) ||
+    Boolean(activeInsertTargetLabel && (activeTab === "einfuegen" || activeTab === "formen"));
+
   return (
-    <div className="no-print print:hidden w-full max-w-[210mm] mb-4 rounded-2xl border border-slate-200/90 bg-white shadow-sm overflow-hidden">
-      {/* OBERE MENÜLEISTE (WORD / CANVA-RIBBON TABS + EXPORT) */}
-      <div className="px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5 bg-slate-50/70">
-        {/* Kategorie-Reiter */}
-        <div className="flex items-center gap-0.5 flex-wrap">
-          {tabs.map(({ id, label, Icon }) => {
-            const isActive = activeTab === id;
-            return (
+    <div
+      ref={ribbonRef}
+      data-sticky-ribbon="true"
+      className="no-print print:hidden sticky top-[62px] z-30 w-full max-w-[210mm] mb-3"
+    >
+      <div className="rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-sm">
+        {/* EINZEILIGE STICKY-WERKZEUGLEISTE */}
+        <div className="px-2 py-1.5 flex flex-wrap items-center justify-between gap-1">
+          {/* Links: Fokus-Modus Toggle + kompakte Kategorie-Reiter */}
+          <div className="flex items-center gap-0.5">
+            {onToggleSidebar && (
               <button
-                key={id}
                 type="button"
-                onClick={() => toggleTab(id)}
-                className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? "bg-[#3B38F2] text-white shadow-2xs"
-                    : "text-slate-700 hover:bg-white hover:text-slate-950"
+                data-focus-toggle="true"
+                onClick={onToggleSidebar}
+                title={
+                  sidebarCollapsed
+                    ? "Generator-Seitenleiste wieder einblenden"
+                    : "Fokus-Modus: Generator ausblenden für mehr Platz"
+                }
+                className={`mr-0.5 px-1.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 border transition cursor-pointer whitespace-nowrap ${
+                  sidebarCollapsed
+                    ? "bg-indigo-50 text-[#3B38F2] border-indigo-200 hover:bg-indigo-100"
+                    : "bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-white" : "text-[#3B38F2]"}`} />
-                <span>{label}</span>
+                {sidebarCollapsed ? (
+                  <>
+                    <PanelLeftOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span>Menü</span>
+                  </>
+                ) : (
+                  <PanelLeftClose className="w-3.5 h-3.5 shrink-0" />
+                )}
               </button>
-            );
-          })}
+            )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab((prev) => (prev ? null : "layout"))}
-            title={activeTab ? "Werkzeugleiste einklappen" : "Werkzeugleiste ausklappen"}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white transition cursor-pointer"
-          >
-            {activeTab ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-
-        {/* Immer erreichbare Schnellaktionen: Undo/Redo, Lösung, Word, Drucken */}
-        <div className="flex items-center gap-1 flex-wrap">
-          <div className="inline-flex items-center rounded-lg bg-white border border-slate-200 p-0.5">
-            <button
-              type="button"
-              onClick={onUndo}
-              disabled={!canUndo}
-              title="Rückgängig (Strg+Z)"
-              className="p-1 rounded-md text-slate-600 hover:text-slate-950 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={onRedo}
-              disabled={!canRedo}
-              title="Wiederherstellen (Strg+Umschalt+Z)"
-              className="p-1 rounded-md text-slate-600 hover:text-slate-950 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-            </button>
+            {tabs.map(({ id, label, Icon }) => {
+              const isActive = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  data-ribbon-tab={id}
+                  onClick={() => toggleTab(id)}
+                  className={`px-1.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? "bg-[#3B38F2] text-white shadow-2xs"
+                      : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
+                  }`}
+                >
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-white" : "text-[#3B38F2]"}`} />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleSolutions}
-            title={showSolutions ? "Musterlösung ausblenden" : "Musterlösung einblenden"}
-            className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg border transition cursor-pointer whitespace-nowrap ${
-              showSolutions
-                ? "bg-indigo-50 text-[#3B38F2] border-indigo-200"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-            }`}
-          >
-            {showSolutions ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            <span>Lösung</span>
-          </button>
+          {/* Rechts: Immer erreichbare Schnellaktionen */}
+          <div className="flex items-center gap-1">
+            <div className="inline-flex items-center rounded-lg bg-slate-50 border border-slate-200/90 p-0.5">
+              <button
+                type="button"
+                onClick={onUndo}
+                disabled={!canUndo}
+                title="Rückgängig (Strg+Z)"
+                className="p-1 rounded-md text-slate-600 hover:text-slate-950 hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                <Undo2 className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={onRedo}
+                disabled={!canRedo}
+                title="Wiederherstellen (Strg+Umschalt+Z)"
+                className="p-1 rounded-md text-slate-600 hover:text-slate-950 hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                <Redo2 className="w-3 h-3" />
+              </button>
+            </div>
 
-          <button
-            type="button"
-            onClick={onRegenerate}
-            title="Komplettes Blatt neu generieren"
-            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            disabled={saveStatus === "saving"}
-            onClick={onSaveCloud}
-            title={
-              !isLoggedIn
-                ? "Kostenlos anmelden & in „Meine Blätter“ speichern"
-                : hasSavedId
-                ? "Änderungen in „Meine Blätter“ speichern (Auto-Save aktiv)"
-                : "In „Meine Blätter“ speichern"
-            }
-            className={`flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition cursor-pointer whitespace-nowrap disabled:opacity-60 ${
-              saveStatus === "error"
-                ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
-                : saveStatus === "saved" && hasSavedId && isLoggedIn
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
-                : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/70 hover:text-emerald-800"
-            }`}
-          >
-            {saveStatus === "saving" ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
-                <span>Speichert…</span>
-              </>
-            ) : saveStatus === "saved" && hasSavedId && isLoggedIn ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Gespeichert</span>
-              </>
-            ) : saveStatus === "error" ? (
-              <>
-                <Cloud className="w-3.5 h-3.5 text-red-600" />
-                <span>Erneut speichern</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Speichern</span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={onDownloadDocx}
-            title={
-              isWordProLocked
-                ? "Bearbeitbarer Word-Export (.docx) – LehrReich Pro"
-                : "Als Microsoft Word (.docx) herunterladen"
-            }
-            className="flex items-center gap-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-indigo-50 text-[#3B38F2] border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer whitespace-nowrap"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Word</span>
-            {isWordProLocked && (
-              <span className="text-[9px] font-extrabold px-1 py-0.2 rounded bg-amber-400 text-slate-950 leading-tight">
-                PRO
-              </span>
-            )}
-          </button>
-
-          <div className="flex items-center rounded-lg bg-slate-900 p-0.5 shadow-2xs">
             <button
               type="button"
-              onClick={onPrint}
-              className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md text-white hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>PDF / Drucken</span>
-            </button>
-            <label
-              title="Musterlösung beim Drucken als extra Seite mit ausgeben"
-              className={`flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer select-none transition whitespace-nowrap ${
-                printSolutions
-                  ? "bg-indigo-500 text-white"
-                  : "text-slate-300 hover:text-white"
+              onClick={onToggleSolutions}
+              title={showSolutions ? "Musterlösung ausblenden" : "Musterlösung einblenden"}
+              className={`flex items-center gap-1 text-[11px] font-semibold px-1.5 py-1 rounded-lg border transition cursor-pointer whitespace-nowrap ${
+                showSolutions
+                  ? "bg-indigo-50 text-[#3B38F2] border-indigo-200"
+                  : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
               }`}
             >
-              <input
-                type="checkbox"
-                checked={printSolutions}
-                onChange={(e) => onTogglePrintSolutions(e.target.checked)}
-                className="sr-only"
-              />
-              <span>+Lsg.</span>
-            </label>
+              {showSolutions ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>Lösung</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onRegenerate}
+              title="Komplettes Blatt neu generieren"
+              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              disabled={saveStatus === "saving"}
+              onClick={onSaveCloud}
+              title={
+                !isLoggedIn
+                  ? "Kostenlos anmelden & in „Meine Blätter“ speichern"
+                  : saveStatus === "saved" && hasSavedId
+                  ? "Gespeichert in „Meine Blätter“ (Auto-Save aktiv)"
+                  : saveStatus === "error"
+                  ? "Speichern fehlgeschlagen – erneut versuchen"
+                  : "In „Meine Blätter“ speichern"
+              }
+              aria-label="Speichern"
+              className={`flex items-center gap-1 text-[11px] font-semibold p-1.5 rounded-lg border transition cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+                saveStatus === "error"
+                  ? "bg-red-50 text-red-700 border-red-200 hover:bg-red-100"
+                  : saveStatus === "saved" && hasSavedId && isLoggedIn
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                  : "bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/70 hover:text-emerald-800"
+              }`}
+            >
+              {saveStatus === "saving" ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+              ) : saveStatus === "saved" && hasSavedId && isLoggedIn ? (
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+              ) : saveStatus === "error" ? (
+                <Cloud className="w-3.5 h-3.5 text-red-600" />
+              ) : (
+                <Save className="w-3.5 h-3.5 text-emerald-600" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onDownloadDocx}
+              title={
+                isWordProLocked
+                  ? "Bearbeitbarer Word-Export (.docx) – LehrReich Pro"
+                  : "Als Microsoft Word (.docx) herunterladen"
+              }
+              className="flex items-center gap-1 text-[11px] font-semibold px-1.5 py-1 rounded-lg bg-indigo-50 text-[#3B38F2] border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Word</span>
+              {isWordProLocked && (
+                <span className="text-[9px] font-extrabold px-1 py-0.2 rounded bg-amber-400 text-slate-950 leading-tight">
+                  PRO
+                </span>
+              )}
+            </button>
+
+            <div className="flex items-center rounded-lg bg-slate-900 p-0.5 shadow-2xs">
+              <button
+                type="button"
+                onClick={onPrint}
+                title="Als PDF speichern oder direkt ausdrucken"
+                className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md text-white hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Drucken</span>
+              </button>
+              <label
+                title="Musterlösung beim Drucken als extra Seite mit ausgeben"
+                className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold cursor-pointer select-none transition whitespace-nowrap ${
+                  printSolutions
+                    ? "bg-indigo-500 text-white"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={printSolutions}
+                  onChange={(e) => onTogglePrintSolutions(e.target.checked)}
+                  className="sr-only"
+                />
+                <span>+Lsg.</span>
+              </label>
+            </div>
           </div>
         </div>
+
+        {/* KOMPAKTE SEITEN-SPRUNGLEISTE + EINFÜGE-ZIEL + 1-SEITEN-CHECK */}
+        {showSubStrip && (
+          <div className="px-2.5 py-1 border-t border-slate-100 bg-slate-50/70 rounded-b-2xl flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+            <div className="flex items-center gap-1 flex-wrap">
+              {pageJumpTargets.length > 1 && (
+                <>
+                  <span className="text-[10px] font-semibold text-slate-400 mr-0.5">Springen:</span>
+                  {pageJumpTargets.map((target) => {
+                    const isActive = activeJumpId === target.id;
+                    return (
+                      <button
+                        key={target.id}
+                        type="button"
+                        data-page-jump={target.id}
+                        onClick={() => handleJumpToSection(target)}
+                        className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border transition cursor-pointer whitespace-nowrap ${
+                          isActive
+                            ? "bg-[#3B38F2] text-white border-[#3B38F2]"
+                            : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-[#3B38F2]"
+                        }`}
+                      >
+                        {target.label}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap ml-auto">
+              {activeInsertTargetLabel && (
+                <span
+                  data-insert-target-badge="true"
+                  title="Klicke auf eine beliebige Stelle im Blatt – neue Bilder, Bausteine & Figuren landen genau dort."
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#3B38F2] text-[10.5px] font-semibold whitespace-nowrap"
+                >
+                  <MapPin className="w-3 h-3 shrink-0" />
+                  Ziel: {activeInsertTargetLabel}
+                </span>
+              )}
+
+              {!isPartnerarbeit && pageJumpTargets.length <= 1 && totalPages > 1 && (
+                <button
+                  type="button"
+                  onClick={onFitToOnePage}
+                  title="Abstände & Schriftgröße verdichten, damit das Blatt auf 1 DIN-A4-Seite passt"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-indigo-50 border border-amber-200 hover:border-indigo-200 text-amber-800 hover:text-[#3B38F2] text-[10.5px] font-bold transition cursor-pointer whitespace-nowrap"
+                >
+                  <Minimize2 className="w-3 h-3" />
+                  {totalPages} Seiten · Auf 1 Seite
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* SCHWEBENDES POPOVER-PANEL (VERSCHIEBT DAS DIN-A4-BLATT NICHT!) */}
+      {activeTab !== null && (
+        <div
+          data-ribbon-popover={activeTab}
+          className="lehrreich-pop-in absolute left-0 right-0 top-full mt-1.5 z-40 rounded-2xl border border-slate-200/95 bg-white shadow-xl shadow-slate-900/10 overflow-hidden"
+        >
+          <div className="px-3.5 py-1.5 bg-slate-50/90 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-bold text-slate-700 truncate">
+                {TAB_TITLES[activeTab]}
+              </span>
+              {(activeTab === "einfuegen" || activeTab === "formen") && activeInsertTargetLabel && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#3B38F2] text-[10px] font-semibold whitespace-nowrap">
+                  <MapPin className="w-2.5 h-2.5" />
+                  Ziel: {activeInsertTargetLabel}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab(null)}
+              title="Werkzeug-Panel schließen (Esc)"
+              aria-label="Panel schließen"
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
       {/* AKTIVES RIBBON-PANEL */}
       {activeTab === "layout" && (
@@ -807,41 +1038,113 @@ export default function WorksheetRibbon({
       )}
 
       {activeTab === "einfuegen" && (
-        <div className="px-3.5 py-3 border-t border-slate-100 bg-white">
-          <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5">
-            {/* Bild hochladen Kachel */}
-            <label className="group flex flex-col items-center justify-center text-center p-2 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/80 text-[#3B38F2] transition cursor-pointer">
-              <ImagePlus className="w-4 h-4 mb-1" />
-              <span className="text-[11px] font-bold leading-tight">Bild</span>
-              <span className="text-[9px] text-indigo-600/80 leading-tight">Hochladen</span>
+        <div className="px-3.5 py-3 bg-white space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] text-slate-500">
+              Klicke zuerst auf die gewünschte Stelle im Blatt – der Baustein landet direkt dort.
+            </span>
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
               <input
-                type="file"
-                accept="image/*"
-                onChange={onInsertImageFile}
-                className="hidden"
+                type="text"
+                data-insert-search="true"
+                value={insertQuery}
+                onChange={(e) => setInsertQuery(e.target.value)}
+                placeholder="Baustein suchen (z. B. QR, Merksatz, Zeitstrahl)..."
+                className="pl-7 pr-7 py-1 w-56 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#3B38F2] focus:outline-none"
               />
-            </label>
-
-            {INSERT_BLOCKS.map(({ type, label, sub, title, Icon }) => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => onAddSheetObject(type, title)}
-                className="group flex flex-col items-center justify-center text-center p-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-200 transition cursor-pointer"
-              >
-                <Icon className="w-4 h-4 mb-1 text-slate-600 group-hover:text-[#3B38F2] transition" />
-                <span className="text-[11px] font-semibold text-slate-800 group-hover:text-[#3B38F2] leading-tight">
-                  {label}
-                </span>
-                <span className="text-[9px] text-slate-400 leading-tight mt-0.5">{sub}</span>
-              </button>
-            ))}
+              {insertQuery && (
+                <button
+                  type="button"
+                  onClick={() => setInsertQuery("")}
+                  className="absolute right-2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           </div>
+
+          {!showImageUploadTile && filteredInsertBlocks.length === 0 ? (
+            <p className="text-xs text-slate-400 text-center py-4">
+              Kein Baustein für „{insertQuery}“ gefunden.
+            </p>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5">
+              {/* Bild hochladen Kachel */}
+              {showImageUploadTile && (
+                <label className="group flex flex-col items-center justify-center text-center p-2 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/80 text-[#3B38F2] transition cursor-pointer">
+                  <ImagePlus className="w-4 h-4 mb-1" />
+                  <span className="text-[11px] font-bold leading-tight">Bild</span>
+                  <span className="text-[9px] text-indigo-600/80 leading-tight">Hochladen</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={onInsertImageFile}
+                    className="hidden"
+                  />
+                </label>
+              )}
+
+              {filteredInsertBlocks.map(({ type, label, sub, title, Icon }) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => onAddSheetObject(type, title)}
+                  className="group flex flex-col items-center justify-center text-center p-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-200 transition cursor-pointer"
+                >
+                  <Icon className="w-4 h-4 mb-1 text-slate-600 group-hover:text-[#3B38F2] transition" />
+                  <span className="text-[11px] font-semibold text-slate-800 group-hover:text-[#3B38F2] leading-tight">
+                    {label}
+                  </span>
+                  <span className="text-[9px] text-slate-400 leading-tight mt-0.5">{sub}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {activeTab === "formen" && (
-        <div className="px-3.5 py-3 border-t border-slate-100 bg-white space-y-2.5">
+        <div className="px-3.5 py-3 bg-white space-y-2.5">
+          {/* ZULETZT VERWENDET – 1-Klick-Zugriff fürs schnelle Stempeln auf mehreren Seiten */}
+          {recentDecoItems.length > 0 && !shapeQuery.trim() && (
+            <div
+              data-recent-deco-strip="true"
+              className="flex items-center gap-1.5 pb-2 border-b border-slate-100 overflow-x-auto"
+            >
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 shrink-0 mr-0.5">
+                <History className="w-3 h-3" />
+                Zuletzt:
+              </span>
+              {recentDecoItems.map((item) => (
+                <button
+                  key={`recent-${item.id}`}
+                  type="button"
+                  draggable
+                  title={`${item.label} erneut einfügen`}
+                  onDragStart={(e) => {
+                    recordRecentDeco(item);
+                    e.dataTransfer.setData("application/lehrreich-deco", JSON.stringify(item));
+                    e.dataTransfer.effectAllowed = "copy";
+                  }}
+                  onClick={() => {
+                    recordRecentDeco(item);
+                    onClickDecoItem(item);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-indigo-100 bg-indigo-50/50 hover:bg-indigo-100/80 hover:border-[#3B38F2]/50 transition cursor-grab active:cursor-grabbing shrink-0"
+                >
+                  <span className="h-4 flex items-center justify-center scale-75">
+                    {renderDecoPreview(item)}
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-700 whitespace-nowrap">
+                    {item.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Kategorie-Pills & Suchfeld (wie PowerPoint / Canva Elemente) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1 flex-wrap">
@@ -894,7 +1197,7 @@ export default function WorksheetRibbon({
               Keine Form oder kein Icon für „{shapeQuery}“ gefunden.
             </p>
           ) : (
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 max-h-40 overflow-y-auto pr-1">
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-1.5 max-h-44 overflow-y-auto pr-1">
               {filteredDecoItems.map((item) => (
                 <button
                   key={item.id}
@@ -902,10 +1205,14 @@ export default function WorksheetRibbon({
                   draggable
                   title={`${item.label} – klicken oder aufs Blatt ziehen`}
                   onDragStart={(e) => {
+                    recordRecentDeco(item);
                     e.dataTransfer.setData("application/lehrreich-deco", JSON.stringify(item));
                     e.dataTransfer.effectAllowed = "copy";
                   }}
-                  onClick={() => onClickDecoItem(item)}
+                  onClick={() => {
+                    recordRecentDeco(item);
+                    onClickDecoItem(item);
+                  }}
                   className="group flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-indigo-50/70 hover:border-[#3B38F2]/60 transition cursor-grab active:cursor-grabbing"
                 >
                   <div className="h-6 flex items-center justify-center group-hover:scale-110 transition-transform">
@@ -920,8 +1227,8 @@ export default function WorksheetRibbon({
           )}
 
           <p className="text-[10px] text-slate-400 flex items-center justify-between gap-2 flex-wrap">
-            <span>Tipp: Zuerst auf die gewünschte Stelle im Blatt klicken (klappt auch auf Blatt B & in Gruppen) – neue Elemente landen genau dort.</span>
-            <span>Auf dem Blatt: Größe, Drehung, Farbe & Umriss änderbar</span>
+            <span>Tipp: Pfeiltasten verschieben ausgewählte Figuren präzise (Umschalt = 5 mm), Strg+D dupliziert, Entf löscht.</span>
+            <span>Klick ins Blatt setzt den Einfügepunkt</span>
           </p>
         </div>
       )}
@@ -1120,6 +1427,8 @@ export default function WorksheetRibbon({
               </div>
             </div>
           </div>
+        </div>
+      )}
         </div>
       )}
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Users, Printer, Minus, Plus, Table as TableIcon } from "lucide-react";
+import { Printer, Minus, Plus, Table as TableIcon } from "lucide-react";
 
 export type GroupAufgabe = {
   nummer: number;
@@ -160,18 +160,6 @@ export default function GroupWorkPreview({
 
   return (
     <div className="w-full flex flex-col items-center">
-      {/* HINWEIS-BANNER FÜR DRUCK & KOPIEN (NUR AM BILDSCHIRM) */}
-      <div className="no-print w-full max-w-[210mm] mb-4 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Users className="w-4 h-4 shrink-0" style={{ color: theme.hex }} />
-          <span>
-            <strong>Gruppenarbeit-Set ({totalGroups} Gruppen + Sicherungsblatt):</strong> Jede
-            Gruppe liegt auf einer eigenen DIN-A4-Seite – einfach alle Seiten oder einzelne Gruppen
-            gezielt ausdrucken.
-          </span>
-        </div>
-      </div>
-
       {/* EINZELNE GRUPPENBLÄTTER (JE 1 DIN-A4-SEITE) */}
       {gruppen.map((group, gIdx) => {
         const groupTarget = `group-${group.nummer}`;

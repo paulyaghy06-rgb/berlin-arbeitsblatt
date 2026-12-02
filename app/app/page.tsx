@@ -28,6 +28,7 @@ import WorksheetRibbon, {
   type WorksheetFontStyle,
   type LineHeightMode,
   type TextAlignMode,
+  type PageJumpTarget,
 } from "../../components/WorksheetRibbon";
 import LessonExtrasPanel, {
   type TippKarte,
@@ -682,6 +683,67 @@ export default function WorksheetStudio() {
     totalPages: 1,
     breakPositionsPx: [],
   });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [activeInsertTargetSheet, setActiveInsertTargetSheet] = useState<string | null>(null);
+  const [clickPulse, setClickPulse] = useState<{
+    sheet: string;
+    xPct: number;
+    yMm: number;
+    ts: number;
+  } | null>(null);
+  const clickPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const formatSheetTargetLabel = (sheetKey: string | null): string => {
+    const resolvedKey =
+      sheetKey ||
+      (worksheet?.isGruppenarbeit
+        ? `group-${worksheet.gruppen?.[0]?.nummer ?? 1}`
+        : "A");
+    if (resolvedKey === "sicherung") return "Sicherung";
+    if (resolvedKey.startsWith("group-")) {
+      const num = resolvedKey.replace("group-", "");
+      return `Gruppe ${num}`;
+    }
+    if (resolvedKey === "B") return "Partner B";
+    if (worksheet?.isPartnerarbeit) return "Partner A";
+    return "Blatt A";
+  };
+
+  const renderClickPulse = (sheetKey: string) => {
+    if (!clickPulse || clickPulse.sheet !== sheetKey) return null;
+    return (
+      <span
+        key={clickPulse.ts}
+        data-click-pulse={sheetKey}
+        style={{
+          left: `${clickPulse.xPct}%`,
+          top: `${clickPulse.yMm}mm`,
+        }}
+        className="no-print print:hidden pointer-events-none absolute z-30 w-7 h-7 rounded-full border-2 border-[#3B38F2] bg-[#3B38F2]/10 lehrreich-click-ring"
+      />
+    );
+  };
+
+  const syncSidebarFormatFromWorksheet = (data: WorksheetData) => {
+    setActiveInsertTargetSheet(null);
+    lastSheetClickRef.current = null;
+    if (data.isGruppenarbeit) {
+      setSheetFormat("gruppenarbeit");
+      setIsExam(false);
+      if (Array.isArray(data.gruppen) && data.gruppen.length >= 3 && data.gruppen.length <= 5) {
+        setGruppenAnzahl(data.gruppen.length as 3 | 4 | 5);
+      }
+    } else if (data.isPartnerarbeit) {
+      setSheetFormat("partnerarbeit");
+      setIsExam(false);
+    } else if (data.meta?.isExam) {
+      setSheetFormat("klassenarbeit");
+      setIsExam(true);
+    } else {
+      setSheetFormat("arbeitsblatt");
+      setIsExam(false);
+    }
+  };
 
   const recordSheetPointerDown = (e: React.PointerEvent, sheetKey: string) => {
     setSelectedStickerId(null);
@@ -737,6 +799,15 @@ export default function WorksheetStudio() {
     }
 
     lastSheetClickRef.current = { sheet: sheetKey, xPct, yMm, afterTask, seq: 0 };
+    setActiveInsertTargetSheet(sheetKey);
+    if (!target.closest("[contenteditable='true']")) {
+      const ts = Date.now();
+      setClickPulse({ sheet: sheetKey, xPct, yMm, ts });
+      if (clickPulseTimerRef.current) clearTimeout(clickPulseTimerRef.current);
+      clickPulseTimerRef.current = setTimeout(() => {
+        setClickPulse((cur) => (cur && cur.ts === ts ? null : cur));
+      }, 560);
+    }
   };
 
   const resolveInsertTarget = (forSticker: boolean) => {
@@ -1125,7 +1196,7 @@ export default function WorksheetStudio() {
               top: `${obj.floatY ?? 45}mm`,
               width: `${pct}%`,
             }}
-            className="group absolute z-25 select-none touch-none cursor-grab active:cursor-grabbing"
+            className="lehrreich-pop-in group absolute z-25 select-none touch-none cursor-grab active:cursor-grabbing"
           >
             {/* SCHWEBENDE OBJEKT-TOOLBAR */}
             <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-9 left-0 z-30 flex flex-wrap items-center gap-1 bg-white/98 border border-slate-200 shadow-md rounded-lg px-1.5 py-1 text-[10px] whitespace-nowrap">
@@ -2135,7 +2206,7 @@ export default function WorksheetStudio() {
             top: `${typeof st.yMm === "number" ? st.yMm : (st.y / 100) * 269}mm`,
             transform: `translate(-50%, -50%) rotate(${st.rotation}deg) scale(${st.scale})`,
           }}
-          className={`group absolute z-30 cursor-grab active:cursor-grabbing select-none touch-none rounded-xl p-1 transition-shadow ${
+          className={`lehrreich-pop-in group absolute z-30 cursor-grab active:cursor-grabbing select-none touch-none rounded-xl p-1 transition-shadow ${
             isSelected ? "ring-2 ring-[#3B38F2]/60 bg-white/30 print:ring-0 print:bg-transparent" : ""
           }`}
         >
@@ -2881,12 +2952,68 @@ export default function WorksheetStudio() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
       const key = e.key.toLowerCase();
       const target = e.target as HTMLElement | null;
       const inEditable = Boolean(
         target && (target.isContentEditable || target.closest("[contenteditable='true']"))
       );
+      const inFormField = Boolean(
+        target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT")
+      );
+
+      // Tastatur-Feinsteuerung für ausgewählte Figuren / Icons / Formen
+      if (selectedStickerId && !inEditable && !inFormField) {
+        if (e.key === "Escape") {
+          setSelectedStickerId(null);
+          return;
+        }
+        if (e.key === "Delete" || e.key === "Backspace") {
+          e.preventDefault();
+          removeFloatingSticker(selectedStickerId);
+          return;
+        }
+        if ((e.metaKey || e.ctrlKey) && key === "d") {
+          const st = floatingStickers.find((item) => item.id === selectedStickerId);
+          if (st) {
+            e.preventDefault();
+            duplicateFloatingSticker(st);
+            return;
+          }
+        }
+        if (
+          e.key === "ArrowUp" ||
+          e.key === "ArrowDown" ||
+          e.key === "ArrowLeft" ||
+          e.key === "ArrowRight"
+        ) {
+          const st = floatingStickers.find((item) => item.id === selectedStickerId);
+          if (st) {
+            e.preventDefault();
+            const stepMm = e.shiftKey ? 5 : 1;
+            const stepXPct = e.shiftKey ? 2.5 : 0.6;
+            const multiSheet = Boolean(worksheet?.isPartnerarbeit || worksheet?.isGruppenarbeit);
+            const maxYMm = multiSheet ? 268 : 535;
+            const curYMm = typeof st.yMm === "number" ? st.yMm : (st.y / 100) * 269;
+            let nextX = st.x;
+            let nextYMm = curYMm;
+            if (e.key === "ArrowLeft") nextX = Math.max(2, +(st.x - stepXPct).toFixed(2));
+            if (e.key === "ArrowRight") nextX = Math.min(98, +(st.x + stepXPct).toFixed(2));
+            if (e.key === "ArrowUp") nextYMm = Math.max(4, +(curYMm - stepMm).toFixed(2));
+            if (e.key === "ArrowDown") nextYMm = Math.min(maxYMm, +(curYMm + stepMm).toFixed(2));
+            updateFloatingSticker(st.id, {
+              x: nextX,
+              yMm: nextYMm,
+              y: (nextYMm / 269) * 100,
+            });
+            return;
+          }
+        }
+      }
+
+      if (!(e.metaKey || e.ctrlKey)) return;
 
       // Textformatierung direkt per Strg/Cmd + B / I / U / Umschalt+X im Arbeitsblatt
       if (inEditable) {
@@ -2914,7 +3041,7 @@ export default function WorksheetStudio() {
       }
 
       if (key !== "z") return;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) {
+      if (inFormField) {
         return;
       }
       e.preventDefault();
@@ -2939,6 +3066,7 @@ export default function WorksheetStudio() {
       if (parsed && parsed.titel && Array.isArray(parsed.aufgaben)) {
         setWorksheet(parsed);
         if (parsed.studioState) applyStudioState(parsed.studioState);
+        syncSidebarFormatFromWorksheet(parsed);
       }
     } catch {
       // ignore corrupted draft
@@ -3631,6 +3759,7 @@ export default function WorksheetStudio() {
     setUndoStack([]);
     setRedoStack([]);
     applyStudioState(item.data.studioState);
+    syncSidebarFormatFromWorksheet(item.data);
     setActiveTab("generator");
   };
 
@@ -5990,7 +6119,7 @@ export default function WorksheetStudio() {
   return (
     <div className="print-root min-h-screen bg-slate-100 text-slate-900 flex flex-col">
       {/* TOP NAVIGATION */}
-      <header className="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sticky top-0 z-20 no-print">
+      <header className="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sticky top-0 z-40 no-print">
         <div className="flex items-center gap-3 sm:gap-6 min-w-0">
           <Link href="/" className="flex items-center gap-2 shrink-0">
             <img src="/logo.svg" alt="LehrReich Studio Logo" className="w-7 h-7 sm:w-8 sm:h-8 object-contain" />
@@ -7013,7 +7142,12 @@ export default function WorksheetStudio() {
       {activeTab === "generator" && (
         <main className="flex-1 flex flex-col lg:flex-row">
           {/* LINKE SEITE: KLAR GEGLIEDERTER 4-KARTEN-KONFIGURATOR */}
-          <aside className="w-full lg:w-[415px] lg:sticky lg:top-[57px] lg:self-start lg:max-h-[calc(100vh-57px)] bg-slate-50/70 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 sm:p-4 overflow-y-auto no-print flex flex-col gap-3">
+          <aside
+            data-generator-sidebar="true"
+            className={`${
+              worksheet && sidebarCollapsed ? "hidden" : "flex"
+            } w-full lg:w-[415px] lg:sticky lg:top-[57px] lg:self-start lg:max-h-[calc(100vh-57px)] bg-slate-50/70 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 sm:p-4 overflow-y-auto no-print flex-col gap-3`}
+          >
             <div className="space-y-3">
               {/* KARTE 1: BLATT-FORMAT (ARBEITSBLATT · KLASSENARBEIT · PARTNERARBEIT · GRUPPENARBEIT) */}
               <div className="p-3.5 rounded-2xl border border-slate-200/90 bg-white shadow-2xs space-y-2.5">
@@ -7945,8 +8079,8 @@ export default function WorksheetStudio() {
               </div>
             </div>
 
-            {/* GENERATE BUTTON (direkt unter 4. Design) */}
-            <div className="pt-2 border-t border-slate-200/80">
+            {/* STICKY GENERATE BUTTON (immer direkt erreichbar ohne Scrollen) */}
+            <div className="sticky bottom-0 z-10 -mx-3 sm:-mx-4 -mb-3 sm:-mb-4 px-3 sm:px-4 pt-2.5 pb-3 bg-slate-50/95 backdrop-blur-sm border-t border-slate-200/80 shadow-[0_-6px_16px_-10px_rgba(15,23,42,0.18)]">
               <button
                 onClick={handleGenerateSingle}
                 disabled={loading}
@@ -7984,7 +8118,7 @@ export default function WorksheetStudio() {
                 )}&body=${encodeURIComponent(
                   `Hallo Paul & Zoe,\n\nhier mein kurzes Feedback / Wunsch zu ${SITE_CONFIG.brandName}:\n\n`
                 )}`}
-                className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-[#3B38F2] transition"
+                className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-[#3B38F2] transition"
               >
                 <MessageSquare className="w-3 h-3 shrink-0" />
                 <span>Wunsch oder Fehler entdeckt? Direkt Feedback geben →</span>
@@ -7995,7 +8129,7 @@ export default function WorksheetStudio() {
           {/* RECHTE SEITE: VOLL EDITIERBARES DIN A4 BLATT */}
           <section
             ref={previewSectionRef}
-            className="flex-1 p-3 sm:p-5 lg:p-7 overflow-y-auto overflow-x-auto flex flex-col items-center"
+            className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 flex flex-col items-center"
           >
             {error && (
               <div className="max-w-2xl w-full mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm flex items-center justify-between">
@@ -8157,8 +8291,85 @@ export default function WorksheetStudio() {
                   </div>
                 )}
 
-                {/* EINHEITLICHE WORD / CANVA-WERKZEUGLEISTE (RIBBON) */}
+                {/* EINHEITLICHE STICKY WORD / CANVA-WERKZEUGLEISTE (RIBBON) */}
                 <WorksheetRibbon
+                  sidebarCollapsed={sidebarCollapsed}
+                  onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
+                  activeInsertTargetLabel={formatSheetTargetLabel(activeInsertTargetSheet)}
+                  onSelectJumpTarget={(targetId) => {
+                    const sheetMap: Record<string, string> = {
+                      "partner-a": "A",
+                      "partner-b": "B",
+                      "sheet-a": "A",
+                      sicherung: "sicherung",
+                    };
+                    const mapped = targetId.startsWith("group-") ? targetId : sheetMap[targetId];
+                    if (mapped) {
+                      setActiveInsertTargetSheet(mapped);
+                      lastSheetClickRef.current = {
+                        sheet: mapped,
+                        xPct: 76,
+                        yMm: 46,
+                        seq: 0,
+                      };
+                    }
+                  }}
+                  pageJumpTargets={(() => {
+                    const targets: PageJumpTarget[] = [];
+                    if (
+                      worksheet.isGruppenarbeit &&
+                      Array.isArray(worksheet.gruppen) &&
+                      worksheet.gruppen.length > 0
+                    ) {
+                      for (const g of worksheet.gruppen) {
+                        targets.push({
+                          id: `group-${g.nummer}`,
+                          label: `Gr. ${g.nummer}`,
+                          selector: `[data-print-section="group-${g.nummer}"]`,
+                        });
+                      }
+                      if (worksheet.sicherung) {
+                        targets.push({
+                          id: "sicherung",
+                          label: "Sicherung",
+                          selector: `[data-print-section="sicherung"]`,
+                        });
+                      }
+                    } else if (worksheet.isPartnerarbeit && worksheet.partnerB) {
+                      targets.push(
+                        { id: "partner-a", label: "Partner A", selector: `[data-sheet-inner="A"]` },
+                        { id: "partner-b", label: "Partner B", selector: `[data-sheet-inner="B"]` }
+                      );
+                    } else {
+                      targets.push({
+                        id: "sheet-a",
+                        label: "Arbeitsblatt",
+                        selector: `[data-sheet-inner="A"]`,
+                      });
+                    }
+                    if (showSolutions) {
+                      targets.push({
+                        id: "solutions",
+                        label: "Lösung",
+                        selector: `[data-print-section="solutions"]`,
+                      });
+                    }
+                    if (worksheet.tippKarten && worksheet.tippKarten.length > 0) {
+                      targets.push({
+                        id: "tippkarten",
+                        label: "Tipp-Karten",
+                        selector: `[data-print-section="tippkarten"]`,
+                      });
+                    }
+                    if (worksheet.stundenverlauf) {
+                      targets.push({
+                        id: "stundenverlauf",
+                        label: "Stundenverlauf",
+                        selector: `[data-print-section="stundenverlauf"]`,
+                      });
+                    }
+                    return targets;
+                  })()}
                   fontSizeMode={fontSizeMode}
                   onChangeFontSize={(sz) => {
                     setFontSizeMode(sz);
@@ -8318,6 +8529,7 @@ export default function WorksheetStudio() {
                     onSheetDropDeco={handleDropDecoOnSheet}
                     renderSheetOverlays={(sheetKey) => (
                       <>
+                        {renderClickPulse(sheetKey)}
                         {renderFloatingStickers(sheetKey)}
                         {renderFloatingImages(sheetKey)}
                       </>
@@ -8368,6 +8580,7 @@ export default function WorksheetStudio() {
                       </div>
                     ))}
 
+                  {renderClickPulse("A")}
                   {renderFloatingStickers("A")}
                   {renderFloatingImages()}
 
@@ -9458,6 +9671,7 @@ export default function WorksheetStudio() {
                           data-sheet-inner="B"
                           className="print-inner-content relative w-full"
                         >
+                        {renderClickPulse("B")}
                         {renderFloatingStickers("B")}
                         {renderFloatingImages("B")}
 
