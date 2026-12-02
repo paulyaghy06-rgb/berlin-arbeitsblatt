@@ -941,7 +941,7 @@ export default function WorksheetStudio() {
               top: `${obj.floatY ?? 45}mm`,
               width: `${pct}%`,
             }}
-            className="group absolute z-25 select-none cursor-grab active:cursor-grabbing"
+            className="group absolute z-25 select-none touch-none cursor-grab active:cursor-grabbing"
           >
             {/* SCHWEBENDE OBJEKT-TOOLBAR */}
             <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-9 left-0 z-30 flex flex-wrap items-center gap-1 bg-white/98 border border-slate-200 shadow-md rounded-lg px-1.5 py-1 text-[10px] whitespace-nowrap">
@@ -1755,26 +1755,53 @@ export default function WorksheetStudio() {
   const [selectedStickerId, setSelectedStickerId] = useState<string | null>(null);
   const dragStickerRef = useRef<{
     id: string;
-    startClientX: number;
-    startClientY: number;
-    origX: number;
-    origYMm: number;
-    innerWidth: number;
+    grabOffsetX: number;
+    grabOffsetY: number;
+    sheet: "A" | "B";
   } | null>(null);
 
   useEffect(() => {
     const onPointerMove = (e: PointerEvent) => {
       const drag = dragStickerRef.current;
-      if (!drag || drag.innerWidth <= 0) return;
+      if (!drag) return;
+      const centerX = e.clientX - drag.grabOffsetX;
+      const centerY = e.clientY - drag.grabOffsetY;
+      const sheetAEl = document.querySelector<HTMLElement>('[data-sheet-inner="A"]');
+      const sheetBEl = document.querySelector<HTMLElement>('[data-sheet-inner="B"]');
+      let targetSheet: "A" | "B" = drag.sheet;
+      let targetEl = targetSheet === "B" && sheetBEl ? sheetBEl : sheetAEl;
+
+      if (sheetAEl && sheetBEl) {
+        const sheetBCard =
+          sheetBEl.closest(".print-sheet")?.getBoundingClientRect() ||
+          sheetBEl.getBoundingClientRect();
+        if (centerY >= sheetBCard.top - 10) {
+          targetSheet = "B";
+          targetEl = sheetBEl;
+        } else {
+          targetSheet = "A";
+          targetEl = sheetAEl;
+        }
+      }
+      if (!targetEl) return;
+      const targetRect = targetEl.getBoundingClientRect();
+      if (targetRect.width <= 0) return;
+
       const pxPerMm = 96 / 25.4;
-      const dxPct = ((e.clientX - drag.startClientX) / drag.innerWidth) * 100;
-      const dyMm = (e.clientY - drag.startClientY) / pxPerMm;
-      const nextX = Math.max(2, Math.min(98, drag.origX + dxPct));
-      const nextYMm = Math.max(4, Math.min(540, +(drag.origYMm + dyMm).toFixed(2)));
+      const maxYMm = sheetBEl ? 270 : 540;
+      const nextX = Math.max(
+        2,
+        Math.min(98, +(((centerX - targetRect.left) / targetRect.width) * 100).toFixed(2))
+      );
+      const nextYMm = Math.max(
+        4,
+        Math.min(maxYMm, +((centerY - targetRect.top) / pxPerMm).toFixed(2))
+      );
+      drag.sheet = targetSheet;
       setFloatingStickers((prev) =>
         prev.map((st) =>
           st.id === drag.id
-            ? { ...st, x: nextX, y: (nextYMm / 269) * 100, yMm: nextYMm }
+            ? { ...st, sheet: targetSheet, x: nextX, y: (nextYMm / 269) * 100, yMm: nextYMm }
             : st
         )
       );
@@ -1822,7 +1849,7 @@ export default function WorksheetStudio() {
     pushUndoSnapshot();
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const nextX = Math.min(94, st.x + 5);
-    const nextYMm = Math.min(530, +(st.yMm + 8).toFixed(2));
+    const nextYMm = Math.min(worksheet?.isPartnerarbeit ? 265 : 530, +(st.yMm + 8).toFixed(2));
     setFloatingStickers((prev) => [
       ...prev,
       { ...st, id, x: nextX, y: (nextYMm / 269) * 100, yMm: nextYMm },
@@ -1849,6 +1876,7 @@ export default function WorksheetStudio() {
       return (
         <div
           key={st.id}
+          data-sticker-id={st.id}
           onPointerDown={(e) => {
             const innerEl = e.currentTarget.closest(".print-inner-content") as HTMLElement | null;
             if (!innerEl) return;
@@ -1856,13 +1884,14 @@ export default function WorksheetStudio() {
             setSelectedStickerId(st.id);
             const rect = innerEl.getBoundingClientRect();
             const currentYMm = typeof st.yMm === "number" ? st.yMm : (st.y / 100) * 269;
+            const pxPerMm = 96 / 25.4;
+            const stickerCenterX = rect.left + (st.x / 100) * rect.width;
+            const stickerCenterY = rect.top + currentYMm * pxPerMm;
             dragStickerRef.current = {
               id: st.id,
-              startClientX: e.clientX,
-              startClientY: e.clientY,
-              origX: st.x,
-              origYMm: currentYMm,
-              innerWidth: rect.width,
+              grabOffsetX: e.clientX - stickerCenterX,
+              grabOffsetY: e.clientY - stickerCenterY,
+              sheet: st.sheet,
             };
           }}
           style={{
@@ -1870,7 +1899,7 @@ export default function WorksheetStudio() {
             top: `${typeof st.yMm === "number" ? st.yMm : (st.y / 100) * 269}mm`,
             transform: `translate(-50%, -50%) rotate(${st.rotation}deg) scale(${st.scale})`,
           }}
-          className={`group absolute z-30 cursor-grab active:cursor-grabbing select-none rounded-xl p-1 transition-shadow ${
+          className={`group absolute z-30 cursor-grab active:cursor-grabbing select-none touch-none rounded-xl p-1 transition-shadow ${
             isSelected ? "ring-2 ring-[#3B38F2]/60 bg-white/30 print:ring-0 print:bg-transparent" : ""
           }`}
         >
@@ -1938,6 +1967,25 @@ export default function WorksheetStudio() {
                 }`}
               >
                 {st.outlineOnly ? "◯" : "●"}
+              </button>
+            )}
+            {worksheet?.isPartnerarbeit && worksheet.partnerB && (
+              <button
+                type="button"
+                onClick={() => {
+                  pushUndoSnapshot();
+                  const nextSheet = st.sheet === "A" ? "B" : "A";
+                  const clampedYMm = Math.min(250, st.yMm);
+                  updateFloatingSticker(st.id, {
+                    sheet: nextSheet,
+                    yMm: clampedYMm,
+                    y: (clampedYMm / 269) * 100,
+                  });
+                }}
+                title={st.sheet === "A" ? "Auf Partner B verschieben" : "Auf Partner A verschieben"}
+                className="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-[#3B38F2] font-semibold cursor-pointer"
+              >
+                → {st.sheet === "A" ? "B" : "A"}
               </button>
             )}
             <button
@@ -7932,14 +7980,34 @@ export default function WorksheetStudio() {
                   onPrint={() => window.print()}
                   onInsertImageFile={handleInsertImageFile}
                   onAddSheetObject={addSheetObject}
-                  onClickDecoItem={(item) =>
+                  onClickDecoItem={(item) => {
+                    let targetSheet: "A" | "B" = "A";
+                    if (worksheet.isPartnerarbeit && worksheet.partnerB) {
+                      const focusedIsB = Boolean(
+                        focusedTextBlock &&
+                          (focusedTextBlock.kind === "subtitleB" ||
+                            focusedTextBlock.kind === "titleB" ||
+                            focusedTextBlock.kind === "materialB" ||
+                            focusedTextBlock.kind === "taskB")
+                      );
+                      const sheetBEl = document.querySelector<HTMLElement>('[data-sheet-inner="B"]');
+                      const sheetBInView =
+                        sheetBEl &&
+                        sheetBEl.getBoundingClientRect().top < window.innerHeight * 0.55;
+                      if (focusedIsB || sheetBInView) {
+                        targetSheet = "B";
+                      }
+                    }
+                    const sheetStickersCount = floatingStickers.filter(
+                      (s) => s.sheet === targetSheet
+                    ).length;
                     addFloatingSticker(
                       item,
-                      "A",
-                      84 - (floatingStickers.length % 3) * 6,
-                      26 + (floatingStickers.length % 6) * 32
-                    )
-                  }
+                      targetSheet,
+                      84 - (sheetStickersCount % 3) * 6,
+                      26 + (sheetStickersCount % 6) * 32
+                    );
+                  }}
                   editPrompt={editPrompt}
                   onChangeEditPrompt={setEditPrompt}
                   isEditingSheet={isEditingSheet}
@@ -8048,6 +8116,26 @@ export default function WorksheetStudio() {
                       setFocusedTextBlock(null);
                     }
                   }}
+                  onDragOver={(e) => {
+                    if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "copy";
+                    }
+                  }}
+                  onDrop={(e) => {
+                    const raw = e.dataTransfer.getData("application/lehrreich-deco");
+                    if (!raw) return;
+                    e.preventDefault();
+                    const innerEl = innerContentRefA.current || e.currentTarget;
+                    const rect = innerEl.getBoundingClientRect();
+                    const pxPerMm = 96 / 25.4;
+                    const maxYMm = worksheet.isPartnerarbeit ? 270 : 540;
+                    const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
+                    const yMm = Math.max(4, Math.min(maxYMm, (e.clientY - rect.top) / pxPerMm));
+                    try {
+                      addFloatingSticker(JSON.parse(raw), "A", x, yMm);
+                    } catch {}
+                  }}
                   data-text-colored={textColorKey !== "schwarz" ? "true" : "false"}
                   data-font-size={fontSizeMode}
                   data-line-height={lineHeightMode}
@@ -8063,24 +8151,7 @@ export default function WorksheetStudio() {
                 >
                   <div
                     ref={innerContentRefA}
-                    onDragOver={(e) => {
-                      if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
-                        e.preventDefault();
-                        e.dataTransfer.dropEffect = "copy";
-                      }
-                    }}
-                    onDrop={(e) => {
-                      const raw = e.dataTransfer.getData("application/lehrreich-deco");
-                      if (!raw) return;
-                      e.preventDefault();
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      const pxPerMm = 96 / 25.4;
-                      const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
-                      const yMm = Math.max(4, Math.min(540, (e.clientY - rect.top) / pxPerMm));
-                      try {
-                        addFloatingSticker(JSON.parse(raw), "A", x, yMm);
-                      } catch {}
-                    }}
+                    data-sheet-inner="A"
                     className="print-inner-content relative w-full"
                   >
                   {!worksheet.isPartnerarbeit &&
@@ -9162,6 +9233,27 @@ export default function WorksheetStudio() {
                             setFocusedTextBlock(null);
                           }
                         }}
+                        onDragOver={(e) => {
+                          if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = "copy";
+                          }
+                        }}
+                        onDrop={(e) => {
+                          const raw = e.dataTransfer.getData("application/lehrreich-deco");
+                          if (!raw) return;
+                          e.preventDefault();
+                          const innerEl =
+                            e.currentTarget.querySelector<HTMLElement>('[data-sheet-inner="B"]') ||
+                            e.currentTarget;
+                          const rect = innerEl.getBoundingClientRect();
+                          const pxPerMm = 96 / 25.4;
+                          const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
+                          const yMm = Math.max(4, Math.min(270, (e.clientY - rect.top) / pxPerMm));
+                          try {
+                            addFloatingSticker(JSON.parse(raw), "B", x, yMm);
+                          } catch {}
+                        }}
                         data-text-colored={textColorKey !== "schwarz" ? "true" : "false"}
                         data-font-size={fontSizeMode}
                         data-line-height={lineHeightMode}
@@ -9176,24 +9268,7 @@ export default function WorksheetStudio() {
                         } shadow-lg border border-slate-200 text-slate-900 ${fontClass}`}
                       >
                         <div
-                          onDragOver={(e) => {
-                            if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
-                              e.preventDefault();
-                              e.dataTransfer.dropEffect = "copy";
-                            }
-                          }}
-                          onDrop={(e) => {
-                            const raw = e.dataTransfer.getData("application/lehrreich-deco");
-                            if (!raw) return;
-                            e.preventDefault();
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            const pxPerMm = 96 / 25.4;
-                            const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
-                            const yMm = Math.max(4, Math.min(540, (e.clientY - rect.top) / pxPerMm));
-                            try {
-                              addFloatingSticker(JSON.parse(raw), "B", x, yMm);
-                            } catch {}
-                          }}
+                          data-sheet-inner="B"
                           className="print-inner-content relative w-full"
                         >
                         {renderFloatingStickers("B")}
