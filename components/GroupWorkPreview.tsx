@@ -70,6 +70,10 @@ type GroupWorkPreviewProps = {
   onUpdateGroupTaskText: (groupIdx: number, taskIdx: number, nextText: string) => void;
   onAdjustGroupTaskLines: (groupIdx: number, taskIdx: number, delta: number) => void;
   onUpdateSicherung: (patch: Partial<GroupSicherungData>) => void;
+  onSheetPointerDown?: (e: React.PointerEvent, sheetKey: string) => void;
+  onSheetDropDeco?: (e: React.DragEvent, sheetKey: string) => void;
+  renderSheetOverlays?: (sheetKey: string) => React.ReactNode;
+  renderSheetInsertedObjects?: (sheetKey: string) => React.ReactNode;
 };
 
 export default function GroupWorkPreview({
@@ -101,6 +105,10 @@ export default function GroupWorkPreview({
   onUpdateGroupTaskText,
   onAdjustGroupTaskLines,
   onUpdateSicherung,
+  onSheetPointerDown,
+  onSheetDropDeco,
+  renderSheetOverlays,
+  renderSheetInsertedObjects,
 }: GroupWorkPreviewProps) {
   const printOnlyTarget = (target: string) => {
     if (typeof window === "undefined") return;
@@ -191,6 +199,14 @@ export default function GroupWorkPreview({
               data-print-section={groupTarget}
               data-font-size={fontSizeMode}
               data-text-colored={textColorKey !== "schwarz" ? "true" : "false"}
+              onPointerDown={(e) => onSheetPointerDown?.(e, groupTarget)}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                }
+              }}
+              onDrop={(e) => onSheetDropDeco?.(e, groupTarget)}
               style={
                 {
                   backgroundColor: activePaperHex,
@@ -198,10 +214,12 @@ export default function GroupWorkPreview({
                   "--sheet-text": activeTextHex,
                 } as React.CSSProperties
               }
-              className={`print-sheet ${
+              className={`print-sheet relative ${
                 gIdx > 0 ? "print-page-break print:break-before-page" : ""
               } w-full md:w-[210mm] md:shrink-0 min-h-[297mm] p-4 sm:py-[11mm] sm:px-[14mm] shadow-lg border border-slate-200 print:shadow-none print:border-none print:min-h-0 ${fontClass}`}
             >
+              <div data-sheet-inner={groupTarget} className="print-inner-content relative w-full">
+              {renderSheetOverlays?.(groupTarget)}
               {renderSchoolHeader()}
 
               {/* KOPFZEILE GRUPPE */}
@@ -344,6 +362,8 @@ export default function GroupWorkPreview({
                 </div>
               )}
 
+              {renderSheetInsertedObjects?.(groupTarget)}
+
               {/* LEITFRAGEN / AUFGABEN DER GRUPPE */}
               <div className={compactMode ? "space-y-2.5" : "space-y-4"}>
                 {(group.aufgaben || []).map((aufg, tIdx) => (
@@ -446,6 +466,7 @@ export default function GroupWorkPreview({
                   </div>
                 </div>
               </div>
+              </div>
             </div>
           </React.Fragment>
         );
@@ -476,6 +497,14 @@ export default function GroupWorkPreview({
             data-print-section="sicherung"
             data-font-size={fontSizeMode}
             data-text-colored={textColorKey !== "schwarz" ? "true" : "false"}
+            onPointerDown={(e) => onSheetPointerDown?.(e, "sicherung")}
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "copy";
+              }
+            }}
+            onDrop={(e) => onSheetDropDeco?.(e, "sicherung")}
             style={
               {
                 backgroundColor: activePaperHex,
@@ -483,8 +512,10 @@ export default function GroupWorkPreview({
                 "--sheet-text": activeTextHex,
               } as React.CSSProperties
             }
-            className={`print-sheet print-page-break print:break-before-page w-full md:w-[210mm] md:shrink-0 min-h-[297mm] p-4 sm:py-[11mm] sm:px-[14mm] shadow-lg border border-slate-200 print:shadow-none print:border-none print:min-h-0 ${fontClass}`}
+            className={`print-sheet relative print-page-break print:break-before-page w-full md:w-[210mm] md:shrink-0 min-h-[297mm] p-4 sm:py-[11mm] sm:px-[14mm] shadow-lg border border-slate-200 print:shadow-none print:border-none print:min-h-0 ${fontClass}`}
           >
+            <div data-sheet-inner="sicherung" className="print-inner-content relative w-full">
+            {renderSheetOverlays?.("sicherung")}
             {renderSchoolHeader()}
 
             <div
@@ -540,6 +571,8 @@ export default function GroupWorkPreview({
               </p>
             </div>
 
+            {renderSheetInsertedObjects?.("sicherung")}
+
             <table className="w-full border-collapse border border-slate-400 text-xs">
               <thead>
                 <tr
@@ -587,6 +620,7 @@ export default function GroupWorkPreview({
                 <div className="border-b border-slate-300 h-4" />
                 <div className="border-b border-slate-300 h-4" />
               </div>
+            </div>
             </div>
           </div>
         </>

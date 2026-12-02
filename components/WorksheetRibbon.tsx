@@ -919,8 +919,8 @@ export default function WorksheetRibbon({
             </div>
           )}
 
-          <p className="text-[10px] text-slate-400 flex items-center justify-between">
-            <span>Tipp: Elemente anklicken oder per Drag & Drop direkt auf das Arbeitsblatt ziehen.</span>
+          <p className="text-[10px] text-slate-400 flex items-center justify-between gap-2 flex-wrap">
+            <span>Tipp: Zuerst auf die gewünschte Stelle im Blatt klicken (klappt auch auf Blatt B & in Gruppen) – neue Elemente landen genau dort.</span>
             <span>Auf dem Blatt: Größe, Drehung, Farbe & Umriss änderbar</span>
           </p>
         </div>

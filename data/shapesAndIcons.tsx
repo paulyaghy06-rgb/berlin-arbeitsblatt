@@ -84,7 +84,7 @@ export interface DecoItemDef {
 
 export interface FloatingSticker {
   id: string;
-  sheet: "A" | "B";
+  sheet: string;
   kind: FloatingItemKind;
   icon: string;
   label: string;

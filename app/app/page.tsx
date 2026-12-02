@@ -110,6 +110,7 @@ import {
 
 interface InsertedObject {
   id: string;
+  sheet?: string;
   type: InsertedObjectType;
   title: string;
   imageUrl?: string;
@@ -670,20 +671,158 @@ export default function WorksheetStudio() {
   const [compactPrint, setCompactPrint] = useState<boolean>(true);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const innerContentRefA = useRef<HTMLDivElement | null>(null);
+  const lastSheetClickRef = useRef<{
+    sheet: string;
+    xPct: number;
+    yMm: number;
+    afterTask?: number;
+    seq: number;
+  } | null>(null);
   const [pageMetrics, setPageMetrics] = useState<{ totalPages: number; breakPositionsPx: number[] }>({
     totalPages: 1,
     breakPositionsPx: [],
   });
 
+  const recordSheetPointerDown = (e: React.PointerEvent, sheetKey: string) => {
+    setSelectedStickerId(null);
+    const target = e.target as HTMLElement;
+    if (!target.closest("[contenteditable='true'], [data-inline-format-bar]")) {
+      setFocusedTextBlock(null);
+    }
+    if (
+      target.closest(
+        "button, select, input, [data-sticker-id], [data-floating-obj], [data-spacing-handle], [data-inline-format-bar], [data-resize-handle]"
+      )
+    ) {
+      return;
+    }
+    const sheetCard = e.currentTarget as HTMLElement;
+    const innerEl =
+      sheetCard.querySelector<HTMLElement>(`[data-sheet-inner="${sheetKey}"]`) || sheetCard;
+    const rect = innerEl.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const pxPerMm = 96 / 25.4;
+    const allSheetsCount = document.querySelectorAll("[data-sheet-inner]").length;
+    const maxYMm = allSheetsCount > 1 ? 265 : 530;
+    const xPct = Math.max(
+      6,
+      Math.min(94, +(((e.clientX - rect.left) / rect.width) * 100).toFixed(2))
+    );
+    const yMm = Math.max(8, Math.min(maxYMm, +((e.clientY - rect.top) / pxPerMm).toFixed(2)));
+
+    // Ermittle für in-flow-Objekte (Bilder, Boxen), nach welcher Aufgabe geklickt wurde
+    let afterTask: number | undefined;
+    const taskEl = target.closest("[data-task-num]") as HTMLElement | null;
+    if (taskEl && taskEl.dataset.taskNum) {
+      const n = Number(taskEl.dataset.taskNum);
+      if (!Number.isNaN(n)) afterTask = n;
+    } else {
+      const taskNodes = Array.from(innerEl.querySelectorAll<HTMLElement>("[data-task-num]"));
+      if (taskNodes.length > 0) {
+        const firstTop = taskNodes[0].getBoundingClientRect().top;
+        if (e.clientY < firstTop - 16) {
+          afterTask = yMm < 58 ? -1 : 0;
+        } else {
+          let lastAbove = 0;
+          for (const node of taskNodes) {
+            const nr = node.getBoundingClientRect();
+            const n = Number(node.dataset.taskNum);
+            if (!Number.isNaN(n) && e.clientY >= nr.top - 10) {
+              lastAbove = n;
+            }
+          }
+          afterTask = lastAbove;
+        }
+      }
+    }
+
+    lastSheetClickRef.current = { sheet: sheetKey, xPct, yMm, afterTask, seq: 0 };
+  };
+
+  const resolveInsertTarget = (forSticker: boolean) => {
+    const allInners =
+      typeof document !== "undefined"
+        ? Array.from(document.querySelectorAll<HTMLElement>("[data-sheet-inner]"))
+        : [];
+    const mountedKeys = allInners
+      .map((el) => el.dataset.sheetInner)
+      .filter((k): k is string => Boolean(k));
+    const maxYMm = mountedKeys.length > 1 ? 265 : 530;
+
+    const last = lastSheetClickRef.current;
+    if (last && mountedKeys.includes(last.sheet)) {
+      const seq = last.seq;
+      if (forSticker) {
+        last.seq = seq + 1;
+      }
+      const xPct = Math.max(6, Math.min(94, +(last.xPct + (seq % 3) * 5).toFixed(2)));
+      const yMm = Math.max(8, Math.min(maxYMm, +(last.yMm + Math.floor(seq / 3) * 12 + (seq % 3) * 6).toFixed(2)));
+      return {
+        sheet: last.sheet,
+        xPct,
+        yMm,
+        afterTask: last.afterTask,
+      };
+    }
+
+    // Fallback: aktuell sichtbarstes Blatt im Viewport bestimmen (funktioniert für alle 4 Modi!)
+    let visibleSheet = mountedKeys[0] || (worksheet?.isGruppenarbeit ? "group-1" : "A");
+    if (typeof window !== "undefined" && allInners.length > 1) {
+      const viewportMid = window.innerHeight * 0.45;
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (const el of allInners) {
+        const key = el.dataset.sheetInner;
+        if (!key) continue;
+        const cardRect = (el.closest(".print-sheet") || el).getBoundingClientRect();
+        if (cardRect.bottom < 80 || cardRect.top > window.innerHeight - 40) continue;
+        const cardMid = (cardRect.top + cardRect.bottom) / 2;
+        const dist = Math.abs(cardMid - viewportMid);
+        if (dist < bestDist) {
+          bestDist = dist;
+          visibleSheet = key;
+        }
+      }
+    }
+
+    const existingOnSheet = floatingStickers.filter((s) => (s.sheet || "A") === visibleSheet).length;
+    return {
+      sheet: visibleSheet,
+      xPct: 82 - (existingOnSheet % 3) * 6,
+      yMm: Math.min(maxYMm, 34 + (existingOnSheet % 6) * 28),
+      afterTask: undefined as number | undefined,
+    };
+  };
+
+  const handleDropDecoOnSheet = (e: React.DragEvent, sheetKey: string) => {
+    const raw = e.dataTransfer.getData("application/lehrreich-deco");
+    if (!raw) return;
+    e.preventDefault();
+    const cardEl = e.currentTarget as HTMLElement;
+    const innerEl =
+      cardEl.querySelector<HTMLElement>(`[data-sheet-inner="${sheetKey}"]`) || cardEl;
+    const rect = innerEl.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const pxPerMm = 96 / 25.4;
+    const allSheetsCount = document.querySelectorAll("[data-sheet-inner]").length;
+    const maxYMm = allSheetsCount > 1 ? 265 : 530;
+    const x = Math.max(4, Math.min(96, +(((e.clientX - rect.left) / rect.width) * 100).toFixed(2)));
+    const yMm = Math.max(6, Math.min(maxYMm, +((e.clientY - rect.top) / pxPerMm).toFixed(2)));
+    try {
+      addFloatingSticker(JSON.parse(raw), sheetKey, x, yMm);
+    } catch {}
+  };
+
   const addSheetObject = (type: InsertedObjectType, title: string) => {
+    const target = resolveInsertTarget(false);
     pushUndoSnapshot();
     setInsertedObjects((prev) => [
       ...prev,
       {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        sheet: target.sheet,
         type,
         title,
-        afterTask: 0,
+        afterTask: typeof target.afterTask === "number" ? target.afterTask : 0,
         placement: "top",
       },
     ]);
@@ -709,10 +848,13 @@ export default function WorksheetStudio() {
   };
 
   const moveSheetObject = (id: string, direction: "up" | "down") => {
-    const maxTask = worksheet?.aufgaben?.length || 0;
     setInsertedObjects((prev) =>
       prev.map((o) => {
         if (o.id !== id) return o;
+        const maxTask =
+          o.sheet === "B"
+            ? worksheet?.partnerB?.aufgaben?.length || 0
+            : worksheet?.aufgaben?.length || 0;
         const currentPos = typeof o.afterTask === "number" ? o.afterTask : o.placement === "top" ? 0 : maxTask;
         const nextPos = direction === "up" ? Math.max(-1, currentPos - 1) : Math.min(maxTask, currentPos + 1);
         return { ...o, afterTask: nextPos, placement: nextPos <= 0 ? "top" : "bottom" };
@@ -746,7 +888,10 @@ export default function WorksheetStudio() {
   ) => {
     e.preventDefault();
     e.stopPropagation();
-    const containerEl = innerContentRefA.current || sheetRef.current;
+    const containerEl =
+      (e.currentTarget.closest("[data-sheet-inner]") as HTMLElement | null) ||
+      innerContentRefA.current ||
+      sheetRef.current;
     const containerWidth = containerEl ? containerEl.getBoundingClientRect().width : 660;
     const startX = e.clientX;
     const startPct = getImageWidthPct(obj);
@@ -898,22 +1043,56 @@ export default function WorksheetStudio() {
     }
     e.preventDefault();
     e.stopPropagation();
-    const containerEl = innerContentRefA.current;
+    const containerEl =
+      (e.currentTarget.closest("[data-sheet-inner]") as HTMLElement | null) ||
+      innerContentRefA.current;
     if (!containerEl) return;
     const rect = containerEl.getBoundingClientRect();
     const pxPerMm = 96 / 25.4;
-    const startX = e.clientX;
-    const startY = e.clientY;
     const origX = obj.floatX ?? 55;
     const origYMm = obj.floatY ?? 45;
+    const objLeftPx = rect.left + (origX / 100) * rect.width;
+    const objTopPx = rect.top + origYMm * pxPerMm;
+    const grabOffsetX = e.clientX - objLeftPx;
+    const grabOffsetY = e.clientY - objTopPx;
+    let currentSheet = obj.sheet || containerEl.dataset.sheetInner || "A";
 
     const onMove = (ev: PointerEvent) => {
-      const dxPct = ((ev.clientX - startX) / rect.width) * 100;
-      const dyMm = (ev.clientY - startY) / pxPerMm;
-      const nextX = Math.max(0, Math.min(85, Math.round((origX + dxPct) * 10) / 10));
-      const nextY = Math.max(0, Math.min(520, Math.round((origYMm + dyMm) * 10) / 10));
+      const nextLeftPx = ev.clientX - grabOffsetX;
+      const nextTopPx = ev.clientY - grabOffsetY;
+      const allInners = Array.from(document.querySelectorAll<HTMLElement>("[data-sheet-inner]"));
+      let targetEl: HTMLElement | null =
+        allInners.find((el) => el.dataset.sheetInner === currentSheet) || containerEl;
+      let targetSheet = currentSheet;
+
+      if (allInners.length > 1) {
+        for (const el of allInners) {
+          const cardRect = (el.closest(".print-sheet") || el).getBoundingClientRect();
+          if (ev.clientY >= cardRect.top - 10 && ev.clientY <= cardRect.bottom + 10) {
+            targetEl = el;
+            targetSheet = el.dataset.sheetInner || targetSheet;
+            break;
+          }
+        }
+      }
+      if (!targetEl) return;
+      const targetRect = targetEl.getBoundingClientRect();
+      if (targetRect.width <= 0) return;
+
+      const maxYMm = allInners.length > 1 ? 260 : 520;
+      const nextX = Math.max(
+        0,
+        Math.min(85, Math.round((((nextLeftPx - targetRect.left) / targetRect.width) * 100) * 10) / 10)
+      );
+      const nextY = Math.max(
+        0,
+        Math.min(maxYMm, Math.round(((nextTopPx - targetRect.top) / pxPerMm) * 10) / 10)
+      );
+      currentSheet = targetSheet;
       setInsertedObjects((prev) =>
-        prev.map((o) => (o.id === obj.id ? { ...o, floatX: nextX, floatY: nextY } : o))
+        prev.map((o) =>
+          o.id === obj.id ? { ...o, sheet: targetSheet, floatX: nextX, floatY: nextY } : o
+        )
       );
     };
     const onUp = () => {
@@ -924,9 +1103,14 @@ export default function WorksheetStudio() {
     window.addEventListener("pointerup", onUp);
   };
 
-  const renderFloatingImages = () =>
+  const renderFloatingImages = (sheetKey = "A") =>
     insertedObjects
-      .filter((o) => o.imageFloat && (o.type !== "bild" || Boolean(o.imageUrl)))
+      .filter(
+        (o) =>
+          (o.sheet || "A") === sheetKey &&
+          o.imageFloat &&
+          (o.type !== "bild" || Boolean(o.imageUrl))
+      )
       .map((obj) => {
         const isImage = obj.type === "bild";
         const pct = getImageWidthPct(obj);
@@ -1043,6 +1227,7 @@ export default function WorksheetStudio() {
       return;
     }
     try {
+      const target = resolveInsertTarget(false);
       const compressed = await compressImageFile(file, {
         maxDim: 1400,
         quality: 0.84,
@@ -1053,6 +1238,7 @@ export default function WorksheetStudio() {
         ...prev,
         {
           id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          sheet: target.sheet,
           type: "bild",
           title: file.name.replace(/\.[^.]+$/, ""),
           imageUrl: compressed.dataUrl,
@@ -1061,7 +1247,7 @@ export default function WorksheetStudio() {
           imageShape: "rounded",
           imageAlign: "center",
           imageFloat: false,
-          afterTask: -1,
+          afterTask: typeof target.afterTask === "number" ? target.afterTask : -1,
           placement: "top",
         },
       ]);
@@ -1071,13 +1257,27 @@ export default function WorksheetStudio() {
     }
   };
 
+  const renderGroupSheetInsertedObjects = (sheetKey: string) => {
+    const objs = insertedObjects.filter((o) => !o.imageFloat && o.sheet === sheetKey);
+    if (objs.length === 0) return null;
+    return (
+      <div className={compactMode ? "mb-3 space-y-2" : "mb-4 space-y-2.5"}>
+        {objs.map((obj, idx) => renderSingleInsertedObject(obj, idx, objs.length))}
+      </div>
+    );
+  };
+
   const renderSingleInsertedObject = (obj: InsertedObject, idx: number, listLength: number) => {
+    const objSheet = obj.sheet || "A";
+    const isTaskSheet = objSheet === "A" || objSheet === "B";
+    const sheetTasks =
+      objSheet === "B" ? worksheet?.partnerB?.aufgaben || [] : worksheet?.aufgaben || [];
     const currentPos =
       typeof obj.afterTask === "number"
         ? obj.afterTask
         : obj.placement === "top"
         ? 0
-        : worksheet?.aufgaben?.length || 0;
+        : sheetTasks.length;
     const isImage = obj.type === "bild";
     const imgPct = getImageWidthPct(obj);
     const imgShape = obj.imageShape || "rounded";
@@ -1109,38 +1309,42 @@ export default function WorksheetStudio() {
           "absolute -top-3.5 left-2 z-20"
         )}
         <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute -top-2 right-2 flex flex-wrap items-center gap-1 bg-white/98 p-1 rounded-lg border border-slate-200 shadow-md transition z-20">
-          <select
-            value={currentPos}
-            onChange={(e) => setObjectAfterTask(obj.id, Number(e.target.value))}
-            title="Position auf dem Arbeitsblatt wählen"
-            className="px-1.5 py-0.5 rounded bg-indigo-50 text-[#3B38F2] text-[10px] font-semibold border border-indigo-100 focus:outline-none cursor-pointer"
-          >
-            <option value={-1}>Ganz oben (über Text/Material)</option>
-            <option value={0}>Vor Aufgabe 1</option>
-            {(worksheet?.aufgaben || []).map((a) => (
-              <option key={a.nummer} value={a.nummer}>
-                Nach Aufgabe {a.nummer}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => moveSheetObject(obj.id, "up")}
-            disabled={currentPos <= -1}
-            title="Eine Position höher schieben"
-            className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold disabled:opacity-30 cursor-pointer"
-          >
-            ↑
-          </button>
-          <button
-            type="button"
-            onClick={() => moveSheetObject(obj.id, "down")}
-            disabled={currentPos >= (worksheet?.aufgaben?.length || 0)}
-            title="Eine Position tiefer schieben"
-            className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold disabled:opacity-30 cursor-pointer"
-          >
-            ↓
-          </button>
+          {isTaskSheet && (
+            <>
+              <select
+                value={currentPos}
+                onChange={(e) => setObjectAfterTask(obj.id, Number(e.target.value))}
+                title="Position auf dem Arbeitsblatt wählen"
+                className="px-1.5 py-0.5 rounded bg-indigo-50 text-[#3B38F2] text-[10px] font-semibold border border-indigo-100 focus:outline-none cursor-pointer"
+              >
+                <option value={-1}>Ganz oben (über Text/Material)</option>
+                <option value={0}>Vor Aufgabe 1</option>
+                {sheetTasks.map((a) => (
+                  <option key={a.nummer} value={a.nummer}>
+                    Nach Aufgabe {a.nummer}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => moveSheetObject(obj.id, "up")}
+                disabled={currentPos <= -1}
+                title="Eine Position höher schieben"
+                className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold disabled:opacity-30 cursor-pointer"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                onClick={() => moveSheetObject(obj.id, "down")}
+                disabled={currentPos >= sheetTasks.length}
+                title="Eine Position tiefer schieben"
+                className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold disabled:opacity-30 cursor-pointer"
+              >
+                ↓
+              </button>
+            </>
+          )}
           {isImage && (
             <>
               <span className="text-slate-200">|</span>
@@ -1212,7 +1416,9 @@ export default function WorksheetStudio() {
             type="button"
             onClick={(e) => {
               const objEl = e.currentTarget.closest("[data-inserted-obj]") as HTMLElement | null;
-              const innerEl = innerContentRefA.current;
+              const innerEl =
+                (objEl?.closest("[data-sheet-inner]") as HTMLElement | null) ||
+                innerContentRefA.current;
               const pxPerMm = 96 / 25.4;
               const fallbackX =
                 imgAlign === "left"
@@ -1757,7 +1963,7 @@ export default function WorksheetStudio() {
     id: string;
     grabOffsetX: number;
     grabOffsetY: number;
-    sheet: "A" | "B";
+    sheet: string;
   } | null>(null);
 
   useEffect(() => {
@@ -1766,29 +1972,39 @@ export default function WorksheetStudio() {
       if (!drag) return;
       const centerX = e.clientX - drag.grabOffsetX;
       const centerY = e.clientY - drag.grabOffsetY;
-      const sheetAEl = document.querySelector<HTMLElement>('[data-sheet-inner="A"]');
-      const sheetBEl = document.querySelector<HTMLElement>('[data-sheet-inner="B"]');
-      let targetSheet: "A" | "B" = drag.sheet;
-      let targetEl = targetSheet === "B" && sheetBEl ? sheetBEl : sheetAEl;
+      const allInners = Array.from(document.querySelectorAll<HTMLElement>("[data-sheet-inner]"));
+      if (allInners.length === 0) return;
 
-      if (sheetAEl && sheetBEl) {
-        const sheetBCard =
-          sheetBEl.closest(".print-sheet")?.getBoundingClientRect() ||
-          sheetBEl.getBoundingClientRect();
-        if (centerY >= sheetBCard.top - 10) {
-          targetSheet = "B";
-          targetEl = sheetBEl;
-        } else {
-          targetSheet = "A";
-          targetEl = sheetAEl;
+      let targetSheet = drag.sheet;
+      let targetEl =
+        allInners.find((el) => el.dataset.sheetInner === targetSheet) || allInners[0];
+
+      if (allInners.length > 1) {
+        let bestEl = targetEl;
+        let bestDist = Number.POSITIVE_INFINITY;
+        for (const el of allInners) {
+          const cardRect = (el.closest(".print-sheet") || el).getBoundingClientRect();
+          if (centerY >= cardRect.top - 10 && centerY <= cardRect.bottom + 10) {
+            bestEl = el;
+            bestDist = 0;
+            break;
+          }
+          const dist = Math.min(Math.abs(centerY - cardRect.top), Math.abs(centerY - cardRect.bottom));
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestEl = el;
+          }
         }
+        targetEl = bestEl;
+        targetSheet = bestEl.dataset.sheetInner || targetSheet;
       }
+
       if (!targetEl) return;
       const targetRect = targetEl.getBoundingClientRect();
       if (targetRect.width <= 0) return;
 
       const pxPerMm = 96 / 25.4;
-      const maxYMm = sheetBEl ? 270 : 540;
+      const maxYMm = allInners.length > 1 ? 270 : 540;
       const nextX = Math.max(
         2,
         Math.min(98, +(((centerX - targetRect.left) / targetRect.width) * 100).toFixed(2))
@@ -1819,7 +2035,7 @@ export default function WorksheetStudio() {
 
   const addFloatingSticker = (
     item: Pick<DecoItemDef, "kind" | "icon" | "label" | "color">,
-    sheet: "A" | "B",
+    sheet: string,
     x: number,
     yMm: number
   ) => {
@@ -1849,7 +2065,8 @@ export default function WorksheetStudio() {
     pushUndoSnapshot();
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const nextX = Math.min(94, st.x + 5);
-    const nextYMm = Math.min(worksheet?.isPartnerarbeit ? 265 : 530, +(st.yMm + 8).toFixed(2));
+    const multiSheet = Boolean(worksheet?.isPartnerarbeit || worksheet?.isGruppenarbeit);
+    const nextYMm = Math.min(multiSheet ? 265 : 530, +(st.yMm + 8).toFixed(2));
     setFloatingStickers((prev) => [
       ...prev,
       { ...st, id, x: nextX, y: (nextYMm / 269) * 100, yMm: nextYMm },
@@ -1867,12 +2084,31 @@ export default function WorksheetStudio() {
     if (selectedStickerId === id) setSelectedStickerId(null);
   };
 
-  const renderFloatingStickers = (sheetKey: "A" | "B") => {
-    const items = floatingStickers.filter((st) => st.sheet === sheetKey);
+  const renderFloatingStickers = (sheetKey: string) => {
+    const items = floatingStickers.filter((st) => (st.sheet || "A") === sheetKey);
     if (items.length === 0) return null;
+    const availableSheets: Array<{ key: string; short: string }> = worksheet?.isGruppenarbeit
+      ? [
+          ...(worksheet.gruppen || []).map((g) => ({
+            key: `group-${g.nummer}`,
+            short: `Gr.${g.nummer}`,
+          })),
+          ...(worksheet.sicherung ? [{ key: "sicherung", short: "Sich." }] : []),
+        ]
+      : worksheet?.isPartnerarbeit && worksheet.partnerB
+      ? [
+          { key: "A", short: "A" },
+          { key: "B", short: "B" },
+        ]
+      : [];
     return items.map((st) => {
       const isSelected = selectedStickerId === st.id;
       const IconComp = st.kind === "icon" ? LUCIDE_ICON_MAP[st.icon] || Lightbulb : null;
+      const curSheetIdx = availableSheets.findIndex((s) => s.key === (st.sheet || "A"));
+      const nextSheetTarget =
+        availableSheets.length > 1
+          ? availableSheets[(curSheetIdx + 1 + availableSheets.length) % availableSheets.length]
+          : null;
       return (
         <div
           key={st.id}
@@ -1891,7 +2127,7 @@ export default function WorksheetStudio() {
               id: st.id,
               grabOffsetX: e.clientX - stickerCenterX,
               grabOffsetY: e.clientY - stickerCenterY,
-              sheet: st.sheet,
+              sheet: st.sheet || sheetKey,
             };
           }}
           style={{
@@ -1969,23 +2205,22 @@ export default function WorksheetStudio() {
                 {st.outlineOnly ? "◯" : "●"}
               </button>
             )}
-            {worksheet?.isPartnerarbeit && worksheet.partnerB && (
+            {nextSheetTarget && (
               <button
                 type="button"
                 onClick={() => {
                   pushUndoSnapshot();
-                  const nextSheet = st.sheet === "A" ? "B" : "A";
                   const clampedYMm = Math.min(250, st.yMm);
                   updateFloatingSticker(st.id, {
-                    sheet: nextSheet,
+                    sheet: nextSheetTarget.key,
                     yMm: clampedYMm,
                     y: (clampedYMm / 269) * 100,
                   });
                 }}
-                title={st.sheet === "A" ? "Auf Partner B verschieben" : "Auf Partner A verschieben"}
+                title={`Auf ${nextSheetTarget.short} verschieben`}
                 className="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-[#3B38F2] font-semibold cursor-pointer"
               >
-                → {st.sheet === "A" ? "B" : "A"}
+                → {nextSheetTarget.short}
               </button>
             )}
             <button
@@ -7981,32 +8216,8 @@ export default function WorksheetStudio() {
                   onInsertImageFile={handleInsertImageFile}
                   onAddSheetObject={addSheetObject}
                   onClickDecoItem={(item) => {
-                    let targetSheet: "A" | "B" = "A";
-                    if (worksheet.isPartnerarbeit && worksheet.partnerB) {
-                      const focusedIsB = Boolean(
-                        focusedTextBlock &&
-                          (focusedTextBlock.kind === "subtitleB" ||
-                            focusedTextBlock.kind === "titleB" ||
-                            focusedTextBlock.kind === "materialB" ||
-                            focusedTextBlock.kind === "taskB")
-                      );
-                      const sheetBEl = document.querySelector<HTMLElement>('[data-sheet-inner="B"]');
-                      const sheetBInView =
-                        sheetBEl &&
-                        sheetBEl.getBoundingClientRect().top < window.innerHeight * 0.55;
-                      if (focusedIsB || sheetBInView) {
-                        targetSheet = "B";
-                      }
-                    }
-                    const sheetStickersCount = floatingStickers.filter(
-                      (s) => s.sheet === targetSheet
-                    ).length;
-                    addFloatingSticker(
-                      item,
-                      targetSheet,
-                      84 - (sheetStickersCount % 3) * 6,
-                      26 + (sheetStickersCount % 6) * 32
-                    );
+                    const target = resolveInsertTarget(true);
+                    addFloatingSticker(item, target.sheet, target.xPct, target.yMm);
                   }}
                   editPrompt={editPrompt}
                   onChangeEditPrompt={setEditPrompt}
@@ -8103,39 +8314,29 @@ export default function WorksheetStudio() {
                         sicherung: { ...worksheet.sicherung, ...patch },
                       });
                     }}
+                    onSheetPointerDown={recordSheetPointerDown}
+                    onSheetDropDeco={handleDropDecoOnSheet}
+                    renderSheetOverlays={(sheetKey) => (
+                      <>
+                        {renderFloatingStickers(sheetKey)}
+                        {renderFloatingImages(sheetKey)}
+                      </>
+                    )}
+                    renderSheetInsertedObjects={renderGroupSheetInsertedObjects}
                   />
                 ) : (
                   <>
                 {/* DIN A4 BLATT (JEDES ELEMENT DIREKT EDITIERBAR) */}
                   <div
                   ref={sheetRef}
-                  onPointerDown={(e) => {
-                    setSelectedStickerId(null);
-                    const target = e.target as HTMLElement;
-                    if (!target.closest("[contenteditable='true'], [data-inline-format-bar]")) {
-                      setFocusedTextBlock(null);
-                    }
-                  }}
+                  onPointerDown={(e) => recordSheetPointerDown(e, "A")}
                   onDragOver={(e) => {
                     if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
                       e.preventDefault();
                       e.dataTransfer.dropEffect = "copy";
                     }
                   }}
-                  onDrop={(e) => {
-                    const raw = e.dataTransfer.getData("application/lehrreich-deco");
-                    if (!raw) return;
-                    e.preventDefault();
-                    const innerEl = innerContentRefA.current || e.currentTarget;
-                    const rect = innerEl.getBoundingClientRect();
-                    const pxPerMm = 96 / 25.4;
-                    const maxYMm = worksheet.isPartnerarbeit ? 270 : 540;
-                    const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
-                    const yMm = Math.max(4, Math.min(maxYMm, (e.clientY - rect.top) / pxPerMm));
-                    try {
-                      addFloatingSticker(JSON.parse(raw), "A", x, yMm);
-                    } catch {}
-                  }}
+                  onDrop={(e) => handleDropDecoOnSheet(e, "A")}
                   data-text-colored={textColorKey !== "schwarz" ? "true" : "false"}
                   data-font-size={fontSizeMode}
                   data-line-height={lineHeightMode}
@@ -8464,7 +8665,11 @@ export default function WorksheetStudio() {
                   {/* EINGEFÜGTE OBJEKTE / BILDER GANZ OBEN (ÜBER EINFÜHRUNGSTEXT / MATERIAL) */}
                   {(() => {
                     const aboveMaterialObjs = insertedObjects.filter(
-                      (o) => !o.imageFloat && typeof o.afterTask === "number" && o.afterTask < 0
+                      (o) =>
+                        (o.sheet || "A") === "A" &&
+                        !o.imageFloat &&
+                        typeof o.afterTask === "number" &&
+                        o.afterTask < 0
                     );
                     return aboveMaterialObjs.length > 0 ? (
                       <div
@@ -8785,6 +8990,7 @@ export default function WorksheetStudio() {
                     {(() => {
                       const topObjs = insertedObjects.filter(
                         (o) =>
+                          (o.sheet || "A") === "A" &&
                           !o.imageFloat &&
                           (typeof o.afterTask === "number"
                             ? o.afterTask
@@ -8820,6 +9026,7 @@ export default function WorksheetStudio() {
                       <div
                         key={`${aufg.nummer}-${idx}`}
                         data-task-idx={idx}
+                        data-task-num={aufg.nummer}
                         style={{ marginTop: `${computedMarginTop}px` }}
                         onDragOver={(e) => {
                           if (dragTaskIdx === null) return;
@@ -9072,7 +9279,7 @@ export default function WorksheetStudio() {
                         {(() => {
                           const maxT = worksheet.aufgaben.length;
                           const hereObjs = insertedObjects.filter((o) => {
-                            if (o.imageFloat) return false;
+                            if ((o.sheet || "A") !== "A" || o.imageFloat) return false;
                             const rawPos = typeof o.afterTask === "number" ? o.afterTask : 0;
                             const clamped = Math.min(maxT, Math.max(1, rawPos));
                             return rawPos > 0 && clamped === aufg.nummer;
@@ -9226,34 +9433,14 @@ export default function WorksheetStudio() {
 
                       {/* SEITE 2: BLATT B (PARTNER B) */}
                       <div
-                        onPointerDown={(e) => {
-                          setSelectedStickerId(null);
-                          const target = e.target as HTMLElement;
-                          if (!target.closest("[contenteditable='true'], [data-inline-format-bar]")) {
-                            setFocusedTextBlock(null);
-                          }
-                        }}
+                        onPointerDown={(e) => recordSheetPointerDown(e, "B")}
                         onDragOver={(e) => {
                           if (e.dataTransfer.types.includes("application/lehrreich-deco")) {
                             e.preventDefault();
                             e.dataTransfer.dropEffect = "copy";
                           }
                         }}
-                        onDrop={(e) => {
-                          const raw = e.dataTransfer.getData("application/lehrreich-deco");
-                          if (!raw) return;
-                          e.preventDefault();
-                          const innerEl =
-                            e.currentTarget.querySelector<HTMLElement>('[data-sheet-inner="B"]') ||
-                            e.currentTarget;
-                          const rect = innerEl.getBoundingClientRect();
-                          const pxPerMm = 96 / 25.4;
-                          const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
-                          const yMm = Math.max(4, Math.min(270, (e.clientY - rect.top) / pxPerMm));
-                          try {
-                            addFloatingSticker(JSON.parse(raw), "B", x, yMm);
-                          } catch {}
-                        }}
+                        onDrop={(e) => handleDropDecoOnSheet(e, "B")}
                         data-text-colored={textColorKey !== "schwarz" ? "true" : "false"}
                         data-font-size={fontSizeMode}
                         data-line-height={lineHeightMode}
@@ -9272,6 +9459,7 @@ export default function WorksheetStudio() {
                           className="print-inner-content relative w-full"
                         >
                         {renderFloatingStickers("B")}
+                        {renderFloatingImages("B")}
 
                         {schoolProfile.enabled &&
                           (schoolProfile.schoolName.trim() ||
@@ -9501,6 +9689,24 @@ export default function WorksheetStudio() {
                             </div>
                           </div>
                         )}
+
+                        {/* EINGEFÜGTE OBJEKTE / BILDER GANZ OBEN AUF BLATT B */}
+                        {(() => {
+                          const aboveMatB = insertedObjects.filter(
+                            (o) =>
+                              o.sheet === "B" &&
+                              !o.imageFloat &&
+                              typeof o.afterTask === "number" &&
+                              o.afterTask < 0
+                          );
+                          return aboveMatB.length > 0 ? (
+                            <div className={compactMode ? "mb-3 space-y-2" : "mb-4 space-y-2.5"}>
+                              {aboveMatB.map((obj, idx) =>
+                                renderSingleInsertedObject(obj, idx, aboveMatB.length)
+                              )}
+                            </div>
+                          ) : null;
+                        })()}
 
                         {/* MATERIAL BLATT B */}
                         {worksheet.partnerB.materialTyp === "tabelle" && worksheet.partnerB.tabelle?.spalten?.length ? (
@@ -9744,9 +9950,27 @@ export default function WorksheetStudio() {
                         {/* AUFGABEN BLATT B */}
                         <div>
                           {(() => {
+                            const topObjsB = insertedObjects.filter(
+                              (o) =>
+                                o.sheet === "B" &&
+                                !o.imageFloat &&
+                                (typeof o.afterTask === "number" ? o.afterTask : 0) === 0
+                            );
+                            return topObjsB.length > 0 ? (
+                              <div className={compactMode ? "mb-3 space-y-2" : "mb-4 space-y-2.5"}>
+                                {topObjsB.map((obj, idx) =>
+                                  renderSingleInsertedObject(obj, idx, topObjsB.length)
+                                )}
+                              </div>
+                            ) : null;
+                          })()}
+
+                          {(() => {
                             const baseTaskGapB =
                               spacingMode === "eng" ? 6 : spacingMode === "luftig" ? 24 : 14;
-                            return (worksheet.partnerB.aufgaben || []).map((aufg, idx) => {
+                            const tasksB = worksheet.partnerB.aufgaben || [];
+                            const maxTB = tasksB.length;
+                            return tasksB.map((aufg, idx) => {
                               const taskOffset = aufg.spacingTop ?? 0;
                               const computedMarginTop = (idx === 0 ? 0 : baseTaskGapB) + taskOffset;
                               const minOffset = idx === 0 ? -24 : -(baseTaskGapB + 14);
@@ -9754,6 +9978,7 @@ export default function WorksheetStudio() {
                               return (
                                 <div
                                   key={`pb-${aufg.nummer}-${idx}`}
+                                  data-task-num={aufg.nummer}
                                   style={{ marginTop: `${computedMarginTop}px` }}
                                   className={`group relative break-inside-avoid rounded-lg hover:bg-slate-50/60 -mx-2 px-2 py-1 transition ${
                                     activeSpacingDragId === dragId
@@ -9847,6 +10072,22 @@ export default function WorksheetStudio() {
                                       className="mt-1.5 border border-dashed border-slate-300 rounded-md"
                                     />
                                   )}
+
+                                  {(() => {
+                                    const hereObjsB = insertedObjects.filter((o) => {
+                                      if (o.sheet !== "B" || o.imageFloat) return false;
+                                      const rawPos = typeof o.afterTask === "number" ? o.afterTask : 0;
+                                      const clamped = Math.min(maxTB, Math.max(1, rawPos));
+                                      return rawPos > 0 && clamped === aufg.nummer;
+                                    });
+                                    return hereObjsB.length > 0 ? (
+                                      <div className="mt-3 space-y-3">
+                                        {hereObjsB.map((obj, oIdx) =>
+                                          renderSingleInsertedObject(obj, oIdx, hereObjsB.length)
+                                        )}
+                                      </div>
+                                    ) : null;
+                                  })()}
                                 </div>
                               );
                             });
