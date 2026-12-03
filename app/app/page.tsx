@@ -4364,7 +4364,7 @@ export default function WorksheetStudio() {
       isExam,
       headerBadge: isExam ? "Klassenarbeit / Test" : "Arbeitsblatt",
       fieldRight1: "Name: ______________________",
-      fieldRight2: "Datum: ____________",
+      fieldRight2: raw.isPartnerarbeit ? "Partner/in: ________________" : "Datum: ____________",
     },
   });
 
@@ -4850,7 +4850,7 @@ export default function WorksheetStudio() {
       isExam,
       headerBadge: isExam ? "Klassenarbeit / Test" : "Arbeitsblatt",
       fieldRight1: "Name: ______________________",
-      fieldRight2: "Datum: ____________",
+      fieldRight2: worksheet.isPartnerarbeit ? "Partner/in: ________________" : "Datum: ____________",
     };
     setWorksheet({
       ...worksheet,
@@ -5702,7 +5702,7 @@ export default function WorksheetStudio() {
         children: [
           new TextRun({ text: `${sheetFach} · ${sheetKlasse}`, bold: true, size: 20, color: accentHex }),
           new TextRun({
-            text: `          ${worksheet.meta?.fieldRight1 || "Name: ______________________"}   ${worksheet.meta?.fieldRight2 || "Datum: ____________"}`,
+            text: `          ${sheetFieldRight1}   ${sheetFieldRight2}`,
             size: 20,
             color: "64748B",
           }),
@@ -5927,7 +5927,7 @@ export default function WorksheetStudio() {
           children: [
             new TextRun({ text: `${sheetFach} · ${sheetKlasse} · Partner B`, bold: true, size: 20, color: accentHex }),
             new TextRun({
-              text: `          ${worksheet.meta?.fieldRight1 || "Name: ______________________"}   ${worksheet.meta?.fieldRight2 || "Datum: ____________"}`,
+              text: `          ${sheetFieldRight1}   ${sheetFieldRight2}`,
               size: 20,
               color: "64748B",
             }),
@@ -6114,7 +6114,9 @@ export default function WorksheetStudio() {
   const sheetHeaderBadge =
     worksheet?.meta?.headerBadge || (sheetIsExam ? "Klassenarbeit / Test" : "Arbeitsblatt");
   const sheetFieldRight1 = worksheet?.meta?.fieldRight1 || "Name: ______________________";
-  const sheetFieldRight2 = worksheet?.meta?.fieldRight2 || "Datum: ____________";
+  const sheetFieldRight2 =
+    worksheet?.meta?.fieldRight2 ||
+    (worksheet?.isPartnerarbeit ? "Partner/in: ________________" : "Datum: ____________");
 
   return (
     <div className="print-root min-h-screen bg-slate-100 text-slate-900 flex flex-col">
@@ -8717,6 +8719,7 @@ export default function WorksheetStudio() {
                       </div>
                       <div className="flex gap-6">
                         <span
+                          key={`meta-r1-a-${sheetFieldRight1}`}
                           contentEditable
                           suppressContentEditableWarning
                           onBlur={(e) => updateMetaField("fieldRight1", e.currentTarget.innerText)}
@@ -8725,12 +8728,13 @@ export default function WorksheetStudio() {
                           {sheetFieldRight1}
                         </span>
                         <span
+                          key={`meta-r2-a-${sheetFieldRight2}`}
                           contentEditable
                           suppressContentEditableWarning
                           onBlur={(e) => updateMetaField("fieldRight2", e.currentTarget.innerText)}
                           className="outline-none focus:bg-slate-100 px-1 rounded"
                         >
-                          {worksheet.isPartnerarbeit ? "Partner/in: ________________" : sheetFieldRight2}
+                          {sheetFieldRight2}
                         </span>
                       </div>
                     </div>
@@ -9746,8 +9750,24 @@ export default function WorksheetStudio() {
                             </span>
                           </div>
                           <div className="flex gap-6">
-                            <span>{sheetFieldRight1}</span>
-                            <span>{sheetFieldRight2}</span>
+                            <span
+                              key={`meta-r1-b-${sheetFieldRight1}`}
+                              contentEditable
+                              suppressContentEditableWarning
+                              onBlur={(e) => updateMetaField("fieldRight1", e.currentTarget.innerText)}
+                              className="outline-none focus:bg-slate-100 px-1 rounded"
+                            >
+                              {sheetFieldRight1}
+                            </span>
+                            <span
+                              key={`meta-r2-b-${sheetFieldRight2}`}
+                              contentEditable
+                              suppressContentEditableWarning
+                              onBlur={(e) => updateMetaField("fieldRight2", e.currentTarget.innerText)}
+                              className="outline-none focus:bg-slate-100 px-1 rounded"
+                            >
+                              {sheetFieldRight2}
+                            </span>
                           </div>
                         </div>
 
