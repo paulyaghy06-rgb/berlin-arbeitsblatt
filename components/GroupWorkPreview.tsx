@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Printer, Minus, Plus, Table as TableIcon } from "lucide-react";
+import { Printer, Minus, Plus, Table as TableIcon, Trash2 } from "lucide-react";
 
 export type GroupAufgabe = {
   nummer: number;
@@ -15,6 +15,8 @@ export type GroupAufgabe = {
 export type GroupSheetData = {
   nummer: number;
   gruppenName: string;
+  auftragTitel?: string;
+  hideAuftrag?: boolean;
   rolleOderAuftrag: string;
   textTitel: string;
   materialText: string;
@@ -269,21 +271,45 @@ export default function GroupWorkPreview({
               </div>
 
               {/* GRUPPENAUFTRAG / ABLAUF */}
-              {(group.rolleOderAuftrag || ablaufHinweis) && (
+              {!group.hideAuftrag && (group.rolleOderAuftrag || ablaufHinweis) && (
                 <div
                   style={{
                     borderColor: `${theme.hex}44`,
                     backgroundColor: `${theme.hex}0D`,
                   }}
-                  className="mb-4 rounded-xl border px-3.5 py-2.5 text-xs text-slate-800"
+                  className="group relative mb-4 rounded-xl border px-3.5 py-2.5 text-xs text-slate-800"
                 >
-                  <span
-                    style={{ color: theme.hex }}
-                    className="font-bold uppercase tracking-wide text-[10px] block mb-0.5"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateGroup(gIdx, {
+                        rolleOderAuftrag: "",
+                        hideAuftrag: true,
+                      })
+                    }
+                    title="Gruppenauftrag-Box entfernen"
+                    className="no-print print:hidden opacity-0 group-hover:opacity-100 touch-visible absolute top-2 right-2 inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition cursor-pointer shadow-2xs"
                   >
-                    Euer Gruppenauftrag
-                  </span>
+                    <Trash2 className="w-3 h-3" />
+                    Entfernen
+                  </button>
+                  {(group.auftragTitel ?? "Euer Gruppenauftrag") !== "" && (
+                    <span
+                      key={`g-auftrag-titel-${gIdx}-${group.auftragTitel ?? "default"}`}
+                      contentEditable
+                      suppressContentEditableWarning
+                      onBlur={(e) => {
+                        const val = e.currentTarget.innerText.trim();
+                        onUpdateGroup(gIdx, { auftragTitel: val });
+                      }}
+                      style={{ color: theme.hex }}
+                      className="font-bold uppercase tracking-wide text-[10px] block mb-0.5 outline-none focus:bg-white/70 rounded px-1 -mx-1 pr-20"
+                    >
+                      {group.auftragTitel ?? "Euer Gruppenauftrag"}
+                    </span>
+                  )}
                   <p
+                    key={`g-auftrag-body-${gIdx}-${group.rolleOderAuftrag || ablaufHinweis || ""}`}
                     contentEditable
                     suppressContentEditableWarning
                     onBlur={(e) => {
@@ -294,7 +320,7 @@ export default function GroupWorkPreview({
                         onUpdateAblauf(val);
                       }
                     }}
-                    className="outline-none leading-snug"
+                    className="outline-none leading-snug pr-20"
                   >
                     {group.rolleOderAuftrag || ablaufHinweis}
                   </p>

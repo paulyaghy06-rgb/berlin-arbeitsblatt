@@ -214,6 +214,11 @@ interface PartnerBData {
   wortlisteSpacingTop?: number;
   subtitleAlign?: TextAlignMode;
   titleAlign?: TextAlignMode;
+  ablaufHinweis?: string;
+  ablaufTitel?: string;
+  ablaufHideEmoji?: boolean;
+  ablaufSpacingTop?: number;
+  ablaufAlign?: TextAlignMode;
   materialAlign?: TextAlignMode;
 }
 
@@ -258,6 +263,8 @@ interface WorksheetData {
   aufgaben: Aufgabe[];
   musterloesung: Loesung[];
   ablaufHinweis?: string;
+  ablaufTitel?: string;
+  ablaufHideEmoji?: boolean;
   headerSpacingTop?: number;
   subtitleSpacingTop?: number;
   titleSpacingTop?: number;
@@ -2016,6 +2023,7 @@ export default function WorksheetStudio() {
       | "task"
       | "subtitleB"
       | "titleB"
+      | "ablaufB"
       | "materialB"
       | "taskB";
     idx?: number;
@@ -2632,6 +2640,8 @@ export default function WorksheetStudio() {
         return worksheet.partnerB?.subtitleAlign || "left";
       case "titleB":
         return worksheet.partnerB?.titleAlign || "left";
+      case "ablaufB":
+        return worksheet.partnerB?.ablaufAlign || worksheet.ablaufAlign || "left";
       case "materialB":
         return worksheet.partnerB?.materialAlign || "left";
       case "taskB":
@@ -2680,6 +2690,10 @@ export default function WorksheetStudio() {
         case "titleB":
           return prev.partnerB
             ? { ...prev, partnerB: { ...prev.partnerB, titleAlign: align } }
+            : prev;
+        case "ablaufB":
+          return prev.partnerB
+            ? { ...prev, partnerB: { ...prev.partnerB, ablaufAlign: align } }
             : prev;
         case "materialB":
           return prev.partnerB
@@ -5442,12 +5456,15 @@ export default function WorksheetStudio() {
           })
         );
 
-        if (group.rolleOderAuftrag || worksheet.ablaufHinweis) {
+        if (!group.hideAuftrag && (group.rolleOderAuftrag || worksheet.ablaufHinweis)) {
+          const auftragHeading = group.auftragTitel ?? "Euer Gruppenauftrag";
           groupChildren.push(
             new Paragraph({
               border: { left: { color: accentHex, space: 8, style: BorderStyle.SINGLE, size: 14 } },
               children: [
-                new TextRun({ text: "Euer Gruppenauftrag: ", bold: true, size: 20, color: accentHex }),
+                ...(auftragHeading
+                  ? [new TextRun({ text: `${auftragHeading}: `, bold: true, size: 20, color: accentHex })]
+                  : []),
                 new TextRun({ text: group.rolleOderAuftrag || worksheet.ablaufHinweis || "", size: 20 }),
               ],
               spacing: { after: 180 },
@@ -5763,12 +5780,15 @@ export default function WorksheetStudio() {
         : 340;
 
     if (worksheet.isPartnerarbeit && worksheet.ablaufHinweis) {
+      const ablaufHeadingA = worksheet.ablaufTitel ?? "Ablauf der Partnerarbeit (Blatt A)";
       docxChildren.push(
         new Paragraph({
           alignment: toDocxAlign(worksheet.ablaufAlign),
           border: { left: { color: accentHex, space: 8, style: BorderStyle.SINGLE, size: 16 } },
           children: [
-            new TextRun({ text: "Ablauf der Partnerarbeit (Blatt A): ", bold: true, size: 20, color: accentHex }),
+            ...(ablaufHeadingA
+              ? [new TextRun({ text: `${ablaufHeadingA}: `, bold: true, size: 20, color: accentHex })]
+              : []),
             ...buildFormattedRuns(worksheet.ablaufHinweis, 20),
           ],
           spacing: { after: 200, line: docxLineSpacing },
@@ -5944,6 +5964,24 @@ export default function WorksheetStudio() {
           spacing: { after: 240 },
         })
       );
+
+      const ablaufTextB = pb.ablaufHinweis !== undefined ? pb.ablaufHinweis : worksheet.ablaufHinweis;
+      if (ablaufTextB) {
+        const ablaufHeadingB = pb.ablaufTitel ?? "Ablauf der Partnerarbeit (Blatt B)";
+        docxChildren.push(
+          new Paragraph({
+            alignment: toDocxAlign(pb.ablaufAlign || worksheet.ablaufAlign),
+            border: { left: { color: accentHex, space: 8, style: BorderStyle.SINGLE, size: 16 } },
+            children: [
+              ...(ablaufHeadingB
+                ? [new TextRun({ text: `${ablaufHeadingB}: `, bold: true, size: 20, color: accentHex })]
+                : []),
+              ...buildFormattedRuns(ablaufTextB, 20),
+            ],
+            spacing: { after: 200, line: docxLineSpacing },
+          })
+        );
+      }
 
       if (pb.materialTyp !== "none" && pb.einstiegstext) {
         docxChildren.push(
@@ -8838,6 +8876,7 @@ export default function WorksheetStudio() {
 
                   {worksheet.isPartnerarbeit && worksheet.ablaufHinweis && (
                     <div
+                      data-ablauf-box="A"
                       style={{ marginTop: `${baseBlockGap + (worksheet.ablaufSpacingTop ?? 0)}px` }}
                       className={`group relative rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5 transition ${
                         activeSpacingDragId === "ablauf-A" ? "ring-2 ring-[#3B38F2]/40" : ""
@@ -8855,23 +8894,125 @@ export default function WorksheetStudio() {
                         "absolute -top-3.5 left-2 z-20"
                       )}
                       {renderInlineFormatBar({ kind: "ablauf" }, "absolute -top-8 right-2 z-30")}
-                      <span className="text-base leading-none mt-0.5">🤝</span>
-                      <div className="flex-1">
-                        <span className="font-bold text-[#3B38F2] uppercase tracking-wide text-[10px] block mb-0.5">
-                          Ablauf der Partnerarbeit (Blatt A)
-                        </span>
+                      <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute top-2 right-2 z-20 flex items-center gap-1">
+                        <button
+                          type="button"
+                          data-ablauf-emoji-toggle="A"
+                          onClick={() => {
+                            pushUndoSnapshot();
+                            setWorksheet((prev) =>
+                              prev ? { ...prev, ablaufHideEmoji: !prev.ablaufHideEmoji } : prev
+                            );
+                          }}
+                          title={
+                            worksheet.ablaufHideEmoji
+                              ? "Emoji wieder einblenden"
+                              : "Emoji aus dieser Box entfernen"
+                          }
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-[#3B38F2] hover:border-indigo-200 hover:bg-indigo-50/70 transition cursor-pointer shadow-2xs"
+                        >
+                          {worksheet.ablaufHideEmoji ? "+ Emoji" : "Emoji aus"}
+                        </button>
+                        <button
+                          type="button"
+                          data-ablauf-remove="A"
+                          onClick={() => {
+                            pushUndoSnapshot();
+                            setWorksheet((prev) => {
+                              if (!prev) return prev;
+                              return {
+                                ...prev,
+                                ablaufHinweis: "",
+                                partnerB: prev.partnerB
+                                  ? {
+                                      ...prev.partnerB,
+                                      ablaufHinweis:
+                                        prev.partnerB.ablaufHinweis !== undefined
+                                          ? prev.partnerB.ablaufHinweis
+                                          : prev.ablaufHinweis,
+                                    }
+                                  : prev.partnerB,
+                              };
+                            });
+                          }}
+                          title="Ablauf-Box auf Blatt A entfernen (Strg+Z macht es rückgängig)"
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition cursor-pointer shadow-2xs"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Entfernen
+                        </button>
+                      </div>
+                      {!worksheet.ablaufHideEmoji && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pushUndoSnapshot();
+                            setWorksheet((prev) =>
+                              prev ? { ...prev, ablaufHideEmoji: true } : prev
+                            );
+                          }}
+                          title="Klicken, um das Emoji zu entfernen"
+                          className="text-base leading-none mt-0.5 shrink-0 hover:opacity-50 transition cursor-pointer print:pointer-events-none"
+                        >
+                          🤝
+                        </button>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        {(worksheet.ablaufTitel ?? "Ablauf der Partnerarbeit (Blatt A)") !== "" && (
+                          <span
+                            key={`ablaufA-titel-${worksheet.ablaufTitel ?? "default"}`}
+                            data-ablauf-heading="A"
+                            contentEditable
+                            suppressContentEditableWarning
+                            onFocus={() => setFocusedTextBlock({ kind: "ablauf" })}
+                            onBlur={(e) => {
+                              const nextTitel = e.currentTarget.innerText.trim();
+                              const prevTitel =
+                                worksheet.ablaufTitel ?? "Ablauf der Partnerarbeit (Blatt A)";
+                              if (nextTitel === prevTitel) return;
+                              pushUndoSnapshot();
+                              setWorksheet((prev) =>
+                                prev ? { ...prev, ablaufTitel: nextTitel } : prev
+                              );
+                            }}
+                            style={{ color: theme.hex }}
+                            className={`font-bold uppercase tracking-wide text-[10px] block mb-0.5 outline-none focus:bg-white/70 rounded px-1 -mx-1 pr-36 print:pr-0 ${getTextAlignClass(
+                              worksheet.ablaufAlign
+                            )}`}
+                          >
+                            {worksheet.ablaufTitel ?? "Ablauf der Partnerarbeit (Blatt A)"}
+                          </span>
+                        )}
                         <p
                           key={`ablaufA-${worksheet.ablaufHinweis}`}
+                          data-ablauf-body="A"
                           contentEditable
                           suppressContentEditableWarning
                           onFocus={() => setFocusedTextBlock({ kind: "ablauf" })}
                           onBlur={(e) => {
-                            const nextVal = domToFormattedMarkup(e.currentTarget);
-                            setWorksheet((prev) =>
-                              prev ? { ...prev, ablaufHinweis: nextVal } : prev
-                            );
+                            const nextVal = domToFormattedMarkup(e.currentTarget).trim();
+                            if (nextVal === (worksheet.ablaufHinweis || "").trim()) return;
+                            pushUndoSnapshot();
+                            setWorksheet((prev) => {
+                              if (!prev) return prev;
+                              return {
+                                ...prev,
+                                ablaufHinweis: nextVal,
+                                partnerB: prev.partnerB
+                                  ? {
+                                      ...prev.partnerB,
+                                      ablaufHinweis:
+                                        prev.partnerB.ablaufHinweis !== undefined
+                                          ? prev.partnerB.ablaufHinweis
+                                          : prev.ablaufHinweis,
+                                    }
+                                  : prev.partnerB,
+                              };
+                            });
                           }}
-                          className={`outline-none leading-snug ${getTextAlignClass(worksheet.ablaufAlign)}`}
+                          className={`outline-none focus:bg-white/60 rounded px-1 -mx-1 leading-snug ${getTextAlignClass(
+                            worksheet.ablaufAlign
+                          )}`}
                         >
                           {renderFormattedText(worksheet.ablaufHinweis, false)}
                         </p>
@@ -9896,33 +10037,173 @@ export default function WorksheetStudio() {
                           </h2>
                         </div>
 
-                        {worksheet.ablaufHinweis && (
-                          <div className="mb-5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5">
-                            <span className="text-base leading-none mt-0.5">🤝</span>
-                            <div>
-                              <span
-                                style={{ color: theme.hex }}
-                                className="font-bold uppercase tracking-wide text-[10px] block mb-0.5"
-                              >
-                                Ablauf der Partnerarbeit (Blatt B)
-                              </span>
-                              <p
-                                key={`ablaufB-${worksheet.ablaufHinweis}`}
-                                contentEditable
-                                suppressContentEditableWarning
-                                onBlur={(e) => {
-                                  const nextVal = domToFormattedMarkup(e.currentTarget);
+                        {(() => {
+                          const ablaufTextB =
+                            worksheet.partnerB.ablaufHinweis !== undefined
+                              ? worksheet.partnerB.ablaufHinweis
+                              : worksheet.ablaufHinweis;
+                          if (!ablaufTextB) return null;
+                          const ablaufHideEmojiB =
+                            worksheet.partnerB.ablaufHideEmoji ??
+                            worksheet.ablaufHideEmoji ??
+                            false;
+                          const ablaufTitelB =
+                            worksheet.partnerB.ablaufTitel ?? "Ablauf der Partnerarbeit (Blatt B)";
+                          const ablaufAlignB =
+                            worksheet.partnerB.ablaufAlign || worksheet.ablaufAlign;
+                          return (
+                            <div
+                              data-ablauf-box="B"
+                              style={{
+                                marginTop: `${baseBlockGap + (worksheet.partnerB.ablaufSpacingTop ?? 0)}px`,
+                              }}
+                              className={`group relative mb-5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5 transition ${
+                                activeSpacingDragId === "ablauf-B" ? "ring-2 ring-[#3B38F2]/40" : ""
+                              }`}
+                            >
+                              {renderSpacingHandle(
+                                "ablauf-B",
+                                worksheet.partnerB.ablaufSpacingTop ?? 0,
+                                -(baseBlockGap + 4),
+                                180,
+                                (nextPx) =>
                                   setWorksheet((prev) =>
-                                    prev ? { ...prev, ablaufHinweis: nextVal } : prev
-                                  );
-                                }}
-                                className="outline-none leading-snug"
-                              >
-                                {renderFormattedText(worksheet.ablaufHinweis, false)}
-                              </p>
+                                    prev && prev.partnerB
+                                      ? {
+                                          ...prev,
+                                          partnerB: { ...prev.partnerB, ablaufSpacingTop: nextPx },
+                                        }
+                                      : prev
+                                  ),
+                                "absolute -top-3.5 left-2 z-20"
+                              )}
+                              {renderInlineFormatBar({ kind: "ablaufB" }, "absolute -top-8 right-2 z-30")}
+                              <div className="no-print print:hidden opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch-visible absolute top-2 right-2 z-20 flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  data-ablauf-emoji-toggle="B"
+                                  onClick={() => {
+                                    pushUndoSnapshot();
+                                    setWorksheet((prev) =>
+                                      prev && prev.partnerB
+                                        ? {
+                                            ...prev,
+                                            partnerB: {
+                                              ...prev.partnerB,
+                                              ablaufHideEmoji: !ablaufHideEmojiB,
+                                            },
+                                          }
+                                        : prev
+                                    );
+                                  }}
+                                  title={
+                                    ablaufHideEmojiB
+                                      ? "Emoji wieder einblenden"
+                                      : "Emoji aus dieser Box entfernen"
+                                  }
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-[#3B38F2] hover:border-indigo-200 hover:bg-indigo-50/70 transition cursor-pointer shadow-2xs"
+                                >
+                                  {ablaufHideEmojiB ? "+ Emoji" : "Emoji aus"}
+                                </button>
+                                <button
+                                  type="button"
+                                  data-ablauf-remove="B"
+                                  onClick={() => {
+                                    pushUndoSnapshot();
+                                    setWorksheet((prev) =>
+                                      prev && prev.partnerB
+                                        ? {
+                                            ...prev,
+                                            partnerB: { ...prev.partnerB, ablaufHinweis: "" },
+                                          }
+                                        : prev
+                                    );
+                                  }}
+                                  title="Ablauf-Box auf Blatt B entfernen (Strg+Z macht es rückgängig)"
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition cursor-pointer shadow-2xs"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  Entfernen
+                                </button>
+                              </div>
+                              {!ablaufHideEmojiB && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    pushUndoSnapshot();
+                                    setWorksheet((prev) =>
+                                      prev && prev.partnerB
+                                        ? {
+                                            ...prev,
+                                            partnerB: { ...prev.partnerB, ablaufHideEmoji: true },
+                                          }
+                                        : prev
+                                    );
+                                  }}
+                                  title="Klicken, um das Emoji zu entfernen"
+                                  className="text-base leading-none mt-0.5 shrink-0 hover:opacity-50 transition cursor-pointer print:pointer-events-none"
+                                >
+                                  🤝
+                                </button>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                {ablaufTitelB !== "" && (
+                                  <span
+                                    key={`ablaufB-titel-${worksheet.partnerB.ablaufTitel ?? "default"}`}
+                                    data-ablauf-heading="B"
+                                    contentEditable
+                                    suppressContentEditableWarning
+                                    onFocus={() => setFocusedTextBlock({ kind: "ablaufB" })}
+                                    onBlur={(e) => {
+                                      const nextTitel = e.currentTarget.innerText.trim();
+                                      if (nextTitel === ablaufTitelB) return;
+                                      pushUndoSnapshot();
+                                      setWorksheet((prev) =>
+                                        prev && prev.partnerB
+                                          ? {
+                                              ...prev,
+                                              partnerB: { ...prev.partnerB, ablaufTitel: nextTitel },
+                                            }
+                                          : prev
+                                      );
+                                    }}
+                                    style={{ color: theme.hex }}
+                                    className={`font-bold uppercase tracking-wide text-[10px] block mb-0.5 outline-none focus:bg-white/70 rounded px-1 -mx-1 pr-36 print:pr-0 ${getTextAlignClass(
+                                      ablaufAlignB
+                                    )}`}
+                                  >
+                                    {ablaufTitelB}
+                                  </span>
+                                )}
+                                <p
+                                  key={`ablaufB-${ablaufTextB}`}
+                                  data-ablauf-body="B"
+                                  contentEditable
+                                  suppressContentEditableWarning
+                                  onFocus={() => setFocusedTextBlock({ kind: "ablaufB" })}
+                                  onBlur={(e) => {
+                                    const nextVal = domToFormattedMarkup(e.currentTarget).trim();
+                                    if (nextVal === ablaufTextB.trim()) return;
+                                    pushUndoSnapshot();
+                                    setWorksheet((prev) =>
+                                      prev && prev.partnerB
+                                        ? {
+                                            ...prev,
+                                            partnerB: { ...prev.partnerB, ablaufHinweis: nextVal },
+                                          }
+                                        : prev
+                                    );
+                                  }}
+                                  className={`outline-none focus:bg-white/60 rounded px-1 -mx-1 leading-snug ${getTextAlignClass(
+                                    ablaufAlignB
+                                  )}`}
+                                >
+                                  {renderFormattedText(ablaufTextB, false)}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          );
+                        })()}
 
                         {/* EINGEFÜGTE OBJEKTE / BILDER GANZ OBEN AUF BLATT B */}
                         {(() => {
