@@ -46,6 +46,7 @@ import {
   PanelLeftOpen,
   MapPin,
   History,
+  Table2,
 } from "lucide-react";
 import {
   DECO_ITEMS,
@@ -73,6 +74,7 @@ export type SchoolProfile = {
 };
 
 export type InsertedObjectType =
+  | "tabelle"
   | "zeichenfeld"
   | "koordinaten"
   | "zeitstrahl"
@@ -191,6 +193,7 @@ const INSERT_BLOCKS: Array<{
   keywords: string;
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
+  { type: "tabelle", label: "Tabelle", sub: "Spalten & Zeilen", title: "Tabelle", keywords: "tabelle spalten zeilen raster gitter vergleich vokabeln", Icon: Table2 },
   { type: "zeichenfeld", label: "Zeichenfeld", sub: "Skizzenbox", title: "Skizze / Zeichnung", keywords: "malen zeichnen skizze box", Icon: Pencil },
   { type: "koordinaten", label: "Koordinaten", sub: "x/y-Gitter", title: "Koordinatensystem", keywords: "mathe graph gitter achsen", Icon: Axis3d },
   { type: "rechenmauer", label: "Rechenmauer", sub: "3-stöckig · GS", title: "Rechenmauer (Grundschule)", keywords: "mathe grundschule rechnen pyramide", Icon: Triangle },

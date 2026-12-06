@@ -127,6 +127,10 @@ interface InsertedObject {
   afterTask?: number;
   qrUrl?: string;
   dotsFilled?: number[];
+  tableHeaders?: string[];
+  tableRows?: string[][];
+  tableHasHeader?: boolean;
+  tableTallRows?: boolean;
 }
 
 type SprachniveauKey =
@@ -902,6 +906,18 @@ export default function WorksheetStudio() {
         title,
         afterTask: typeof target.afterTask === "number" ? target.afterTask : 0,
         placement: "top",
+        ...(type === "tabelle"
+          ? {
+              tableHeaders: ["Spalte 1", "Spalte 2", "Spalte 3"],
+              tableRows: [
+                ["", "", ""],
+                ["", "", ""],
+                ["", "", ""],
+              ],
+              tableHasHeader: true,
+              tableTallRows: false,
+            }
+          : {}),
       },
     ]);
   };
@@ -1596,6 +1612,242 @@ export default function WorksheetStudio() {
 
   const renderInsertedObjectBody = (obj: InsertedObject) => (
     <>
+      {obj.type === "tabelle" && (() => {
+        const headers =
+          Array.isArray(obj.tableHeaders) && obj.tableHeaders.length > 0
+            ? obj.tableHeaders
+            : ["Spalte 1", "Spalte 2", "Spalte 3"];
+        const colCount = headers.length;
+        const rows =
+          Array.isArray(obj.tableRows) && obj.tableRows.length > 0
+            ? obj.tableRows.map((r) =>
+                Array.from({ length: colCount }, (_, cIdx) => r[cIdx] ?? "")
+              )
+            : [
+                Array.from({ length: colCount }, () => ""),
+                Array.from({ length: colCount }, () => ""),
+                Array.from({ length: colCount }, () => ""),
+              ];
+        const hasHeader = obj.tableHasHeader !== false;
+        const tallRows = Boolean(obj.tableTallRows);
+
+        const addCol = () => {
+          if (colCount >= 8) return;
+          pushUndoSnapshot();
+          updateSheetObject(obj.id, {
+            tableHeaders: [...headers, `Spalte ${colCount + 1}`],
+            tableRows: rows.map((r) => [...r, ""]),
+          });
+        };
+
+        const removeCol = () => {
+          if (colCount <= 1) return;
+          pushUndoSnapshot();
+          updateSheetObject(obj.id, {
+            tableHeaders: headers.slice(0, -1),
+            tableRows: rows.map((r) => r.slice(0, -1)),
+          });
+        };
+
+        const addRow = () => {
+          if (rows.length >= 15) return;
+          pushUndoSnapshot();
+          updateSheetObject(obj.id, {
+            tableHeaders: headers,
+            tableRows: [...rows, Array.from({ length: colCount }, () => "")],
+          });
+        };
+
+        const removeRow = () => {
+          if (rows.length <= 1) return;
+          pushUndoSnapshot();
+          updateSheetObject(obj.id, {
+            tableHeaders: headers,
+            tableRows: rows.slice(0, -1),
+          });
+        };
+
+        return (
+          <div
+            data-inserted-table={obj.id}
+            className="w-full rounded-xl border border-slate-200 bg-white p-3 break-inside-avoid print:border-none print:p-0 print:rounded-none"
+          >
+            {/* Kopfzeile mit editierbarem Titel & Schnellsteuerung (nur am Bildschirm) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              {obj.title !== "" ? (
+                <div
+                  key={`tbl-title-${obj.id}-${obj.title}`}
+                  contentEditable
+                  suppressContentEditableWarning
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onBlur={(e) => {
+                    const nextTitle = e.currentTarget.innerText.trim();
+                    if (nextTitle === obj.title) return;
+                    pushUndoSnapshot();
+                    updateSheetObject(obj.id, { title: nextTitle });
+                  }}
+                  style={{ color: theme.hex }}
+                  className="text-xs font-bold outline-none focus:bg-indigo-50/50 rounded px-1 -mx-1"
+                >
+                  {obj.title}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    pushUndoSnapshot();
+                    updateSheetObject(obj.id, { title: "Tabelle" });
+                  }}
+                  className="no-print print:hidden text-[10px] font-semibold text-slate-400 hover:text-[#3B38F2] cursor-pointer"
+                >
+                  + Titel
+                </button>
+              )}
+
+              <div
+                onPointerDown={(e) => e.stopPropagation()}
+                className="no-print print:hidden flex flex-wrap items-center gap-1 text-[10px]"
+              >
+                <span className="text-slate-400 font-medium mr-0.5">
+                  {colCount}×{rows.length}
+                </span>
+                <button
+                  type="button"
+                  data-table-add-col={obj.id}
+                  onClick={addCol}
+                  disabled={colCount >= 8}
+                  title="Spalte hinzufügen"
+                  className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 hover:text-[#3B38F2] text-slate-700 font-semibold disabled:opacity-35 transition cursor-pointer"
+                >
+                  + Spalte
+                </button>
+                <button
+                  type="button"
+                  data-table-remove-col={obj.id}
+                  onClick={removeCol}
+                  disabled={colCount <= 1}
+                  title="Letzte Spalte entfernen"
+                  className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 font-semibold disabled:opacity-35 transition cursor-pointer"
+                >
+                  − Spalte
+                </button>
+                <span className="text-slate-200">|</span>
+                <button
+                  type="button"
+                  data-table-add-row={obj.id}
+                  onClick={addRow}
+                  disabled={rows.length >= 15}
+                  title="Zeile hinzufügen"
+                  className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 hover:text-[#3B38F2] text-slate-700 font-semibold disabled:opacity-35 transition cursor-pointer"
+                >
+                  + Zeile
+                </button>
+                <button
+                  type="button"
+                  data-table-remove-row={obj.id}
+                  onClick={removeRow}
+                  disabled={rows.length <= 1}
+                  title="Letzte Zeile entfernen"
+                  className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 font-semibold disabled:opacity-35 transition cursor-pointer"
+                >
+                  − Zeile
+                </button>
+                <span className="text-slate-200">|</span>
+                <button
+                  type="button"
+                  data-table-toggle-header={obj.id}
+                  onClick={() => {
+                    pushUndoSnapshot();
+                    updateSheetObject(obj.id, { tableHasHeader: !hasHeader });
+                  }}
+                  title="Farbige Kopfzeile ein- oder ausblenden"
+                  className={`px-1.5 py-0.5 rounded font-semibold transition cursor-pointer ${
+                    hasHeader
+                      ? "bg-indigo-50 text-[#3B38F2] border border-indigo-200/80"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  Kopfzeile
+                </button>
+                <button
+                  type="button"
+                  data-table-toggle-height={obj.id}
+                  onClick={() => {
+                    pushUndoSnapshot();
+                    updateSheetObject(obj.id, { tableTallRows: !tallRows });
+                  }}
+                  title="Mehr Schreibplatz pro Zeile für handschriftliche Einträge"
+                  className={`px-1.5 py-0.5 rounded font-semibold transition cursor-pointer ${
+                    tallRows
+                      ? "bg-indigo-50 text-[#3B38F2] border border-indigo-200/80"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {tallRows ? "Hoch ✓" : "Schreibhöhe"}
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse border border-slate-300 text-xs table-fixed">
+                {hasHeader && (
+                  <thead>
+                    <tr style={{ backgroundColor: `${theme.hex}12` }}>
+                      {headers.map((col, cIdx) => (
+                        <th
+                          key={`th-${obj.id}-${cIdx}-${col}`}
+                          contentEditable
+                          suppressContentEditableWarning
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onBlur={(e) => {
+                            const nextVal = e.currentTarget.innerText.trim();
+                            if (nextVal === col) return;
+                            pushUndoSnapshot();
+                            const nextHeaders = headers.map((h, i) => (i === cIdx ? nextVal : h));
+                            updateSheetObject(obj.id, { tableHeaders: nextHeaders });
+                          }}
+                          style={{ color: theme.hex }}
+                          className="border border-slate-300 px-2.5 py-1.5 text-left font-bold outline-none focus:bg-white/80 align-top break-words"
+                        >
+                          {col}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                )}
+                <tbody>
+                  {rows.map((row, rIdx) => (
+                    <tr key={`tr-${obj.id}-${rIdx}`} className="odd:bg-white even:bg-slate-50/40">
+                      {row.map((cell, cIdx) => (
+                        <td
+                          key={`td-${obj.id}-${rIdx}-${cIdx}-${cell}`}
+                          contentEditable
+                          suppressContentEditableWarning
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onBlur={(e) => {
+                            const nextVal = e.currentTarget.innerText;
+                            if (nextVal === cell) return;
+                            pushUndoSnapshot();
+                            const nextRows = rows.map((r, ri) =>
+                              ri === rIdx ? r.map((c, ci) => (ci === cIdx ? nextVal : c)) : r
+                            );
+                            updateSheetObject(obj.id, { tableRows: nextRows });
+                          }}
+                          className={`border border-slate-300 px-2.5 text-slate-800 outline-none focus:bg-indigo-50/40 align-top break-words ${
+                            tallRows ? "py-2.5 h-11" : "py-1.5 h-7"
+                          }`}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
 
       {obj.type === "zeichenfeld" && (
         <div>
@@ -5043,6 +5295,75 @@ export default function WorksheetStudio() {
                   }),
                 ],
               }),
+            ],
+          }),
+          new Paragraph({ text: "", spacing: { after: 140 } })
+        );
+      } else if (obj.type === "tabelle") {
+        const headers =
+          Array.isArray(obj.tableHeaders) && obj.tableHeaders.length > 0
+            ? obj.tableHeaders
+            : ["Spalte 1", "Spalte 2", "Spalte 3"];
+        const colCount = headers.length;
+        const rows =
+          Array.isArray(obj.tableRows) && obj.tableRows.length > 0
+            ? obj.tableRows
+            : [
+                Array.from({ length: colCount }, () => ""),
+                Array.from({ length: colCount }, () => ""),
+                Array.from({ length: colCount }, () => ""),
+              ];
+        const hasHeader = obj.tableHasHeader !== false;
+        const cellSpacingAfter = obj.tableTallRows ? 360 : 140;
+        const colWidthPct = Math.max(10, Math.floor(100 / colCount));
+        if (obj.title) {
+          target.push(
+            new Paragraph({
+              children: [new TextRun({ text: obj.title, bold: true, size: 21, color: accentHex })],
+              spacing: { before: 140, after: 80 },
+            })
+          );
+        }
+        target.push(
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            rows: [
+              ...(hasHeader
+                ? [
+                    new TableRow({
+                      children: headers.map(
+                        (h) =>
+                          new TableCell({
+                            width: { size: colWidthPct, type: WidthType.PERCENTAGE },
+                            margins: { top: 80, bottom: 80, left: 100, right: 100 },
+                            children: [
+                              new Paragraph({
+                                children: [new TextRun({ text: h || "", bold: true, size: 19, color: accentHex })],
+                              }),
+                            ],
+                          })
+                      ),
+                    }),
+                  ]
+                : []),
+              ...rows.map(
+                (r) =>
+                  new TableRow({
+                    children: Array.from({ length: colCount }, (_, cIdx) => {
+                      const val = r[cIdx] ?? "";
+                      return new TableCell({
+                        width: { size: colWidthPct, type: WidthType.PERCENTAGE },
+                        margins: { top: 80, bottom: 80, left: 100, right: 100 },
+                        children: [
+                          new Paragraph({
+                            children: [new TextRun({ text: val, size: 19, color: "1E293B" })],
+                            spacing: { after: val ? 60 : cellSpacingAfter },
+                          }),
+                        ],
+                      });
+                    }),
+                  })
+              ),
             ],
           }),
           new Paragraph({ text: "", spacing: { after: 140 } })
