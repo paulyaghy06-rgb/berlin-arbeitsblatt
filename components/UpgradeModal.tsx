@@ -52,7 +52,8 @@ type UpgradeModalProps = {
   billingError: string | null;
   onClose: () => void;
   onOpenAuth: () => void;
-  onStartCheckout: () => void;
+  onStartCheckout: (interval: "monthly" | "yearly") => void;
+  initialInterval?: "monthly" | "yearly";
   onOpenPortal: () => void;
   onRedeemPromoCode?: (code: string) => Promise<{ ok: boolean; message: string }>;
 };
@@ -60,11 +61,11 @@ type UpgradeModalProps = {
 const REASON_COPY: Record<UpgradeTriggerReason, { title: string; subtitle: string }> = {
   general: {
     title: `${SITE_CONFIG.brandName} Pro – volle Power für deinen Unterricht`,
-    subtitle: `Unbegrenzte Arbeitsblätter, Stundenverläufe, Word-Export & Schulbuch-Scan für nur ${SITE_CONFIG.proPriceMonthly}/Monat.`,
+    subtitle: `Unbegrenzte Arbeitsblätter, Stundenverläufe, Word-Export & Schulbuch-Scan – flexibel monatlich oder im günstigen Jahres-Abo.`,
   },
   limit: {
     title: "Dein kostenloses Monatskontingent ist ausgeschöpft",
-    subtitle: `Wechsle auf ${SITE_CONFIG.brandName} Pro für unbegrenzte Arbeitsblätter, Klassenarbeiten und KI-Feinschliff.`,
+    subtitle: `Wechsle auf ${SITE_CONFIG.brandName} Pro für unbegrenzte Arbeitsblätter, Klassenarbeiten und Feinschliff.`,
   },
   word: {
     title: "Bearbeitbarer Word-Export (.docx) ist Teil von Pro",
@@ -94,15 +95,23 @@ export default function UpgradeModal({
   onClose,
   onOpenAuth,
   onStartCheckout,
+  initialInterval = "yearly",
   onOpenPortal,
   onRedeemPromoCode,
 }: UpgradeModalProps) {
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">(initialInterval);
   const [showPromoBox, setShowPromoBox] = useState(false);
   const [promoCodeInput, setPromoCodeInput] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
   const [promoFeedback, setPromoFeedback] = useState<{ ok: boolean; message: string } | null>(
     null
   );
+
+  React.useEffect(() => {
+    if (open) {
+      setBillingInterval(initialInterval);
+    }
+  }, [initialInterval, open]);
 
   if (!open) return null;
 
@@ -144,7 +153,7 @@ export default function UpgradeModal({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200"
+        className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-[#E5E0D5]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* HEADER */}
@@ -159,7 +168,7 @@ export default function UpgradeModal({
           </button>
           <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/20 text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-2">
             <Crown className="w-3.5 h-3.5 text-amber-300" />
-            Lehrkraft Pro · {SITE_CONFIG.proPriceMonthly} / Monat
+            Lehrkraft Pro · ab {SITE_CONFIG.proPriceYearlyMonthlyEq} / Monat
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold leading-snug pr-8">{copy.title}</h3>
           <p className="text-xs text-white/80 mt-1 leading-relaxed">
@@ -192,7 +201,7 @@ export default function UpgradeModal({
                         : billing?.cancelAtPeriodEnd && periodEndFormatted
                         ? `Gekündigt zum ${periodEndFormatted} – bis dahin weiter voll nutzbar.`
                         : periodEndFormatted
-                        ? `Nächste Verlängerung am ${periodEndFormatted} · monatlich kündbar.`
+                        ? `Nächste Verlängerung am ${periodEndFormatted} · jederzeit kündbar.`
                         : "Alle Pro-Funktionen sind für dein Konto freigeschaltet."}
                     </p>
                   </div>
@@ -219,25 +228,59 @@ export default function UpgradeModal({
             </div>
           ) : (
             <>
+              {/* MONATLICH / JÄHRLICH UMSCHALTER */}
+              <div className="flex items-center justify-center">
+                <div
+                  data-modal-interval-toggle="true"
+                  className="inline-flex items-center rounded-xl bg-[#EFECE4] border border-[#E5E0D5] p-1 text-xs font-semibold"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setBillingInterval("monthly")}
+                    className={`px-3.5 py-1.5 rounded-lg transition cursor-pointer ${
+                      billingInterval === "monthly"
+                        ? "bg-white text-[#141A1D] shadow-2xs"
+                        : "text-[#556066] hover:text-[#141A1D]"
+                    }`}
+                  >
+                    Monatlich ({SITE_CONFIG.proPriceMonthly})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingInterval("yearly")}
+                    className={`px-3.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                      billingInterval === "yearly"
+                        ? "bg-white text-[#141A1D] shadow-2xs"
+                        : "text-[#556066] hover:text-[#141A1D]"
+                    }`}
+                  >
+                    <span>Jährlich ({SITE_CONFIG.proPriceYearly})</span>
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#FBF3E2] text-[#8A5B10] border border-[#EAD6A6]">
+                      {SITE_CONFIG.proYearlySavingsBadge}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
               {/* TARIFVERGLEICH */}
               <div className="grid sm:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-slate-200 p-4 bg-slate-50/70 flex flex-col justify-between">
+                <div className="rounded-xl border border-[#E5E0D5] p-4 bg-[#FAF9F6] flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                      <span className="text-xs font-bold text-[#556066] uppercase tracking-wider">
                         Basis
                       </span>
-                      <span className="text-[10px] font-semibold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-semibold bg-[#EFECE4] text-[#556066] px-2 py-0.5 rounded-full">
                         {isLoggedIn ? "Dein aktueller Plan" : "Kostenlos"}
                       </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1">
-                      <span className="text-2xl font-extrabold text-slate-900">0 €</span>
-                      <span className="text-xs text-slate-500">/ Monat</span>
+                      <span className="text-2xl font-extrabold text-[#141A1D]">0 €</span>
+                      <span className="text-xs text-[#788388]">/ Monat</span>
                     </div>
-                    <ul className="mt-3.5 space-y-2 text-xs text-slate-600">
+                    <ul className="mt-3.5 space-y-2 text-xs text-[#556066]">
                       <li className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-[#8A9499] shrink-0 mt-0.5" />
                         <span>
                           {isLoggedIn
                             ? "5 Arbeitsblätter / Monat"
@@ -245,19 +288,19 @@ export default function UpgradeModal({
                         </span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-[#8A9499] shrink-0 mt-0.5" />
                         <span>Alle 16 Bundesländer & Schulformen</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-[#8A9499] shrink-0 mt-0.5" />
                         <span>Direktes Bearbeiten & PDF-Druck</span>
                       </li>
                     </ul>
                   </div>
                   {billing?.usage && billing.usage.limit !== null && (
-                    <div className="mt-4 pt-3 border-t border-slate-200 text-[11px] text-slate-500">
+                    <div className="mt-4 pt-3 border-t border-[#E5E0D5] text-[11px] text-[#6B757A]">
                       Aktueller Verbrauch:{" "}
-                      <strong className="text-slate-800">
+                      <strong className="text-[#141A1D]">
                         {billing.usage.used} / {billing.usage.limit}
                       </strong>{" "}
                       diesen Monat
@@ -265,30 +308,38 @@ export default function UpgradeModal({
                   )}
                 </div>
 
-                <div className="rounded-xl border-2 border-[#0F4C5C] p-4 bg-[#E8F2F4]/30 flex flex-col justify-between relative">
+                <div className="rounded-xl border-2 border-[#0F4C5C] p-4 bg-[#E8F2F4]/35 flex flex-col justify-between relative">
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#0F4C5C] uppercase tracking-wider flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5" />
                         Lehrkraft Pro
                       </span>
-                      <span className="text-[10px] font-bold bg-emerald-600 text-white px-2 py-0.5 rounded-full">
-                        {SITE_CONFIG.proDiscountBadge}
+                      <span className="text-[10px] font-bold bg-[#FBF3E2] text-[#8A5B10] border border-[#EAD6A6] px-2 py-0.5 rounded-full">
+                        {billingInterval === "yearly"
+                          ? SITE_CONFIG.proYearlySavingsBadge
+                          : SITE_CONFIG.proDiscountBadge}
                       </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-slate-400 line-through">
-                        {SITE_CONFIG.proPriceRegular}
+                      <span className="text-sm font-semibold text-[#8A9499] line-through">
+                        {billingInterval === "yearly"
+                          ? SITE_CONFIG.proPriceMonthly
+                          : SITE_CONFIG.proPriceRegular}
                       </span>
-                      <span className="text-2xl font-extrabold text-slate-900">
-                        {SITE_CONFIG.proPriceMonthly}
+                      <span className="text-2xl font-extrabold text-[#141A1D]">
+                        {billingInterval === "yearly"
+                          ? SITE_CONFIG.proPriceYearlyMonthlyEq
+                          : SITE_CONFIG.proPriceMonthly}
                       </span>
-                      <span className="text-xs text-slate-500">/ Monat</span>
+                      <span className="text-xs text-[#6B757A]">/ Monat</span>
                     </div>
-                    <p className="text-[10px] text-slate-500 mt-0.5">
-                      {SITE_CONFIG.vatNoticeShort} · monatlich kündbar
+                    <p className="text-[10px] text-[#6B757A] mt-0.5">
+                      {billingInterval === "yearly"
+                        ? `${SITE_CONFIG.proPriceYearly} einmal jährlich · ideal für die Steuer · ${SITE_CONFIG.vatNoticeShort}`
+                        : `${SITE_CONFIG.vatNoticeShort} · monatlich kündbar`}
                     </p>
-                    <ul className="mt-3 space-y-2 text-xs text-slate-800 font-medium">
+                    <ul className="mt-3 space-y-2 text-xs text-[#141A1D] font-medium">
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
                         <span>Unbegrenzte Arbeitsblätter & Klassenarbeiten</span>
@@ -307,7 +358,7 @@ export default function UpgradeModal({
                       </li>
                       <li className="flex items-start gap-2">
                         <Check className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
-                        <span>Unbegrenzter KI-Feinschliff & Cloud-Bibliothek</span>
+                        <span>Unbegrenzter Feinschliff & Cloud-Bibliothek</span>
                       </li>
                     </ul>
                   </div>
@@ -330,12 +381,12 @@ export default function UpgradeModal({
                         onClose();
                         onOpenAuth();
                       }}
-                      className="w-full py-3 px-4 rounded-xl bg-[#0F4C5C] hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+                      className="w-full py-3 px-4 rounded-xl bg-[#0F4C5C] hover:bg-[#0B3A46] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
                     >
                       <LogIn className="w-4 h-4" />
                       Kostenlos anmelden (5 Blätter/Monat) oder Pro buchen
                     </button>
-                    <p className="text-[11px] text-slate-500 text-center">
+                    <p className="text-[11px] text-[#6B757A] text-center">
                       Schnelle Anmeldung per E-Mail & Passwort.
                     </p>
                   </>
@@ -343,8 +394,8 @@ export default function UpgradeModal({
                   <button
                     type="button"
                     disabled={checkoutLoading}
-                    onClick={onStartCheckout}
-                    className="w-full py-3 px-4 rounded-xl bg-[#0F4C5C] hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-60"
+                    onClick={() => onStartCheckout(billingInterval)}
+                    className="w-full py-3 px-4 rounded-xl bg-[#0F4C5C] hover:bg-[#0B3A46] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-60"
                   >
                     {checkoutLoading ? (
                       <>
@@ -354,7 +405,9 @@ export default function UpgradeModal({
                     ) : (
                       <>
                         <Crown className="w-4 h-4 text-amber-300" />
-                        Jetzt {SITE_CONFIG.brandName} Pro für {SITE_CONFIG.proPriceMonthly}/Monat starten
+                        {billingInterval === "yearly"
+                          ? `Jahres-Abo starten (${SITE_CONFIG.proPriceYearly} / Jahr)`
+                          : `Monats-Abo starten (${SITE_CONFIG.proPriceMonthly} / Monat)`}
                       </>
                     )}
                   </button>

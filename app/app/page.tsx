@@ -3326,6 +3326,12 @@ export default function WorksheetStudio() {
     if (draftLoadedRef.current) return;
     draftLoadedRef.current = true;
     try {
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("demo") === "1" || params.get("thema")?.trim()) {
+          return;
+        }
+      }
       const raw = localStorage.getItem("lehrreich_draft_v1");
       if (!raw) return;
       const parsed = JSON.parse(raw) as WorksheetData;
@@ -3614,6 +3620,7 @@ export default function WorksheetStudio() {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<UpgradeTriggerReason>("general");
   const [upgradeMessage, setUpgradeMessage] = useState<string | null>(null);
+  const [upgradeInitialInterval, setUpgradeInitialInterval] = useState<"monthly" | "yearly">("yearly");
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [portalLoading, setPortalLoading] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
@@ -3651,15 +3658,17 @@ export default function WorksheetStudio() {
 
   const openUpgradeModal = (
     reason: UpgradeTriggerReason = "general",
-    customMsg: string | null = null
+    customMsg: string | null = null,
+    interval?: "monthly" | "yearly"
   ) => {
     setUpgradeReason(reason);
     setUpgradeMessage(customMsg);
+    if (interval) setUpgradeInitialInterval(interval);
     setBillingError(null);
     setUpgradeModalOpen(true);
   };
 
-  const handleStartCheckout = async () => {
+  const handleStartCheckout = async (interval: "monthly" | "yearly" = "monthly") => {
     setCheckoutLoading(true);
     setBillingError(null);
     try {
@@ -3667,6 +3676,7 @@ export default function WorksheetStudio() {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers,
+        body: JSON.stringify({ interval }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -3749,6 +3759,105 @@ export default function WorksheetStudio() {
     }
   };
 
+  const loadInteractiveDemoWorksheet = () => {
+    const demoWorksheet: WorksheetData = {
+      titel: "Die Teilung Berlins und der Mauerbau 1961",
+      untertitel: "Arbeitsblatt · Geschichte · Klasse 10 · Quellen- & Sachanalyse",
+      materialTyp: "text",
+      einstiegstext:
+        "Am frühen Morgen des 13. August 1961 begannen Einsatzkräfte der DDR damit, die Sektorengrenze zwischen Ost- und West-Berlin mit Stacheldraht und kurz darauf mit Betonmauern abzuriegeln. Zuvor hatten über 2,6 Millionen Menschen die DDR über die offene Grenze in Berlin verlassen, darunter viele junge Fachkräfte. Die SED-Führung begründete den Bau offiziell als Schutzmaßnahme, während Familien und Nachbarschaften über Nacht getrennt wurden.",
+      wortliste: [
+        "Sektorengrenze = Grenze zwischen den vier Besatzungszonen Berlins",
+        "SED = Sozialistische Einheitspartei Deutschlands (Staatspartei der DDR)",
+        "Abwanderung = dauerhafter Wegzug vieler Menschen aus einem Land",
+      ],
+      aufgaben: [
+        {
+          nummer: 1,
+          anforderungsbereich: "AFB I",
+          typ: "Sachtext auswerten",
+          text: "Nenne anhand des Textes zwei konkrete Gründe, warum die DDR-Führung am 13. August 1961 die Grenze in Berlin abriegeln ließ.",
+          schreiblinien: 2,
+        },
+        {
+          nummer: 2,
+          anforderungsbereich: "AFB II",
+          typ: "Strukturieren",
+          text: "Vervollständige die Tabelle unten: Ordne die politischen, wirtschaftlichen und alltäglichen Folgen des Mauerbaus jeweils einem passenden Beispiel zu.",
+          schreiblinien: 0,
+        },
+        {
+          nummer: 3,
+          anforderungsbereich: "AFB III",
+          typ: "Beurteilen",
+          text: "Bewerte, warum die offizielle Bezeichnung der DDR-Führung den historischen Tatsachen widerspricht. Begründe dein Urteil mit zwei Argumenten.",
+          schreiblinien: 2,
+        },
+      ],
+      musterloesung: [
+        {
+          nummer: 1,
+          loesung:
+            "1. Bis 1961 verließen über 2,6 Millionen Menschen (vor allem junge Fachkräfte) die DDR über die offene Grenze in Berlin. 2. Die SED-Führung wollte diese wirtschaftlich und politisch bedrohliche Abwanderung stoppen.",
+        },
+        {
+          nummer: 2,
+          loesung:
+            "Politisch: Festigung der SED-Herrschaft und Verhärtung des Kalten Krieges. Wirtschaftlich: Stopp der Fachkräfte-Abwanderung, aber zunehmende Isolation. Alltag: Trennung von Familien, Freunden und Arbeitswegen zwischen Ost- und West-Berlin.",
+        },
+        {
+          nummer: 3,
+          loesung:
+            "Die Sperranlagen waren nach innen gesichert und sollten vor allem die eigene Bevölkerung an der Flucht hindern, nicht Angriffe von außen abwehren. Zudem wurden Grundrechte wie die Freizügigkeit massiv eingeschränkt.",
+        },
+      ],
+      meta: {
+        fach: "Geschichte",
+        klassenstufe: "Klasse 10",
+        regionLabel: "Beispielblatt",
+        isExam: false,
+        headerBadge: "Geschichte · Klasse 10",
+        fieldRight1: "Name:",
+        fieldRight2: "Datum:",
+      },
+    };
+
+    const demoTable: InsertedObject = {
+      id: "demo-table-1961",
+      type: "tabelle",
+      title: "Folgen des Mauerbaus (Tabelle direkt anklicken & bearbeiten)",
+      afterTask: 1,
+      tableHasHeader: true,
+      tableTallRows: false,
+      tableHeaders: ["Bereich", "Auswirkung ab August 1961", "Konkretes Beispiel"],
+      tableRows: [
+        ["Politik", "Verhärtung der Teilung", ""],
+        ["Wirtschaft", "Stopp der Abwanderung", ""],
+        ["Alltag", "Trennung von Familien", ""],
+      ],
+    };
+
+    setActiveTab("generator");
+    setError(null);
+    setWorksheet(demoWorksheet);
+    setInsertedObjects([demoTable]);
+    setFloatingStickers([]);
+    setCurrentSavedId(null);
+    setLayoutTemplate("modern");
+    setAccentKey("petrol");
+    setPaperColorKey("weiss");
+    setTextColorKey("schwarz");
+    setFontStyle("sans");
+    setAnswerStyle("linien");
+    setCompactMode(true);
+    setSpacingMode("eng");
+    setShowAfb(true);
+    setSyllableColors(false);
+    setShowSolutions(false);
+    setSavedNotice("Beispielblatt geladen – klicke direkt in Texte, Tabelle oder die Werkzeugleiste oben!");
+    setTimeout(() => setSavedNotice(null), 5000);
+  };
+
   const theme =
     accentKey === "custom"
       ? {
@@ -3769,6 +3878,10 @@ export default function WorksheetStudio() {
       const params = new URLSearchParams(window.location.search);
       const checkoutState = params.get("checkout");
       const upgradeParam = params.get("upgrade");
+      const intervalParam = params.get("interval");
+      const themaParam = params.get("thema")?.trim();
+      const demoParam = params.get("demo");
+
       if (checkoutState === "success") {
         setCheckoutBanner(
           "Willkommen bei LehrReich Studio Pro! Dein Abo wird aktiviert – alle Pro-Funktionen stehen dir sofort zur Verfügung."
@@ -3781,7 +3894,20 @@ export default function WorksheetStudio() {
         );
         window.history.replaceState({}, "", window.location.pathname);
       } else if (upgradeParam === "pro") {
-        openUpgradeModal("general");
+        const chosenInterval = intervalParam === "monthly" ? "monthly" : "yearly";
+        openUpgradeModal("general", null, chosenInterval);
+        window.history.replaceState({}, "", window.location.pathname);
+      } else if (demoParam === "1") {
+        loadInteractiveDemoWorksheet();
+        window.history.replaceState({}, "", window.location.pathname);
+      } else if (themaParam) {
+        setActiveTab("generator");
+        setModus("frei");
+        setFreiesThema(themaParam);
+        setThema(themaParam);
+        setWorksheet(null);
+        setSavedNotice(`Thema „${themaParam}“ übernommen – links kurz Fach & Klasse wählen und Blatt erstellen.`);
+        setTimeout(() => setSavedNotice(null), 6000);
         window.history.replaceState({}, "", window.location.pathname);
       }
     }
@@ -6670,6 +6796,7 @@ export default function WorksheetStudio() {
         open={upgradeModalOpen}
         reason={upgradeReason}
         customMessage={upgradeMessage}
+        initialInterval={upgradeInitialInterval}
         billing={billing}
         checkoutLoading={checkoutLoading}
         portalLoading={portalLoading}
@@ -8467,9 +8594,39 @@ export default function WorksheetStudio() {
                   ))}
                 </div>
 
-                <div className="mt-8">
+                {/* 1-KLICK SOFORT-DEMO IM EDITOR */}
+                <div className="mt-5">
+                  <button
+                    type="button"
+                    data-open-demo-sheet="true"
+                    onClick={loadInteractiveDemoWorksheet}
+                    className="group w-full rounded-2xl bg-[#141A1D] hover:bg-[#0F4C5C] text-white px-5 py-4 flex items-center justify-between gap-4 text-left transition shadow-sm cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5 text-[#F5D9A6]" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-white flex items-center gap-2 flex-wrap">
+                          <span>Fertiges Beispielblatt sofort im Editor testen</span>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-[#F5D9A6]">
+                            Kostenlos · 0 Sekunden
+                          </span>
+                        </div>
+                        <p className="text-xs text-white/75 mt-0.5">
+                          Mit Sachtext, Aufgaben, Musterlösung &amp; editierbarer Tabelle, ohne Anmeldung und ohne Kontingent-Abzug.
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-semibold text-[#F5D9A6] shrink-0 hidden sm:inline group-hover:translate-x-0.5 transition">
+                      Öffnen →
+                    </span>
+                  </button>
+                </div>
+
+                <div className="mt-7">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#788388] text-center mb-3">
-                    Oder mit einem Klick eine Vorlage laden
+                    Oder mit einem Klick eine Fach-Vorlage links vorbelegen
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {[

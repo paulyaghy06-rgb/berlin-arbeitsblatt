@@ -30,8 +30,13 @@ export async function POST(req: Request) {
       );
     }
 
+    const body = await req.json().catch(() => ({}));
+    const interval: "monthly" | "yearly" = body?.interval === "yearly" ? "yearly" : "monthly";
+
     const stripe = getStripe();
-    const priceId = (process.env.STRIPE_PRICE_ID_PRO || "").trim();
+    const yearlyPriceId = (process.env.STRIPE_PRICE_ID_PRO_YEARLY || "").trim();
+    const monthlyPriceId = (process.env.STRIPE_PRICE_ID_PRO || "").trim();
+    const priceId = interval === "yearly" && yearlyPriceId ? yearlyPriceId : monthlyPriceId;
     const origin = getAppOrigin(req);
 
     let customerId = snapshot.stripeCustomerId;
@@ -76,10 +81,12 @@ export async function POST(req: Request) {
       subscription_data: {
         metadata: {
           supabase_user_id: snapshot.userId,
+          billing_interval: interval,
         },
       },
       metadata: {
         supabase_user_id: snapshot.userId,
+        billing_interval: interval,
       },
       success_url: `${origin}/app?checkout=success`,
       cancel_url: `${origin}/app?checkout=cancel`,
