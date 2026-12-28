@@ -8,7 +8,7 @@ export default function AgbPage() {
       <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 md:p-12 shadow-sm">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B38F2] hover:underline mb-6"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F4C5C] hover:underline mb-6"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Zurück zur Startseite
@@ -32,7 +32,7 @@ export default function AgbPage() {
               {SITE_CONFIG.street}, {SITE_CONFIG.zipCity}, {SITE_CONFIG.country} (E-Mail:{" "}
               <a
                 href={`mailto:${SITE_CONFIG.contactEmail}`}
-                className="text-[#3B38F2] hover:underline"
+                className="text-[#0F4C5C] hover:underline"
               >
                 {SITE_CONFIG.contactEmail}
               </a>
@@ -104,13 +104,13 @@ export default function AgbPage() {
               Du kannst dein Abonnement jederzeit ohne Angabe von Gründen mit Wirkung zum Ende des
               laufenden Abrechnungszeitraums kündigen – entweder mit einem Klick im
               Stripe-Kundenportal im Studio, über unsere{" "}
-              <Link href="/kuendigen" className="text-[#3B38F2] font-semibold hover:underline">
+              <Link href="/kuendigen" className="text-[#0F4C5C] font-semibold hover:underline">
                 Kündigungsseite
               </Link>{" "}
               oder formlos per E-Mail an{" "}
               <a
                 href={`mailto:${SITE_CONFIG.contactEmail}`}
-                className="text-[#3B38F2] hover:underline"
+                className="text-[#0F4C5C] hover:underline"
               >
                 {SITE_CONFIG.contactEmail}
               </a>
@@ -141,7 +141,7 @@ export default function AgbPage() {
             <p>
               Verbraucherinnen und Verbrauchern steht grundsätzlich ein 14-tägiges Widerrufsrecht zu.
               Alle Einzelheiten sowie das Muster-Widerrufsformular findest du in unserer{" "}
-              <Link href="/widerruf" className="text-[#3B38F2] font-semibold hover:underline">
+              <Link href="/widerruf" className="text-[#0F4C5C] font-semibold hover:underline">
                 Widerrufsbelehrung
               </Link>
               .

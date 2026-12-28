@@ -65,7 +65,7 @@ export default function KuendigenPage() {
       <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 md:p-10 shadow-sm">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B38F2] hover:underline mb-6"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F4C5C] hover:underline mb-6"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Zurück zur Startseite
@@ -78,7 +78,7 @@ export default function KuendigenPage() {
         </p>
 
         {/* SCHNELLSTER WEG: STRIPE KUNDENPORTAL */}
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-5 mb-6">
+        <div className="rounded-xl border border-[#C3DCE2] bg-[#E8F2F4]/40 p-5 mb-6">
           <h2 className="text-sm font-bold text-slate-900">
             Option 1: Sofort-Kündigung mit 1 Klick (wenn angemeldet)
           </h2>
@@ -90,7 +90,7 @@ export default function KuendigenPage() {
             type="button"
             disabled={portalLoading}
             onClick={handleOpenPortal}
-            className="inline-flex items-center gap-2 bg-[#3B38F2] hover:opacity-95 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 bg-[#0F4C5C] hover:opacity-95 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition cursor-pointer disabled:opacity-60"
           >
             {portalLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -148,7 +148,7 @@ export default function KuendigenPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="z. B. Max Mustermann"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0F4C5C] focus:outline-none"
                 />
               </div>
               <div>
@@ -161,7 +161,7 @@ export default function KuendigenPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@schule.de"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0F4C5C] focus:outline-none"
                 />
               </div>
               <div>
@@ -184,7 +184,7 @@ export default function KuendigenPage() {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Was können wir verbessern?"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0F4C5C] focus:outline-none"
                 />
               </div>
               <button

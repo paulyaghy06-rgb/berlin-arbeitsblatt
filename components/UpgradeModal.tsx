@@ -148,7 +148,7 @@ export default function UpgradeModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* HEADER */}
-        <div className="bg-gradient-to-r from-[#3B38F2] to-indigo-600 px-5 sm:px-6 py-4 sm:py-5 text-white relative">
+        <div className="bg-gradient-to-r from-[#0F4C5C] to-[#145E70] px-5 sm:px-6 py-4 sm:py-5 text-white relative">
           <button
             type="button"
             onClick={onClose}
@@ -162,7 +162,7 @@ export default function UpgradeModal({
             Lehrkraft Pro · {SITE_CONFIG.proPriceMonthly} / Monat
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold leading-snug pr-8">{copy.title}</h3>
-          <p className="text-xs text-indigo-100 mt-1 leading-relaxed">
+          <p className="text-xs text-white/80 mt-1 leading-relaxed">
             {customMessage || copy.subtitle}
           </p>
         </div>
@@ -265,10 +265,10 @@ export default function UpgradeModal({
                   )}
                 </div>
 
-                <div className="rounded-xl border-2 border-[#3B38F2] p-4 bg-indigo-50/30 flex flex-col justify-between relative">
+                <div className="rounded-xl border-2 border-[#0F4C5C] p-4 bg-[#E8F2F4]/30 flex flex-col justify-between relative">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-[#3B38F2] uppercase tracking-wider flex items-center gap-1">
+                      <span className="text-xs font-bold text-[#0F4C5C] uppercase tracking-wider flex items-center gap-1">
                         <Sparkles className="w-3.5 h-3.5" />
                         Lehrkraft Pro
                       </span>
@@ -290,23 +290,23 @@ export default function UpgradeModal({
                     </p>
                     <ul className="mt-3 space-y-2 text-xs text-slate-800 font-medium">
                       <li className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#3B38F2] shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
                         <span>Unbegrenzte Arbeitsblätter & Klassenarbeiten</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#3B38F2] shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
                         <span>Tipp-Karten & Stundenverläufe (45 / 60 / 90 Min.)</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#3B38F2] shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
                         <span>Bearbeitbarer Pro-Word-Export (.docx)</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#3B38F2] shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
                         <span>PDF- & Schulbuch-Foto-Upload</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#3B38F2] shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0 mt-0.5" />
                         <span>Unbegrenzter KI-Feinschliff & Cloud-Bibliothek</span>
                       </li>
                     </ul>
@@ -330,7 +330,7 @@ export default function UpgradeModal({
                         onClose();
                         onOpenAuth();
                       }}
-                      className="w-full py-3 px-4 rounded-xl bg-[#3B38F2] hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+                      className="w-full py-3 px-4 rounded-xl bg-[#0F4C5C] hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
                     >
                       <LogIn className="w-4 h-4" />
                       Kostenlos anmelden (5 Blätter/Monat) oder Pro buchen
@@ -344,7 +344,7 @@ export default function UpgradeModal({
                     type="button"
                     disabled={checkoutLoading}
                     onClick={onStartCheckout}
-                    className="w-full py-3 px-4 rounded-xl bg-[#3B38F2] hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-60"
+                    className="w-full py-3 px-4 rounded-xl bg-[#0F4C5C] hover:opacity-95 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-60"
                   >
                     {checkoutLoading ? (
                       <>
@@ -359,7 +359,7 @@ export default function UpgradeModal({
                     )}
                   </button>
                 ) : (
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-950 leading-relaxed space-y-2">
+                  <div className="rounded-xl border border-[#C3DCE2] bg-[#E8F2F4]/70 px-4 py-3 text-xs text-[#141A1D] leading-relaxed space-y-2">
                     <p>
                       <strong>Early-Access-Phase:</strong> Die reguläre Pro-Buchung startet in Kürze.
                       Wenn du einen Gutschein-Code hast, kannst du dir Pro unten schon jetzt
@@ -371,7 +371,7 @@ export default function UpgradeModal({
                       )}&body=${encodeURIComponent(
                         `Hallo,\n\nich interessiere mich für ${SITE_CONFIG.brandName} Pro und möchte gern über den Start informiert werden bzw. einen Early-Access-Testzugang anfragen.\n\nViele Grüße`
                       )}`}
-                      className="inline-flex items-center gap-1.5 font-bold text-[#3B38F2] hover:underline"
+                      className="inline-flex items-center gap-1.5 font-bold text-[#0F4C5C] hover:underline"
                     >
                       Early-Access oder Freimonat anfragen →
                     </a>
@@ -389,7 +389,7 @@ export default function UpgradeModal({
                             setShowPromoBox(true);
                             setPromoFeedback(null);
                           }}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#3B38F2] px-3 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F4C5C] px-3 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer"
                         >
                           <Gift className="w-3.5 h-3.5" />
                           Ich habe einen Gutschein
@@ -399,7 +399,7 @@ export default function UpgradeModal({
                       <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                            <Gift className="w-3.5 h-3.5 text-[#3B38F2] shrink-0" />
+                            <Gift className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
                             Gutschein-Code einlösen
                           </span>
                           <button
@@ -420,7 +420,7 @@ export default function UpgradeModal({
                             onChange={(e) => setPromoCodeInput(e.target.value.toUpperCase())}
                             placeholder="z. B. LR-XXXX-XXXX"
                             aria-label="Gutschein-Code"
-                            className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tracking-wider text-slate-900 placeholder:text-slate-400 focus:border-[#3B38F2] focus:outline-none"
+                            className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono tracking-wider text-slate-900 placeholder:text-slate-400 focus:border-[#0F4C5C] focus:outline-none"
                           />
                           <button
                             type="submit"

@@ -319,28 +319,36 @@ const ACCENT_THEMES: Record<
   string,
   { name: string; hex: string; badgeBg: string; badgeText: string; border: string; softBg: string }
 > = {
-  kobalt: {
-    name: "LehrReich-Blau",
-    hex: "#3B38F2",
-    badgeBg: "bg-indigo-100",
-    badgeText: "text-[#3B38F2]",
-    border: "border-[#3B38F2]",
-    softBg: "bg-indigo-50/50",
+  petrol: {
+    name: "Studio-Petrol",
+    hex: "#0F4C5C",
+    badgeBg: "bg-[#E8F2F4]",
+    badgeText: "text-[#0F4C5C]",
+    border: "border-[#0F4C5C]",
+    softBg: "bg-[#F3F8F9]",
   },
   anthrazit: {
     name: "Anthrazit",
-    hex: "#1E293B",
-    badgeBg: "bg-slate-200",
-    badgeText: "text-slate-900",
-    border: "border-slate-900",
-    softBg: "bg-slate-100/70",
+    hex: "#141A1D",
+    badgeBg: "bg-[#EFECE4]",
+    badgeText: "text-[#141A1D]",
+    border: "border-[#141A1D]",
+    softBg: "bg-[#F7F5F0]",
+  },
+  ocker: {
+    name: "Ocker",
+    hex: "#B5791E",
+    badgeBg: "bg-[#FBF3E2]",
+    badgeText: "text-[#8A5B10]",
+    border: "border-[#B5791E]",
+    softBg: "bg-[#FDF9F0]",
   },
   smaragd: {
-    name: "Smaragd",
-    hex: "#047857",
+    name: "Tannengrün",
+    hex: "#1B5E4A",
     badgeBg: "bg-emerald-100",
-    badgeText: "text-emerald-800",
-    border: "border-emerald-700",
+    badgeText: "text-emerald-900",
+    border: "border-emerald-800",
     softBg: "bg-emerald-50/50",
   },
   terrakotta: {
@@ -351,14 +359,6 @@ const ACCENT_THEMES: Record<
     border: "border-amber-700",
     softBg: "bg-amber-50/50",
   },
-  petrol: {
-    name: "Petrol",
-    hex: "#0F766E",
-    badgeBg: "bg-teal-100",
-    badgeText: "text-teal-800",
-    border: "border-teal-700",
-    softBg: "bg-teal-50/50",
-  },
   beere: {
     name: "Beere",
     hex: "#9F1239",
@@ -367,14 +367,6 @@ const ACCENT_THEMES: Record<
     border: "border-rose-700",
     softBg: "bg-rose-50/50",
   },
-  violett: {
-    name: "Violett",
-    hex: "#6D28D9",
-    badgeBg: "bg-violet-100",
-    badgeText: "text-violet-800",
-    border: "border-violet-700",
-    softBg: "bg-violet-50/50",
-  },
   marine: {
     name: "Marineblau",
     hex: "#1D4ED8",
@@ -382,6 +374,14 @@ const ACCENT_THEMES: Record<
     badgeText: "text-blue-800",
     border: "border-blue-700",
     softBg: "bg-blue-50/50",
+  },
+  kobalt: {
+    name: "Indigo",
+    hex: "#3B38F2",
+    badgeBg: "bg-indigo-100",
+    badgeText: "text-[#3B38F2]",
+    border: "border-[#3B38F2]",
+    softBg: "bg-indigo-50/50",
   },
 };
 
@@ -623,7 +623,7 @@ export default function WorksheetStudio() {
     didaktik: boolean;
     design: boolean;
   }>({
-    didaktik: true,
+    didaktik: false,
     design: false,
   });
 
@@ -730,7 +730,7 @@ export default function WorksheetStudio() {
           left: `${clickPulse.xPct}%`,
           top: `${clickPulse.yMm}mm`,
         }}
-        className="no-print print:hidden pointer-events-none absolute z-30 w-7 h-7 rounded-full border-2 border-[#3B38F2] bg-[#3B38F2]/10 lehrreich-click-ring"
+        className="no-print print:hidden pointer-events-none absolute z-30 w-7 h-7 rounded-full border-2 border-[#0F4C5C] bg-[#0F4C5C]/10 lehrreich-click-ring"
       />
     );
   };
@@ -1054,7 +1054,7 @@ export default function WorksheetStudio() {
         data-spacing-handle={dragId}
         className={`no-print print:hidden ${positionClass} flex items-center gap-0.5 rounded-full border bg-white/98 px-1 py-0.5 text-[10px] shadow-sm transition-opacity ${
           isDragging
-            ? "opacity-100 pointer-events-auto border-[#3B38F2] ring-2 ring-indigo-200"
+            ? "opacity-100 pointer-events-auto border-[#0F4C5C] ring-2 ring-[#C3DCE2]"
             : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto touch-visible border-slate-200"
         }`}
       >
@@ -1067,7 +1067,7 @@ export default function WorksheetStudio() {
           }}
           disabled={currentOffset <= minOffset}
           title="6 px hochrücken (enger zusammen)"
-          className="px-1 py-0.5 rounded-full hover:bg-indigo-50 text-slate-500 hover:text-[#3B38F2] disabled:opacity-30 cursor-pointer leading-none font-bold"
+          className="px-1 py-0.5 rounded-full hover:bg-[#E8F2F4] text-slate-500 hover:text-[#0F4C5C] disabled:opacity-30 cursor-pointer leading-none font-bold"
         >
           ▲
         </button>
@@ -1085,7 +1085,7 @@ export default function WorksheetStudio() {
           title="Gedrückt halten & hoch/runter ziehen (Doppelklick = Zurücksetzen)"
           className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full select-none touch-none cursor-ns-resize font-semibold ${
             isDragging || isModified
-              ? "bg-indigo-50 text-[#3B38F2]"
+              ? "bg-[#E8F2F4] text-[#0F4C5C]"
               : "text-slate-600 hover:bg-slate-100"
           }`}
         >
@@ -1105,7 +1105,7 @@ export default function WorksheetStudio() {
           }}
           disabled={currentOffset >= maxOffset}
           title="6 px runterrücken (mehr Platz)"
-          className="px-1 py-0.5 rounded-full hover:bg-indigo-50 text-slate-500 hover:text-[#3B38F2] disabled:opacity-30 cursor-pointer leading-none font-bold"
+          className="px-1 py-0.5 rounded-full hover:bg-[#E8F2F4] text-slate-500 hover:text-[#0F4C5C] disabled:opacity-30 cursor-pointer leading-none font-bold"
         >
           ▼
         </button>
@@ -1227,7 +1227,7 @@ export default function WorksheetStudio() {
                 type="button"
                 onClick={() => updateSheetObject(obj.id, { imageFloat: false })}
                 title="Zurück in den normalen Textfluss setzen"
-                className="px-1.5 py-0.5 rounded bg-indigo-50 text-[#3B38F2] font-semibold hover:bg-indigo-100 cursor-pointer"
+                className="px-1.5 py-0.5 rounded bg-[#E8F2F4] text-[#0F4C5C] font-semibold hover:bg-[#DCECEF] cursor-pointer"
               >
                 Im Fluss
               </button>
@@ -1247,7 +1247,7 @@ export default function WorksheetStudio() {
                       onClick={() => updateSheetObject(obj.id, { imageShape: sh.id })}
                       className={`px-1.5 py-0.5 rounded font-semibold cursor-pointer ${
                         shape === sh.id
-                          ? "bg-[#3B38F2] text-white"
+                          ? "bg-[#0F4C5C] text-white"
                           : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                       }`}
                     >
@@ -1285,7 +1285,7 @@ export default function WorksheetStudio() {
             </div>
 
             <div
-              className={`relative ring-1 ring-transparent group-hover:ring-[#3B38F2]/60 print:ring-0 rounded-xl transition ${
+              className={`relative ring-1 ring-transparent group-hover:ring-[#0F4C5C]/60 print:ring-0 rounded-xl transition ${
                 isImage ? "" : "bg-white/95 border border-slate-200 p-2.5 shadow-xs print:shadow-none"
               }`}
             >
@@ -1305,7 +1305,7 @@ export default function WorksheetStudio() {
                 data-resize-handle="true"
                 onPointerDown={(e) => startImageCornerResize(e, obj, true)}
                 title="Ziehen zum Vergrößern oder Verkleinern"
-                className="no-print print:hidden opacity-0 group-hover:opacity-100 touch-visible absolute -right-1.5 -bottom-1.5 w-4 h-4 rounded-full bg-[#3B38F2] border-2 border-white shadow cursor-nwse-resize"
+                className="no-print print:hidden opacity-0 group-hover:opacity-100 touch-visible absolute -right-1.5 -bottom-1.5 w-4 h-4 rounded-full bg-[#0F4C5C] border-2 border-white shadow cursor-nwse-resize"
               />
             </div>
           </div>
@@ -1392,7 +1392,7 @@ export default function WorksheetStudio() {
           isImage
             ? "rounded-xl border border-transparent hover:border-slate-200 py-1 print:border-none"
             : "rounded-xl border border-slate-200 bg-white p-3.5"
-        } ${activeSpacingDragId === `obj-${obj.id}` ? "ring-2 ring-[#3B38F2]/50" : ""}`}
+        } ${activeSpacingDragId === `obj-${obj.id}` ? "ring-2 ring-[#0F4C5C]/50" : ""}`}
       >
         {renderSpacingHandle(
           `obj-${obj.id}`,
@@ -1409,7 +1409,7 @@ export default function WorksheetStudio() {
                 value={currentPos}
                 onChange={(e) => setObjectAfterTask(obj.id, Number(e.target.value))}
                 title="Position auf dem Arbeitsblatt wählen"
-                className="px-1.5 py-0.5 rounded bg-indigo-50 text-[#3B38F2] text-[10px] font-semibold border border-indigo-100 focus:outline-none cursor-pointer"
+                className="px-1.5 py-0.5 rounded bg-[#E8F2F4] text-[#0F4C5C] text-[10px] font-semibold border border-[#DCECEF] focus:outline-none cursor-pointer"
               >
                 <option value={-1}>Ganz oben (über Text/Material)</option>
                 <option value={0}>Vor Aufgabe 1</option>
@@ -1474,7 +1474,7 @@ export default function WorksheetStudio() {
                   title={`Bildform: ${sh.label}`}
                   className={`px-1.5 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
                     imgShape === sh.id
-                      ? "bg-[#3B38F2] text-white"
+                      ? "bg-[#0F4C5C] text-white"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
@@ -1587,7 +1587,7 @@ export default function WorksheetStudio() {
                 data-resize-handle="true"
                 onPointerDown={(e) => startImageCornerResize(e, obj, false)}
                 title="An der Ecke ziehen, um die Bildgröße anzupassen"
-                className="no-print print:hidden opacity-0 group-hover:opacity-100 touch-visible absolute -right-1.5 -bottom-1.5 w-4 h-4 rounded-full bg-[#3B38F2] border-2 border-white shadow cursor-nwse-resize"
+                className="no-print print:hidden opacity-0 group-hover:opacity-100 touch-visible absolute -right-1.5 -bottom-1.5 w-4 h-4 rounded-full bg-[#0F4C5C] border-2 border-white shadow cursor-nwse-resize"
               />
             </div>
             <p
@@ -1687,7 +1687,7 @@ export default function WorksheetStudio() {
                     updateSheetObject(obj.id, { title: nextTitle });
                   }}
                   style={{ color: theme.hex }}
-                  className="text-xs font-bold outline-none focus:bg-indigo-50/50 rounded px-1 -mx-1"
+                  className="text-xs font-bold outline-none focus:bg-[#E8F2F4]/50 rounded px-1 -mx-1"
                 >
                   {obj.title}
                 </div>
@@ -1698,7 +1698,7 @@ export default function WorksheetStudio() {
                     pushUndoSnapshot();
                     updateSheetObject(obj.id, { title: "Tabelle" });
                   }}
-                  className="no-print print:hidden text-[10px] font-semibold text-slate-400 hover:text-[#3B38F2] cursor-pointer"
+                  className="no-print print:hidden text-[10px] font-semibold text-slate-400 hover:text-[#0F4C5C] cursor-pointer"
                 >
                   + Titel
                 </button>
@@ -1717,7 +1717,7 @@ export default function WorksheetStudio() {
                   onClick={addCol}
                   disabled={colCount >= 8}
                   title="Spalte hinzufügen"
-                  className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 hover:text-[#3B38F2] text-slate-700 font-semibold disabled:opacity-35 transition cursor-pointer"
+                  className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-[#E8F2F4] hover:text-[#0F4C5C] text-slate-700 font-semibold disabled:opacity-35 transition cursor-pointer"
                 >
                   + Spalte
                 </button>
@@ -1738,7 +1738,7 @@ export default function WorksheetStudio() {
                   onClick={addRow}
                   disabled={rows.length >= 15}
                   title="Zeile hinzufügen"
-                  className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 hover:text-[#3B38F2] text-slate-700 font-semibold disabled:opacity-35 transition cursor-pointer"
+                  className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-[#E8F2F4] hover:text-[#0F4C5C] text-slate-700 font-semibold disabled:opacity-35 transition cursor-pointer"
                 >
                   + Zeile
                 </button>
@@ -1763,7 +1763,7 @@ export default function WorksheetStudio() {
                   title="Farbige Kopfzeile ein- oder ausblenden"
                   className={`px-1.5 py-0.5 rounded font-semibold transition cursor-pointer ${
                     hasHeader
-                      ? "bg-indigo-50 text-[#3B38F2] border border-indigo-200/80"
+                      ? "bg-[#E8F2F4] text-[#0F4C5C] border border-[#C3DCE2]/80"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
@@ -1779,7 +1779,7 @@ export default function WorksheetStudio() {
                   title="Mehr Schreibplatz pro Zeile für handschriftliche Einträge"
                   className={`px-1.5 py-0.5 rounded font-semibold transition cursor-pointer ${
                     tallRows
-                      ? "bg-indigo-50 text-[#3B38F2] border border-indigo-200/80"
+                      ? "bg-[#E8F2F4] text-[#0F4C5C] border border-[#C3DCE2]/80"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
@@ -1833,7 +1833,7 @@ export default function WorksheetStudio() {
                             );
                             updateSheetObject(obj.id, { tableRows: nextRows });
                           }}
-                          className={`border border-slate-300 px-2.5 text-slate-800 outline-none focus:bg-indigo-50/40 align-top break-words ${
+                          className={`border border-slate-300 px-2.5 text-slate-800 outline-none focus:bg-[#E8F2F4]/40 align-top break-words ${
                             tallRows ? "py-2.5 h-11" : "py-1.5 h-7"
                           }`}
                         >
@@ -1892,11 +1892,11 @@ export default function WorksheetStudio() {
             ⏳ Zeitstrahl – Trage die wichtigsten Stationen ein:
           </p>
           <div className="relative pt-4 pb-2">
-            <div className="h-0.5 bg-[#3B38F2] w-full" />
+            <div className="h-0.5 bg-[#0F4C5C] w-full" />
             <div className="grid grid-cols-4 gap-2 -mt-2">
               {[1, 2, 3, 4].map((step) => (
                 <div key={step} className="flex flex-col items-center text-center">
-                  <div className="w-3.5 h-3.5 rounded-full bg-[#3B38F2] border-2 border-white shadow" />
+                  <div className="w-3.5 h-3.5 rounded-full bg-[#0F4C5C] border-2 border-white shadow" />
                   <span contentEditable suppressContentEditableWarning className="mt-1.5 text-[11px] font-bold text-slate-800 outline-none">
                     Jahr / Datum
                   </span>
@@ -2002,7 +2002,7 @@ export default function WorksheetStudio() {
             🦉
           </div>
           <div className="relative flex-1 rounded-2xl rounded-tl-xs border-2 border-slate-300 bg-white/95 px-4 py-2.5 shadow-2xs">
-            <p contentEditable suppressContentEditableWarning className="text-[11px] font-bold text-[#3B38F2] mb-0.5 outline-none">
+            <p contentEditable suppressContentEditableWarning className="text-[11px] font-bold text-[#0F4C5C] mb-0.5 outline-none">
               Schlaue Eule sagt:
             </p>
             <p contentEditable suppressContentEditableWarning className="text-xs leading-relaxed outline-none">
@@ -2013,7 +2013,7 @@ export default function WorksheetStudio() {
       )}
 
       {obj.type === "sticker" && (
-        <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-amber-50 via-yellow-50 to-indigo-50 border border-amber-200 px-4 py-2.5">
+        <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-amber-50 via-yellow-50 to-[#F7F5F0] border border-amber-200 px-4 py-2.5">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">🚀</span>
             <div>
@@ -2051,7 +2051,7 @@ export default function WorksheetStudio() {
                   <div
                     contentEditable
                     suppressContentEditableWarning
-                    className="w-16 h-9 border-2 border-slate-700 rounded-t-md flex items-center justify-center text-sm font-bold outline-none focus:bg-indigo-50"
+                    className="w-16 h-9 border-2 border-slate-700 rounded-t-md flex items-center justify-center text-sm font-bold outline-none focus:bg-[#E8F2F4]"
                     style={{ backgroundColor: `${theme.hex}14` }}
                   >
                     {mauer.top}
@@ -2064,7 +2064,7 @@ export default function WorksheetStudio() {
                       key={cIdx}
                       contentEditable
                       suppressContentEditableWarning
-                      className="w-16 h-9 border-2 border-slate-700 -ml-0.5 first:ml-0 bg-white flex items-center justify-center text-sm font-bold outline-none focus:bg-indigo-50"
+                      className="w-16 h-9 border-2 border-slate-700 -ml-0.5 first:ml-0 bg-white flex items-center justify-center text-sm font-bold outline-none focus:bg-[#E8F2F4]"
                     >
                       {val}
                     </div>
@@ -2077,7 +2077,7 @@ export default function WorksheetStudio() {
                       key={cIdx}
                       contentEditable
                       suppressContentEditableWarning
-                      className="w-16 h-9 border-2 border-slate-700 -ml-0.5 first:ml-0 bg-slate-50 flex items-center justify-center text-sm font-bold outline-none focus:bg-indigo-50"
+                      className="w-16 h-9 border-2 border-slate-700 -ml-0.5 first:ml-0 bg-slate-50 flex items-center justify-center text-sm font-bold outline-none focus:bg-[#E8F2F4]"
                     >
                       {val}
                     </div>
@@ -2112,7 +2112,7 @@ export default function WorksheetStudio() {
                   <span
                     contentEditable
                     suppressContentEditableWarning
-                    className="mt-1 min-w-[24px] text-center text-xs font-bold text-slate-800 border-b border-dashed border-slate-300 outline-none focus:bg-indigo-50 rounded"
+                    className="mt-1 min-w-[24px] text-center text-xs font-bold text-slate-800 border-b border-dashed border-slate-300 outline-none focus:bg-[#E8F2F4] rounded"
                   >
                     {tick}
                   </span>
@@ -2259,8 +2259,8 @@ export default function WorksheetStudio() {
 
   // Live-Design Controls
   const [layoutTemplate, setLayoutTemplate] = useState<LayoutTemplateType>("modern");
-  const [accentKey, setAccentKey] = useState<string>("kobalt");
-  const [customAccentHex, setCustomAccentHex] = useState<string>("#3B38F2");
+  const [accentKey, setAccentKey] = useState<string>("petrol");
+  const [customAccentHex, setCustomAccentHex] = useState<string>("#0F4C5C");
   const [compactMode, setCompactMode] = useState<boolean>(false);
   const [spacingMode, setSpacingMode] = useState<SpacingMode>("normal");
   const [lineHeightMode, setLineHeightMode] = useState<LineHeightMode>("normal");
@@ -2467,7 +2467,7 @@ export default function WorksheetStudio() {
             transform: `translate(-50%, -50%) rotate(${st.rotation}deg) scale(${st.scale})`,
           }}
           className={`lehrreich-pop-in group absolute z-30 cursor-grab active:cursor-grabbing select-none touch-none rounded-xl p-1 transition-shadow ${
-            isSelected ? "ring-2 ring-[#3B38F2]/60 bg-white/30 print:ring-0 print:bg-transparent" : ""
+            isSelected ? "ring-2 ring-[#0F4C5C]/60 bg-white/30 print:ring-0 print:bg-transparent" : ""
           }`}
         >
           {/* Schwebende Mini-Toolbar (nur am Bildschirm sichtbar) */}
@@ -2529,7 +2529,7 @@ export default function WorksheetStudio() {
                 title={st.outlineOnly ? "Mit Füllung anzeigen" : "Nur Umriss (zum Ausmalen / S/W-Druck)"}
                 className={`px-1.5 py-0.5 rounded font-bold cursor-pointer ${
                   st.outlineOnly
-                    ? "bg-indigo-100 text-[#3B38F2]"
+                    ? "bg-[#DCECEF] text-[#0F4C5C]"
                     : "bg-slate-100 hover:bg-slate-200 text-slate-700"
                 }`}
               >
@@ -2549,7 +2549,7 @@ export default function WorksheetStudio() {
                   });
                 }}
                 title={`Auf ${nextSheetTarget.short} verschieben`}
-                className="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-[#3B38F2] font-semibold cursor-pointer"
+                className="px-1.5 py-0.5 rounded bg-[#E8F2F4] hover:bg-[#DCECEF] text-[#0F4C5C] font-semibold cursor-pointer"
               >
                 → {nextSheetTarget.short}
               </button>
@@ -2994,7 +2994,7 @@ export default function WorksheetStudio() {
             applyInlineFormat("bold");
           }}
           title="Fett (Strg+B)"
-          className="w-5.5 h-5 rounded hover:bg-indigo-50 text-slate-700 hover:text-[#3B38F2] font-extrabold cursor-pointer flex items-center justify-center"
+          className="w-5.5 h-5 rounded hover:bg-[#E8F2F4] text-slate-700 hover:text-[#0F4C5C] font-extrabold cursor-pointer flex items-center justify-center"
         >
           B
         </button>
@@ -3005,7 +3005,7 @@ export default function WorksheetStudio() {
             applyInlineFormat("italic");
           }}
           title="Kursiv (Strg+I)"
-          className="w-5.5 h-5 rounded hover:bg-indigo-50 text-slate-700 hover:text-[#3B38F2] italic font-serif font-bold cursor-pointer flex items-center justify-center"
+          className="w-5.5 h-5 rounded hover:bg-[#E8F2F4] text-slate-700 hover:text-[#0F4C5C] italic font-serif font-bold cursor-pointer flex items-center justify-center"
         >
           I
         </button>
@@ -3016,7 +3016,7 @@ export default function WorksheetStudio() {
             applyInlineFormat("underline");
           }}
           title="Unterstrichen (Strg+U)"
-          className="w-5.5 h-5 rounded hover:bg-indigo-50 text-slate-700 hover:text-[#3B38F2] underline font-semibold cursor-pointer flex items-center justify-center"
+          className="w-5.5 h-5 rounded hover:bg-[#E8F2F4] text-slate-700 hover:text-[#0F4C5C] underline font-semibold cursor-pointer flex items-center justify-center"
         >
           U
         </button>
@@ -3027,7 +3027,7 @@ export default function WorksheetStudio() {
             applyInlineFormat("strikeThrough");
           }}
           title="Durchgestrichen (Strg+Umschalt+X)"
-          className="w-5.5 h-5 rounded hover:bg-indigo-50 text-slate-700 hover:text-[#3B38F2] line-through font-semibold cursor-pointer flex items-center justify-center"
+          className="w-5.5 h-5 rounded hover:bg-[#E8F2F4] text-slate-700 hover:text-[#0F4C5C] line-through font-semibold cursor-pointer flex items-center justify-center"
         >
           S
         </button>
@@ -3051,7 +3051,7 @@ export default function WorksheetStudio() {
             aria-label={label}
             className={`w-5.5 h-5 rounded cursor-pointer flex items-center justify-center transition ${
               curAlign === id
-                ? "bg-indigo-50 text-[#3B38F2]"
+                ? "bg-[#E8F2F4] text-[#0F4C5C]"
                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
             }`}
           >
@@ -3753,13 +3753,13 @@ export default function WorksheetStudio() {
     accentKey === "custom"
       ? {
           name: "Eigene Farbe",
-          hex: customAccentHex || "#3B38F2",
+          hex: customAccentHex || "#0F4C5C",
           badgeBg: "bg-slate-100",
           badgeText: "text-slate-900",
           border: "border-slate-400",
           softBg: "bg-slate-50/70",
         }
-      : ACCENT_THEMES[accentKey] || ACCENT_THEMES.kobalt;
+      : ACCENT_THEMES[accentKey] || ACCENT_THEMES.petrol;
   const activePaper = PAPER_COLORS[paperColorKey] || PAPER_COLORS.weiss;
   const activeText = TEXT_COLORS[textColorKey] || TEXT_COLORS.schwarz;
 
@@ -5156,7 +5156,7 @@ export default function WorksheetStudio() {
     const sheetFach = worksheet.meta?.fach || fach;
     const sheetKlasse = worksheet.meta?.klassenstufe || klassenstufe;
     const sheetIsExam = worksheet.meta?.isExam ?? isExam;
-    const accentHex = (theme.hex || "#3B38F2").replace("#", "");
+    const accentHex = (theme.hex || "#0F4C5C").replace("#", "");
     const totalPts = worksheet.aufgaben.reduce((sum, a) => sum + (a.punkte || 0), 0);
 
     const docxFontName =
@@ -6478,51 +6478,57 @@ export default function WorksheetStudio() {
     (worksheet?.isPartnerarbeit ? "Partner/in: ________________" : "Datum: ____________");
 
   return (
-    <div className="print-root min-h-screen bg-slate-100 text-slate-900 flex flex-col">
-      {/* TOP NAVIGATION */}
-      <header className="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sticky top-0 z-40 no-print">
-        <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+    <div className="print-root min-h-screen bg-[#F3F0E9] text-[#141A1D] flex flex-col">
+      {/* TOP NAVIGATION – KLAR & REDUZIERT */}
+      <header className="bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#E5E0D5] px-3 sm:px-6 h-14 flex items-center justify-between gap-3 sticky top-0 z-40 no-print">
+        <div className="flex items-center gap-4 sm:gap-7 min-w-0">
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <img src="/logo.svg" alt="LehrReich Studio Logo" className="w-7 h-7 sm:w-8 sm:h-8 object-contain" />
-            <span className="flex flex-col leading-none">
-              <span className="font-bold text-base sm:text-lg tracking-tight text-slate-900">
-                Lehr<span className="text-[#3B38F2]">Reich</span>
+            <img src="/logo.svg" alt="LehrReich Studio Logo" className="w-7 h-7 object-contain" />
+            <span className="flex items-baseline gap-1.5 leading-none">
+              <span className="font-bold text-base tracking-[-0.025em] text-[#141A1D]">
+                Lehr<span className="text-[#0F4C5C]">Reich</span>
               </span>
-              <span className="text-[9.5px] font-semibold tracking-wide text-slate-500 mt-0.5">
+              <span className="text-[10.5px] font-medium tracking-wide text-[#788388]">
                 Studio
               </span>
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold shrink-0">
+          <nav className="hidden md:flex items-center gap-1 bg-[#EFECE4] p-1 rounded-xl text-xs font-semibold shrink-0 border border-[#E5E0D5]/80">
             <button
               onClick={() => setActiveTab("generator")}
-              className={`px-3 py-1.5 rounded-md transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                activeTab === "generator" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                activeTab === "generator"
+                  ? "bg-white text-[#141A1D] shadow-2xs"
+                  : "text-[#556066] hover:text-[#141A1D]"
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#3B38F2] shrink-0" />
-              Arbeitsblatt-Studio
+              <FileText className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
+              Studio
             </button>
             <button
               onClick={() => setActiveTab("katalog")}
-              className={`px-3 py-1.5 rounded-md transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                activeTab === "katalog" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                activeTab === "katalog"
+                  ? "bg-white text-[#141A1D] shadow-2xs"
+                  : "text-[#556066] hover:text-[#141A1D]"
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#3B38F2] shrink-0" />
-              Lehrplan-Katalog
+              <BookOpen className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
+              Lehrpläne
             </button>
             <button
               onClick={() => setActiveTab("sammlung")}
-              className={`px-3 py-1.5 rounded-md transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                activeTab === "sammlung" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+              className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                activeTab === "sammlung"
+                  ? "bg-white text-[#141A1D] shadow-2xs"
+                  : "text-[#556066] hover:text-[#141A1D]"
               }`}
             >
-              <FolderOpen className="w-3.5 h-3.5 text-[#3B38F2] shrink-0" />
+              <FolderOpen className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
               Meine Blätter
               {savedList.length > 0 && (
-                <span className="bg-indigo-100 text-[#3B38F2] px-1.5 py-0.2 rounded-full text-[10px]">
+                <span className="bg-[#E8F2F4] text-[#0F4C5C] px-1.5 py-0.2 rounded-full text-[10px]">
                   {savedList.length}
                 </span>
               )}
@@ -6530,72 +6536,17 @@ export default function WorksheetStudio() {
           </nav>
         </div>
 
-        {/* REGION, SCHULFORM & LOGIN */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <div
-            className={`hidden 2xl:flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 border transition ${
-              !regionId || !schulform
-                ? showValidationErrors
-                  ? "bg-red-50/70 border-red-500 ring-2 ring-red-200"
-                  : "bg-rose-50/40 border-rose-300"
-                : "bg-slate-50 border-slate-200"
-            }`}
-          >
-            <MapPin
-              className={`w-3.5 h-3.5 shrink-0 ${
-                !regionId ? "text-rose-500" : "text-[#3B38F2]"
-              }`}
-            />
-            <select
-              value={regionId}
-              onChange={(e) => handleRegionChange(e.target.value)}
-              aria-label="Bundesland wählen"
-              className={`bg-transparent text-xs font-semibold focus:outline-none cursor-pointer max-w-[165px] ${
-                !regionId ? "text-rose-700" : "text-slate-700"
-              }`}
-            >
-              <option value="">Bundesland wählen...</option>
-              {REGIONS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <span className="text-slate-300">|</span>
-            <select
-              value={schulform}
-              disabled={!selectedRegionObj}
-              onChange={(e) => handleSchulformChange(e.target.value)}
-              aria-label="Schulform wählen"
-              className={`bg-transparent text-xs focus:outline-none max-w-[180px] ${
-                !selectedRegionObj
-                  ? "text-slate-400 cursor-not-allowed"
-                  : !schulform
-                  ? "text-rose-700 font-medium cursor-pointer"
-                  : "text-slate-600 cursor-pointer"
-              }`}
-            >
-              <option value="">
-                {selectedRegionObj ? "Schulform wählen..." : "Erst Bundesland..."}
-              </option>
-              {selectedRegionObj?.schulformDetails.map((sf) => (
-                <option key={sf.name} value={sf.name}>
-                  {sf.name} ({sf.badge})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* TARIF- & KONTINGENT-ANZEIGE */}
+        {/* RECHTS: TARIF & KONTO */}
+        <div className="flex items-center gap-2 shrink-0">
           {billing && (
             billing.plan === "pro" ? (
               <button
                 type="button"
                 onClick={() => openUpgradeModal("general")}
                 title="LehrReich Pro aktiv – Abo & Rechnungen verwalten"
-                className="flex items-center gap-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-2 sm:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1.5 text-xs font-semibold bg-[#FBF3E2] hover:bg-[#F5E7C8] text-[#8A5B10] border border-[#EAD6A6] px-2.5 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
               >
-                <Crown className="w-3.5 h-3.5 text-amber-500" />
+                <Crown className="w-3.5 h-3.5 text-[#C68B2C]" />
                 <span>{billing.status === "promo" ? "Freimonat" : "Pro"}</span>
               </button>
             ) : (
@@ -6603,9 +6554,9 @@ export default function WorksheetStudio() {
                 type="button"
                 onClick={() => openUpgradeModal("general")}
                 title={`Auf LehrReich Pro (aktuell ${SITE_CONFIG.proPriceMonthly}/Monat statt ${SITE_CONFIG.proPriceRegular}) upgraden oder Gutschein-Code einlösen`}
-                className="flex items-center gap-1.5 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-[#3B38F2] border border-indigo-200 px-2 sm:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1.5 text-xs font-semibold bg-[#FBF3E2] hover:bg-[#F5E7C8] text-[#8A5B10] border border-[#EAD6A6] px-2.5 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
               >
-                <Crown className="w-3.5 h-3.5 text-amber-500" />
+                <Crown className="w-3.5 h-3.5 text-[#C68B2C]" />
                 {billing.billingLive && billing.usage.limit !== null ? (
                   <span>
                     <span className="hidden sm:inline">{billing.usage.remaining}/{billing.usage.limit} frei · </span>Pro
@@ -6621,13 +6572,13 @@ export default function WorksheetStudio() {
 
           {user ? (
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="hidden lg:inline-block text-xs font-medium bg-indigo-50 text-[#3B38F2] px-2.5 py-1.5 rounded-lg border border-indigo-100 max-w-[180px] truncate">
+              <span className="hidden lg:inline-block text-xs font-medium bg-[#E8F2F4] text-[#0F4C5C] px-2.5 py-1.5 rounded-xl border border-[#C3DCE2] max-w-[180px] truncate">
                 {user.email}
               </span>
               <button
                 onClick={handleLogout}
                 title="Abmelden"
-                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg border border-slate-200 hover:bg-slate-50 transition cursor-pointer"
+                className="p-1.5 text-[#556066] hover:text-[#141A1D] rounded-xl border border-[#E5E0D5] bg-white hover:bg-[#FAF9F6] transition cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -6640,7 +6591,7 @@ export default function WorksheetStudio() {
                 setAuthError(null);
                 setAuthInfoMsg(null);
               }}
-              className="flex items-center gap-1.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-2.5 sm:px-3 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 text-xs font-semibold bg-[#141A1D] hover:bg-[#242D32] text-white px-3 py-1.5 rounded-xl transition cursor-pointer whitespace-nowrap"
             >
               <LogIn className="w-3.5 h-3.5" />
               Anmelden
@@ -6659,7 +6610,7 @@ export default function WorksheetStudio() {
           onClick={() => setActiveTab("generator")}
           className={`flex-1 py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === "generator"
-              ? "bg-indigo-50 text-[#3B38F2] border border-indigo-200"
+              ? "bg-[#E8F2F4] text-[#0F4C5C] border border-[#C3DCE2]"
               : "text-slate-600 hover:bg-slate-50"
           }`}
         >
@@ -6671,7 +6622,7 @@ export default function WorksheetStudio() {
           onClick={() => setActiveTab("katalog")}
           className={`flex-1 py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === "katalog"
-              ? "bg-indigo-50 text-[#3B38F2] border border-indigo-200"
+              ? "bg-[#E8F2F4] text-[#0F4C5C] border border-[#C3DCE2]"
               : "text-slate-600 hover:bg-slate-50"
           }`}
         >
@@ -6683,14 +6634,14 @@ export default function WorksheetStudio() {
           onClick={() => setActiveTab("sammlung")}
           className={`flex-1 py-1.5 px-2 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer ${
             activeTab === "sammlung"
-              ? "bg-indigo-50 text-[#3B38F2] border border-indigo-200"
+              ? "bg-[#E8F2F4] text-[#0F4C5C] border border-[#C3DCE2]"
               : "text-slate-600 hover:bg-slate-50"
           }`}
         >
           <FolderOpen className="w-3.5 h-3.5 shrink-0" />
           <span>Blätter</span>
           {savedList.length > 0 && (
-            <span className="bg-indigo-100 text-[#3B38F2] px-1.5 rounded-full text-[10px]">
+            <span className="bg-[#DCECEF] text-[#0F4C5C] px-1.5 rounded-full text-[10px]">
               {savedList.length}
             </span>
           )}
@@ -6839,7 +6790,7 @@ export default function WorksheetStudio() {
                     placeholder="name@schule.de"
                     value={authEmail}
                     onChange={(e) => setAuthEmail(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0F4C5C] focus:outline-none"
                   />
                 </div>
               )}
@@ -6861,7 +6812,7 @@ export default function WorksheetStudio() {
                           setAuthError(null);
                           setAuthInfoMsg(null);
                         }}
-                        className="text-[11px] font-semibold text-slate-500 hover:text-[#3B38F2] cursor-pointer"
+                        className="text-[11px] font-semibold text-slate-500 hover:text-[#0F4C5C] cursor-pointer"
                       >
                         Passwort vergessen?
                       </button>
@@ -6875,7 +6826,7 @@ export default function WorksheetStudio() {
                     placeholder="••••••••"
                     value={authPassword}
                     onChange={(e) => setAuthPassword(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#3B38F2] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#0F4C5C] focus:outline-none"
                   />
                 </div>
               )}
@@ -6883,7 +6834,7 @@ export default function WorksheetStudio() {
               <button
                 type="submit"
                 disabled={authLoading}
-                className="w-full bg-[#3B38F2] hover:opacity-95 disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-[#0F4C5C] hover:opacity-95 disabled:opacity-60 text-white font-semibold py-2.5 rounded-lg text-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 {authLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                 {authPasswordMode === "login"
@@ -6952,7 +6903,7 @@ export default function WorksheetStudio() {
 
           {!user ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 text-center max-w-lg mx-auto">
-              <Cloud className="w-10 h-10 text-[#3B38F2] mx-auto mb-3" />
+              <Cloud className="w-10 h-10 text-[#0F4C5C] mx-auto mb-3" />
               <h3 className="font-bold text-lg">Melde dich an, um Blätter dauerhaft zu speichern</h3>
               <p className="text-xs text-slate-500 mt-1.5 mb-5">
                 Mit deinem kostenlosen Konto werden alle erstellten Arbeitsblätter automatisch gesichert und lassen sich in Ordnern sortieren.
@@ -6965,7 +6916,7 @@ export default function WorksheetStudio() {
                   setAuthError(null);
                   setAuthInfoMsg(null);
                 }}
-                className="bg-[#3B38F2] hover:opacity-95 text-white text-xs font-semibold px-5 py-2.5 rounded-lg cursor-pointer transition"
+                className="bg-[#0F4C5C] hover:opacity-95 text-white text-xs font-semibold px-5 py-2.5 rounded-lg cursor-pointer transition"
               >
                 Jetzt kostenlos anmelden
               </button>
@@ -6983,7 +6934,7 @@ export default function WorksheetStudio() {
               <button
                 type="button"
                 onClick={() => setActiveTab("generator")}
-                className="mt-4 bg-[#3B38F2] hover:opacity-95 text-white text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer transition"
+                className="mt-4 bg-[#0F4C5C] hover:opacity-95 text-white text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer transition"
               >
                 Erstes Arbeitsblatt erstellen
               </button>
@@ -7067,8 +7018,8 @@ export default function WorksheetStudio() {
                             onClick={() => setSammlungFolder(folder)}
                             className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition cursor-pointer ${
                               sammlungFolder === folder
-                                ? "bg-[#3B38F2] text-white border-[#3B38F2]"
-                                : "bg-indigo-50/60 text-[#3B38F2] border-indigo-200 hover:bg-indigo-100/70"
+                                ? "bg-[#0F4C5C] text-white border-[#0F4C5C]"
+                                : "bg-[#E8F2F4]/60 text-[#0F4C5C] border-[#C3DCE2] hover:bg-[#DCECEF]/70"
                             }`}
                           >
                             <Folder className="w-3.5 h-3.5" />
@@ -7082,7 +7033,7 @@ export default function WorksheetStudio() {
                         <button
                           type="button"
                           onClick={() => setShowNewFolderInput(true)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-dashed border-slate-300 text-slate-600 hover:border-[#3B38F2] hover:text-[#3B38F2] transition cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-dashed border-slate-300 text-slate-600 hover:border-[#0F4C5C] hover:text-[#0F4C5C] transition cursor-pointer"
                         >
                           <FolderPlus className="w-3.5 h-3.5" />
                           Neuer Ordner
@@ -7095,11 +7046,11 @@ export default function WorksheetStudio() {
                             value={newFolderName}
                             onChange={(e) => setNewFolderName(e.target.value)}
                             placeholder="z. B. Klasse 3a / Praxissemester"
-                            className="rounded-lg border border-[#3B38F2] bg-white px-2.5 py-1 text-xs focus:outline-none w-48"
+                            className="rounded-lg border border-[#0F4C5C] bg-white px-2.5 py-1 text-xs focus:outline-none w-48"
                           />
                           <button
                             type="submit"
-                            className="bg-[#3B38F2] text-white text-xs font-semibold px-2.5 py-1 rounded-lg hover:opacity-95 cursor-pointer"
+                            className="bg-[#0F4C5C] text-white text-xs font-semibold px-2.5 py-1 rounded-lg hover:opacity-95 cursor-pointer"
                           >
                             Anlegen
                           </button>
@@ -7128,13 +7079,13 @@ export default function WorksheetStudio() {
                         value={sammlungSearch}
                         onChange={(e) => setSammlungSearch(e.target.value)}
                         placeholder="Nach Titel, Fach, Klasse, Ordner oder Bundesland suchen..."
-                        className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#3B38F2] focus:outline-none transition"
+                        className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#0F4C5C] focus:outline-none transition"
                       />
                     </div>
                     <select
                       value={sammlungSubject}
                       onChange={(e) => setSammlungSubject(e.target.value)}
-                      className="text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700 focus:bg-white focus:border-[#3B38F2] focus:outline-none"
+                      className="text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700 focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
                     >
                       <option value="alle">Alle Fächer ({savedList.length})</option>
                       {uniqueSubjects.map((subj) => (
@@ -7162,7 +7113,7 @@ export default function WorksheetStudio() {
                           setSammlungSubject("alle");
                           setSammlungFolder("alle");
                         }}
-                        className="mt-3 text-xs font-semibold text-[#3B38F2] hover:underline cursor-pointer"
+                        className="mt-3 text-xs font-semibold text-[#0F4C5C] hover:underline cursor-pointer"
                       >
                         Alle Blätter anzeigen
                       </button>
@@ -7184,7 +7135,7 @@ export default function WorksheetStudio() {
                           >
                             <div>
                               <div className="flex items-center justify-between text-[11px] text-slate-500 mb-1.5 gap-2">
-                                <span className="font-bold text-[#3B38F2]">
+                                <span className="font-bold text-[#0F4C5C]">
                                   {item.subject} · {item.grade}
                                 </span>
                                 <span>{new Date(item.created_at).toLocaleDateString("de-DE")}</span>
@@ -7209,12 +7160,12 @@ export default function WorksheetStudio() {
                                       }
                                     }}
                                     aria-label="Neuer Titel"
-                                    className="flex-1 min-w-0 rounded-lg border border-[#3B38F2] bg-white px-2.5 py-1 text-sm font-bold text-slate-900 focus:outline-none"
+                                    className="flex-1 min-w-0 rounded-lg border border-[#0F4C5C] bg-white px-2.5 py-1 text-sm font-bold text-slate-900 focus:outline-none"
                                   />
                                   <button
                                     type="submit"
                                     title="Titel speichern"
-                                    className="p-1.5 rounded-lg bg-[#3B38F2] text-white hover:opacity-95 transition cursor-pointer shrink-0"
+                                    className="p-1.5 rounded-lg bg-[#0F4C5C] text-white hover:opacity-95 transition cursor-pointer shrink-0"
                                   >
                                     <Check className="w-3.5 h-3.5" />
                                   </button>
@@ -7243,7 +7194,7 @@ export default function WorksheetStudio() {
                                     }}
                                     title="Titel umbenennen"
                                     aria-label={`${item.title} umbenennen`}
-                                    className="p-1 rounded-lg text-slate-400 hover:text-[#3B38F2] hover:bg-indigo-50 transition cursor-pointer shrink-0"
+                                    className="p-1 rounded-lg text-slate-400 hover:text-[#0F4C5C] hover:bg-[#E8F2F4] transition cursor-pointer shrink-0"
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
                                   </button>
@@ -7258,7 +7209,7 @@ export default function WorksheetStudio() {
                                   </span>
                                 )}
                                 {extraCount > 0 && (
-                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B38F2]">
+                                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F2F4] text-[#0F4C5C]">
                                     +{extraCount} Studio-{extraCount === 1 ? "Element" : "Elemente"}
                                   </span>
                                 )}
@@ -7285,7 +7236,7 @@ export default function WorksheetStudio() {
                                     }
                                     moveSavedWorksheetToFolder(item, val);
                                   }}
-                                  className="flex-1 text-[11px] font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-white px-2 py-1 text-slate-700 focus:border-[#3B38F2] focus:outline-none cursor-pointer"
+                                  className="flex-1 text-[11px] font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-white px-2 py-1 text-slate-700 focus:border-[#0F4C5C] focus:outline-none cursor-pointer"
                                 >
                                   <option value="">Ohne Ordner</option>
                                   {allFolders.map((folder) => (
@@ -7302,7 +7253,7 @@ export default function WorksheetStudio() {
                                 <button
                                   type="button"
                                   onClick={() => openSavedWorksheet(item)}
-                                  className="text-xs font-semibold text-[#3B38F2] hover:underline cursor-pointer"
+                                  className="text-xs font-semibold text-[#0F4C5C] hover:underline cursor-pointer"
                                 >
                                   Im Studio öffnen →
                                 </button>
@@ -7329,7 +7280,7 @@ export default function WorksheetStudio() {
                                     <button
                                       type="button"
                                       onClick={() => duplicateSavedWorksheet(item)}
-                                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-[#3B38F2] px-2 py-1 rounded-lg hover:bg-indigo-50 transition cursor-pointer"
+                                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-[#0F4C5C] px-2 py-1 rounded-lg hover:bg-[#E8F2F4] transition cursor-pointer"
                                       title="Als Kopie duplizieren"
                                     >
                                       <Copy className="w-3.5 h-3.5" />
@@ -7367,7 +7318,7 @@ export default function WorksheetStudio() {
             <div className="min-w-0 flex-1 md:min-h-[92px]">
               {selectedRegionObj && schulformObj ? (
                 <>
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#3B38F2] bg-indigo-50 px-2.5 py-1 rounded-full mb-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0F4C5C] bg-[#E8F2F4] px-2.5 py-1 rounded-full mb-2">
                     {selectedRegionObj.label} · {schulform} ({schulformObj.badge})
                   </span>
                   <h2 className="text-xl sm:text-2xl font-bold leading-snug">
@@ -7391,7 +7342,7 @@ export default function WorksheetStudio() {
                 aria-label="Bundesland im Katalog wählen"
                 value={regionId}
                 onChange={(e) => handleRegionChange(e.target.value)}
-                className={`w-full sm:w-[190px] rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus:border-[#3B38F2] focus:outline-none cursor-pointer truncate ${
+                className={`w-full sm:w-[190px] rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus:border-[#0F4C5C] focus:outline-none cursor-pointer truncate ${
                   !regionId
                     ? "border-rose-400 bg-rose-50/40 text-rose-700"
                     : "border-slate-200 bg-slate-50 text-slate-800"
@@ -7409,7 +7360,7 @@ export default function WorksheetStudio() {
                 value={schulform}
                 disabled={!selectedRegionObj}
                 onChange={(e) => handleSchulformChange(e.target.value)}
-                className={`w-full sm:w-[235px] rounded-lg border px-2.5 py-1.5 text-xs font-medium focus:border-[#3B38F2] focus:outline-none truncate ${
+                className={`w-full sm:w-[235px] rounded-lg border px-2.5 py-1.5 text-xs font-medium focus:border-[#0F4C5C] focus:outline-none truncate ${
                   !selectedRegionObj
                     ? "border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed"
                     : !schulform
@@ -7454,7 +7405,7 @@ export default function WorksheetStudio() {
               })
               .map((subjectName) => (
                 <div key={subjectName} className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs">
-                  <h3 className="font-bold text-base text-[#3B38F2] mb-3">{subjectName}</h3>
+                  <h3 className="font-bold text-base text-[#0F4C5C] mb-3">{subjectName}</h3>
                   <div className="space-y-3">
                     {verfuegbareKlassen.map((gradeOpt) => {
                       const themenListe = getCurriculumTopicsForRegion(
@@ -7481,7 +7432,7 @@ export default function WorksheetStudio() {
                                     setModus("lehrplan");
                                     setActiveTab("generator");
                                   }}
-                                  className="text-left text-xs text-slate-700 hover:text-[#3B38F2] hover:underline cursor-pointer"
+                                  className="text-left text-xs text-slate-700 hover:text-[#0F4C5C] hover:underline cursor-pointer"
                                 >
                                   → {t}
                                 </button>
@@ -7502,28 +7453,28 @@ export default function WorksheetStudio() {
       {/* TAB: ARBEITSBLATT-STUDIO */}
       {activeTab === "generator" && (
         <main className="flex-1 flex flex-col lg:flex-row">
-          {/* LINKE SEITE: KLAR GEGLIEDERTER 4-KARTEN-KONFIGURATOR */}
+          {/* LINKE SEITE: KLARER 2-SCHRITT-KONFIGURATOR + OPTIONALE FEINABSTIMMUNG */}
           <aside
             data-generator-sidebar="true"
             className={`${
               worksheet && sidebarCollapsed ? "hidden" : "flex"
-            } w-full lg:w-[415px] lg:sticky lg:top-[57px] lg:self-start lg:max-h-[calc(100vh-57px)] bg-slate-50/70 border-b lg:border-b-0 lg:border-r border-slate-200 p-3 sm:p-4 overflow-y-auto no-print flex-col gap-3`}
+            } w-full lg:w-[395px] lg:sticky lg:top-14 lg:self-start lg:max-h-[calc(100vh-56px)] bg-[#F7F5F0] border-b lg:border-b-0 lg:border-r border-[#E5E0D5] p-3.5 sm:p-4 overflow-y-auto no-print flex-col gap-3`}
           >
             <div className="space-y-3">
-              {/* KARTE 1: BLATT-FORMAT (ARBEITSBLATT · KLASSENARBEIT · PARTNERARBEIT · GRUPPENARBEIT) */}
-              <div className="p-3.5 rounded-2xl border border-slate-200/90 bg-white shadow-2xs space-y-2.5">
+              {/* SCHRITT 1: FORMAT */}
+              <div className="p-3.5 rounded-2xl border border-[#E5E0D5] bg-white shadow-2xs space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    1. Blatt-Format
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#556066]">
+                    1. Format
                   </span>
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B38F2]">
+                  <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-[#E8F2F4] text-[#0F4C5C]">
                     {sheetFormat === "partnerarbeit"
-                      ? "2 Seiten · Blatt A & B"
+                      ? "Blatt A & B"
                       : sheetFormat === "gruppenarbeit"
-                      ? `${gruppenAnzahl} Gruppen + Tafelbild`
+                      ? `${gruppenAnzahl} Gruppen + Tafel`
                       : sheetFormat === "klassenarbeit"
-                      ? "Punkte & Notenspiegel"
-                      : "1 Seite · Übungsblatt"}
+                      ? "Mit Notenspiegel"
+                      : "Übungsblatt"}
                   </span>
                 </div>
 
@@ -7550,7 +7501,7 @@ export default function WorksheetStudio() {
                     {
                       id: "gruppenarbeit" as const,
                       title: "Gruppenarbeit",
-                      sub: "3–5 Gruppen + Tafel",
+                      sub: "3–5 Gruppen",
                       Icon: Layers,
                     },
                   ].map((item) => {
@@ -7561,16 +7512,16 @@ export default function WorksheetStudio() {
                         key={item.id}
                         type="button"
                         onClick={() => handleSheetFormatChange(item.id)}
-                        className={`p-2 rounded-xl border text-left transition cursor-pointer flex items-center gap-2 ${
+                        className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex items-center gap-2 ${
                           active
-                            ? "bg-[#3B38F2] text-white border-[#3B38F2] shadow-xs"
-                            : "bg-slate-50/70 text-slate-800 border-slate-200 hover:bg-slate-100/80"
+                            ? "bg-[#0F4C5C] text-white border-[#0F4C5C] shadow-2xs"
+                            : "bg-[#FAF9F6] text-[#141A1D] border-[#E5E0D5] hover:border-[#0F4C5C]/40 hover:bg-white"
                         }`}
                       >
-                        <IconComp className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-[#3B38F2]"}`} />
+                        <IconComp className={`w-4 h-4 shrink-0 ${active ? "text-white" : "text-[#0F4C5C]"}`} />
                         <div className="min-w-0">
-                          <div className="text-[11px] font-bold leading-tight truncate">{item.title}</div>
-                          <div className={`text-[10px] mt-0.5 leading-tight truncate ${active ? "text-indigo-100" : "text-slate-500"}`}>
+                          <div className="text-[11.5px] font-semibold leading-tight truncate">{item.title}</div>
+                          <div className={`text-[10px] mt-0.5 leading-tight truncate ${active ? "text-white/75" : "text-[#788388]"}`}>
                             {item.sub}
                           </div>
                         </div>
@@ -7579,21 +7530,10 @@ export default function WorksheetStudio() {
                   })}
                 </div>
 
-                {/* Kurzinfo zum gewählten Format */}
-                <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/70 rounded-lg px-2.5 py-1.5 leading-snug">
-                  {sheetFormat === "partnerarbeit"
-                    ? "Erstellt zwei verzahnte Blätter (Partner A & B) mit komplementären Infos und automatischem Seitenumbruch."
-                    : sheetFormat === "gruppenarbeit"
-                    ? `Erstellt ${gruppenAnzahl} eigenständige Gruppenblätter (je 1 Seite mit eigenem Text & Fragen) plus gemeinsames Sicherungsblatt & fertiges Tafelbild.`
-                    : sheetFormat === "klassenarbeit"
-                    ? "Vergibt Punkte pro Aufgabe und fügt am Ende automatisch einen Bewertungsschlüssel (Noten 1–6) ein."
-                    : "Klassisches Arbeitsblatt für Einzel- oder Plenumsarbeit mit Material, Aufgaben und Musterlösung."}
-                </p>
-
                 {/* Partner-Methode direkt auswählbar, wenn Partnerarbeit aktiv */}
                 {sheetFormat === "partnerarbeit" && (
                   <div className="pt-1 space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-slate-700">
+                    <label className="block text-[11px] font-semibold text-[#556066]">
                       Methode für Blatt A & B
                     </label>
                     <div className="grid grid-cols-1 gap-1.5">
@@ -7622,15 +7562,15 @@ export default function WorksheetStudio() {
                             onClick={() => setPartnerModus(pm.id)}
                             className={`px-2.5 py-2 rounded-xl border text-left transition cursor-pointer ${
                               selected
-                                ? "bg-indigo-50/90 border-[#3B38F2] ring-1 ring-[#3B38F2]/20"
-                                : "bg-white border-slate-200 hover:bg-slate-50"
+                                ? "bg-[#E8F2F4]/80 border-[#0F4C5C] ring-1 ring-[#0F4C5C]/15"
+                                : "bg-white border-[#E5E0D5] hover:bg-[#FAF9F6]"
                             }`}
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-bold text-[#3B38F2]">{pm.title}</span>
-                              {selected && <Check className="w-3.5 h-3.5 text-[#3B38F2]" />}
+                              <span className="text-[11px] font-semibold text-[#0F4C5C]">{pm.title}</span>
+                              {selected && <Check className="w-3.5 h-3.5 text-[#0F4C5C]" />}
                             </div>
-                            <p className="text-[10px] text-slate-500 leading-snug mt-0.5">{pm.desc}</p>
+                            <p className="text-[10px] text-[#6B757A] leading-snug mt-0.5">{pm.desc}</p>
                           </button>
                         );
                       })}
@@ -7642,7 +7582,7 @@ export default function WorksheetStudio() {
                 {sheetFormat === "gruppenarbeit" && (
                   <div className="pt-1 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <label className="text-[11px] font-semibold text-slate-700">
+                      <label className="text-[11px] font-semibold text-[#556066]">
                         Anzahl Gruppen
                       </label>
                       <div className="flex items-center gap-1">
@@ -7651,10 +7591,10 @@ export default function WorksheetStudio() {
                             key={cnt}
                             type="button"
                             onClick={() => setGruppenAnzahl(cnt)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
                               gruppenAnzahl === cnt
-                                ? "bg-[#3B38F2] text-white border-[#3B38F2]"
-                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                                ? "bg-[#0F4C5C] text-white border-[#0F4C5C]"
+                                : "bg-[#FAF9F6] text-[#556066] border-[#E5E0D5] hover:bg-white"
                             }`}
                           >
                             {cnt} Gruppen
@@ -7664,7 +7604,7 @@ export default function WorksheetStudio() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-[11px] font-semibold text-slate-700">
+                      <label className="block text-[11px] font-semibold text-[#556066]">
                         Gruppen-Methode
                       </label>
                       <div className="grid grid-cols-1 gap-1.5">
@@ -7672,17 +7612,17 @@ export default function WorksheetStudio() {
                           {
                             id: "arbeitsteilig" as const,
                             title: "Arbeitsteilig + Tafelbild",
-                            desc: "Jede Gruppe erhält eigenen Text + Fragen → gemeinsames Zusammentragen an der Tafel",
+                            desc: "Eigener Text je Gruppe → gemeinsames Zusammentragen an der Tafel",
                           },
                           {
                             id: "gruppenpuzzle" as const,
                             title: "Gruppenpuzzle (Experten → Stamm)",
-                            desc: "Jede Gruppe wird Experte und erklärt ihr Thema danach in gemischten Gruppen",
+                            desc: "Jede Gruppe wird Experte und erklärt ihr Thema danach weiter",
                           },
                           {
                             id: "rollen" as const,
                             title: "Rollen & Perspektiven",
-                            desc: "Unterschiedliche Sichtweisen & Rollenkarten für Diskussion oder Rollenspiel",
+                            desc: "Unterschiedliche Sichtweisen für Diskussion oder Rollenspiel",
                           },
                         ].map((gm) => {
                           const selected = gruppenModus === gm.id;
@@ -7693,15 +7633,15 @@ export default function WorksheetStudio() {
                               onClick={() => setGruppenModus(gm.id)}
                               className={`px-2.5 py-2 rounded-xl border text-left transition cursor-pointer ${
                                 selected
-                                  ? "bg-indigo-50/90 border-[#3B38F2] ring-1 ring-[#3B38F2]/20"
-                                  : "bg-white border-slate-200 hover:bg-slate-50"
+                                  ? "bg-[#E8F2F4]/80 border-[#0F4C5C] ring-1 ring-[#0F4C5C]/15"
+                                  : "bg-white border-[#E5E0D5] hover:bg-[#FAF9F6]"
                               }`}
                             >
                               <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-bold text-[#3B38F2]">{gm.title}</span>
-                                {selected && <Check className="w-3.5 h-3.5 text-[#3B38F2]" />}
+                                <span className="text-[11px] font-semibold text-[#0F4C5C]">{gm.title}</span>
+                                {selected && <Check className="w-3.5 h-3.5 text-[#0F4C5C]" />}
                               </div>
-                              <p className="text-[10px] text-slate-500 leading-snug mt-0.5">{gm.desc}</p>
+                              <p className="text-[10px] text-[#6B757A] leading-snug mt-0.5">{gm.desc}</p>
                             </button>
                           );
                         })}
@@ -7711,46 +7651,46 @@ export default function WorksheetStudio() {
                 )}
               </div>
 
-              {/* KARTE 2: THEMA & MATERIALBASIS */}
-              <div className="p-3.5 rounded-2xl border border-slate-200/90 bg-white shadow-2xs space-y-2.5">
+              {/* SCHRITT 2: THEMA & KLASSE */}
+              <div className="p-3.5 rounded-2xl border border-[#E5E0D5] bg-white shadow-2xs space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    2. Thema & Quelle
+                  <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#556066]">
+                    2. Thema & Klasse
                   </span>
                   {selectedRegionObj ? (
                     <span
-                      className={`text-[10px] font-semibold truncate ${
-                        selectedRegionObj.isRLPVerified ? "text-emerald-700" : "text-[#3B38F2]"
-                      }`}
+                      className="text-[10px] font-medium truncate text-[#0F4C5C]"
                       title={selectedRegionObj.lehrplanName}
                     >
                       ✓ {selectedRegionObj.lehrplanName}
                     </span>
+                  ) : showValidationErrors ? (
+                    <span className="text-[10px] font-semibold text-red-600">
+                      Bitte ausfüllen
+                    </span>
                   ) : (
-                    <span className="text-[10px] font-semibold text-rose-600">
-                      Bitte wählen
+                    <span className="text-[10px] text-[#788388]">
+                      4 kurze Felder
                     </span>
                   )}
                 </div>
 
-                {/* Bundesland & Schulform direkt wählbar (synchron mit Kopfzeile) */}
+                {/* Bundesland & Schulform */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                    <label className="block text-[11px] font-medium text-[#556066] mb-1">
                       Bundesland
                     </label>
                     <select
                       value={regionId}
                       onChange={(e) => handleRegionChange(e.target.value)}
-                      className={`w-full rounded-lg border px-2 py-1.5 text-xs font-medium focus:border-[#3B38F2] focus:outline-none cursor-pointer transition ${
-                        !regionId
-                          ? showValidationErrors
-                            ? "border-red-500 ring-2 ring-red-200 bg-red-50/50 text-red-700"
-                            : "border-rose-400 ring-1 ring-rose-200/80 bg-rose-50/30 text-rose-700"
-                          : "border-slate-300 bg-white text-slate-800"
+                      className={`w-full rounded-xl border px-2.5 py-1.5 text-xs font-medium focus:border-[#0F4C5C] focus:outline-none cursor-pointer transition ${
+                        !regionId && showValidationErrors
+                          ? "border-red-500 ring-2 ring-red-100 bg-red-50/40 text-red-700"
+                          : "border-[#D8D3C8] bg-[#FAF9F6] focus:bg-white text-[#141A1D]"
                       }`}
                     >
-                      <option value="">Bitte wählen...</option>
+                      <option value="">Wählen...</option>
                       {REGIONS.map((r) => (
                         <option key={r.id} value={r.id}>
                           {r.label}
@@ -7759,10 +7699,10 @@ export default function WorksheetStudio() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center justify-between">
+                    <label className="block text-[11px] font-medium text-[#556066] mb-1 flex items-center justify-between">
                       <span>Schulform</span>
                       {schulformObj && (
-                        <span className="text-[10px] font-semibold text-[#3B38F2]">
+                        <span className="text-[10px] font-semibold text-[#0F4C5C]">
                           {schulformObj.badge}
                         </span>
                       )}
@@ -7771,18 +7711,16 @@ export default function WorksheetStudio() {
                       value={schulform}
                       disabled={!selectedRegionObj}
                       onChange={(e) => handleSchulformChange(e.target.value)}
-                      className={`w-full rounded-lg border px-2 py-1.5 text-xs font-medium focus:border-[#3B38F2] focus:outline-none transition ${
+                      className={`w-full rounded-xl border px-2.5 py-1.5 text-xs font-medium focus:border-[#0F4C5C] focus:outline-none transition ${
                         !selectedRegionObj
-                          ? "border-slate-200 bg-slate-100/70 text-slate-400 cursor-not-allowed"
-                          : !schulform
-                          ? showValidationErrors
-                            ? "border-red-500 ring-2 ring-red-200 bg-red-50/50 text-red-700 cursor-pointer"
-                            : "border-rose-400 ring-1 ring-rose-200/80 bg-rose-50/30 text-rose-700 cursor-pointer"
-                          : "border-slate-300 bg-white text-slate-800 cursor-pointer"
+                          ? "border-[#E5E0D5] bg-[#F3F0E9]/70 text-[#9AA3A8] cursor-not-allowed"
+                          : !schulform && showValidationErrors
+                          ? "border-red-500 ring-2 ring-red-100 bg-red-50/40 text-red-700 cursor-pointer"
+                          : "border-[#D8D3C8] bg-[#FAF9F6] focus:bg-white text-[#141A1D] cursor-pointer"
                       }`}
                     >
                       <option value="">
-                        {selectedRegionObj ? "Bitte wählen..." : "Erst Bundesland..."}
+                        {selectedRegionObj ? "Wählen..." : "Erst Bundesland"}
                       </option>
                       {selectedRegionObj?.schulformDetails.map((sf) => (
                         <option key={sf.name} value={sf.name}>
@@ -7795,23 +7733,21 @@ export default function WorksheetStudio() {
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Fach</label>
+                    <label className="block text-[11px] font-medium text-[#556066] mb-1">Fach</label>
                     <select
                       value={fach}
                       disabled={!selectedRegionObj || !schulform}
                       onChange={(e) => handleFachChange(e.target.value)}
-                      className={`w-full rounded-lg border px-2.5 py-1.5 text-xs font-medium focus:border-[#3B38F2] focus:outline-none transition ${
+                      className={`w-full rounded-xl border px-2.5 py-1.5 text-xs font-medium focus:border-[#0F4C5C] focus:outline-none transition ${
                         !selectedRegionObj || !schulform
-                          ? "border-slate-200 bg-slate-100/70 text-slate-400 cursor-not-allowed"
-                          : !fach
-                          ? showValidationErrors
-                            ? "border-red-500 ring-2 ring-red-200 bg-red-50/50 text-red-700 cursor-pointer"
-                            : "border-rose-400 ring-1 ring-rose-200/80 bg-rose-50/30 text-rose-700 cursor-pointer"
-                          : "border-slate-300 bg-white text-slate-800 cursor-pointer"
+                          ? "border-[#E5E0D5] bg-[#F3F0E9]/70 text-[#9AA3A8] cursor-not-allowed"
+                          : !fach && showValidationErrors
+                          ? "border-red-500 ring-2 ring-red-100 bg-red-50/40 text-red-700 cursor-pointer"
+                          : "border-[#D8D3C8] bg-[#FAF9F6] focus:bg-white text-[#141A1D] cursor-pointer"
                       }`}
                     >
                       <option value="">
-                        {selectedRegionObj && schulform ? "Bitte wählen..." : "Erst Schulform..."}
+                        {selectedRegionObj && schulform ? "Wählen..." : "Erst Schulform"}
                       </option>
                       {verfuegbareFaecher.map((f) => (
                         <option key={f} value={f}>
@@ -7821,25 +7757,23 @@ export default function WorksheetStudio() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                      Klassenstufe
+                    <label className="block text-[11px] font-medium text-[#556066] mb-1">
+                      Klasse
                     </label>
                     <select
                       value={klassenstufe}
                       disabled={!selectedRegionObj || !schulform}
                       onChange={(e) => handleKlassenstufeChange(e.target.value)}
-                      className={`w-full rounded-lg border px-2.5 py-1.5 text-xs font-medium focus:border-[#3B38F2] focus:outline-none transition ${
+                      className={`w-full rounded-xl border px-2.5 py-1.5 text-xs font-medium focus:border-[#0F4C5C] focus:outline-none transition ${
                         !selectedRegionObj || !schulform
-                          ? "border-slate-200 bg-slate-100/70 text-slate-400 cursor-not-allowed"
-                          : !klassenstufe
-                          ? showValidationErrors
-                            ? "border-red-500 ring-2 ring-red-200 bg-red-50/50 text-red-700 cursor-pointer"
-                            : "border-rose-400 ring-1 ring-rose-200/80 bg-rose-50/30 text-rose-700 cursor-pointer"
-                          : "border-slate-300 bg-white text-slate-800 cursor-pointer"
+                          ? "border-[#E5E0D5] bg-[#F3F0E9]/70 text-[#9AA3A8] cursor-not-allowed"
+                          : !klassenstufe && showValidationErrors
+                          ? "border-red-500 ring-2 ring-red-100 bg-red-50/40 text-red-700 cursor-pointer"
+                          : "border-[#D8D3C8] bg-[#FAF9F6] focus:bg-white text-[#141A1D] cursor-pointer"
                       }`}
                     >
                       <option value="">
-                        {selectedRegionObj && schulform ? "Bitte wählen..." : "Erst Schulform..."}
+                        {selectedRegionObj && schulform ? "Wählen..." : "Erst Schulform"}
                       </option>
                       {verfuegbareKlassen.map((ks) => (
                         <option key={ks.label} value={ks.label}>
@@ -7851,25 +7785,25 @@ export default function WorksheetStudio() {
                 </div>
 
                 {/* Quellen-Umschalter: Nach Lehrplan vs. Eigener Text / PDF */}
-                <div className="grid grid-cols-2 bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold">
+                <div className="grid grid-cols-2 bg-[#EFECE4] p-0.5 rounded-xl text-[11px] font-semibold border border-[#E5E0D5]/70">
                   <button
                     type="button"
                     onClick={() => setModus("lehrplan")}
-                    className={`py-1.5 px-2 rounded-md flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                      modus === "lehrplan" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                    className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      modus === "lehrplan" ? "bg-white text-[#141A1D] shadow-2xs" : "text-[#556066] hover:text-[#141A1D]"
                     }`}
                   >
-                    <BookOpen className="w-3.5 h-3.5 text-[#3B38F2]" />
+                    <BookOpen className="w-3.5 h-3.5 text-[#0F4C5C]" />
                     Nach Lehrplan
                   </button>
                   <button
                     type="button"
                     onClick={() => setModus("frei")}
-                    className={`py-1.5 px-2 rounded-md flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                      modus === "frei" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600 hover:text-slate-900"
+                    className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      modus === "frei" ? "bg-white text-[#141A1D] shadow-2xs" : "text-[#556066] hover:text-[#141A1D]"
                     }`}
                   >
-                    <Upload className="w-3.5 h-3.5 text-[#3B38F2]" />
+                    <Upload className="w-3.5 h-3.5 text-[#0F4C5C]" />
                     Text / PDF-Upload
                   </button>
                 </div>
@@ -7881,7 +7815,7 @@ export default function WorksheetStudio() {
                         <select
                           value={thema}
                           onChange={(e) => setThema(e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-800 focus:border-[#3B38F2] focus:outline-none cursor-pointer"
+                          className="w-full rounded-xl border border-[#D8D3C8] bg-[#FAF9F6] focus:bg-white px-2.5 py-2 text-xs font-medium text-[#141A1D] focus:border-[#0F4C5C] focus:outline-none cursor-pointer"
                         >
                           {verfuegbareThemen.map((t) => (
                             <option key={t} value={t}>
@@ -7894,7 +7828,7 @@ export default function WorksheetStudio() {
                           placeholder="Optionaler Schwerpunkt (z. B. nur Konjunktiv II)..."
                           value={themaFokus}
                           onChange={(e) => setThemaFokus(e.target.value)}
-                          className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50/50 px-2.5 py-1.5 text-xs text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#3B38F2] focus:outline-none"
+                          className="mt-1.5 w-full rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-[#141A1D] placeholder:text-[#8E989D] focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
                         />
                       </>
                     ) : (
@@ -7907,7 +7841,7 @@ export default function WorksheetStudio() {
                         }
                         value={thema}
                         onChange={(e) => setThema(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs focus:border-[#3B38F2] focus:outline-none"
+                        className="w-full rounded-xl border border-[#D8D3C8] bg-[#FAF9F6] focus:bg-white px-2.5 py-2 text-xs text-[#141A1D] placeholder:text-[#8E989D] focus:border-[#0F4C5C] focus:outline-none"
                       />
                     )}
                   </div>
@@ -7918,12 +7852,12 @@ export default function WorksheetStudio() {
                       placeholder="Überschrift / Thema (z. B. Bruchrechnung)"
                       value={freiesThema}
                       onChange={(e) => setFreiesThema(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#3B38F2] focus:outline-none"
+                      className="w-full rounded-xl border border-[#D8D3C8] bg-[#FAF9F6] focus:bg-white px-2.5 py-1.5 text-xs focus:border-[#0F4C5C] focus:outline-none"
                     />
 
                     {!uploadedFile ? (
-                      <label className="flex items-center justify-center gap-2 border border-dashed border-slate-300 bg-slate-50/60 rounded-lg p-2.5 cursor-pointer hover:border-[#3B38F2] hover:bg-indigo-50/30 transition text-xs font-medium text-slate-700">
-                        <Upload className="w-3.5 h-3.5 text-[#3B38F2]" />
+                      <label className="flex items-center justify-center gap-2 border border-dashed border-[#D8D3C8] bg-[#FAF9F6] rounded-xl p-2.5 cursor-pointer hover:border-[#0F4C5C] hover:bg-[#E8F2F4]/40 transition text-xs font-medium text-[#556066]">
+                        <Upload className="w-3.5 h-3.5 text-[#0F4C5C]" />
                         PDF oder Schulbuchfoto hochladen
                         <input
                           type="file"
@@ -7933,14 +7867,14 @@ export default function WorksheetStudio() {
                         />
                       </label>
                     ) : (
-                      <div className="flex items-center justify-between bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs">
-                        <span className="font-medium text-[#3B38F2] truncate max-w-[260px]">
+                      <div className="flex items-center justify-between bg-[#E8F2F4] border border-[#C3DCE2] rounded-xl px-2.5 py-1.5 text-xs">
+                        <span className="font-medium text-[#0F4C5C] truncate max-w-[260px]">
                           📎 {uploadedFile.name}
                         </span>
                         <button
                           type="button"
                           onClick={() => setUploadedFile(null)}
-                          className="text-slate-500 hover:text-red-600"
+                          className="text-[#556066] hover:text-red-600"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -7952,25 +7886,25 @@ export default function WorksheetStudio() {
                       placeholder="Optional: Quellentext oder Stichpunkte einfügen..."
                       value={eigenerText}
                       onChange={(e) => setEigenerText(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#3B38F2] focus:outline-none"
+                      className="w-full rounded-xl border border-[#D8D3C8] bg-[#FAF9F6] focus:bg-white px-2.5 py-1.5 text-xs focus:border-[#0F4C5C] focus:outline-none"
                     />
                   </div>
                 )}
               </div>
 
-              {/* KARTE 3: AUFGABEN & DIDAKTIK (AKKORDEON) */}
-              <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
+              {/* KARTE 3: AUFGABEN & NIVEAU (AKKORDEON) */}
+              <div className="rounded-2xl border border-[#E5E0D5] bg-white shadow-2xs overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpenSections((s) => ({ ...s, didaktik: !s.didaktik }))}
-                  className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-50/80 transition cursor-pointer"
+                  className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#3B38F2]" />
-                    <span className="text-xs font-bold text-slate-800">3. Aufgaben & Didaktik</span>
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#0F4C5C]" />
+                    <span className="text-xs font-semibold text-[#141A1D]">Aufgaben & Niveau</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-medium text-[#556066] bg-[#F7F5F0] border border-[#E5E0D5] px-2 py-0.5 rounded-full">
                       {sheetFormat === "partnerarbeit"
                         ? `${partnerModus === "tandem" ? "Tandem" : partnerModus === "prokontra" ? "Pro & Kontra" : "Quiz"} · ${anzahlAufgaben} Aufg.`
                         : sheetFormat === "gruppenarbeit"
@@ -8009,7 +7943,7 @@ export default function WorksheetStudio() {
                               onClick={() => setMaterialFormat(opt.id as MaterialFormatType)}
                               className={`py-1.5 px-2.5 rounded-lg border text-left font-medium transition cursor-pointer ${
                                 materialFormat === opt.id
-                                  ? "bg-[#3B38F2] text-white border-[#3B38F2]"
+                                  ? "bg-[#0F4C5C] text-white border-[#0F4C5C]"
                                   : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                               }`}
                             >
@@ -8048,7 +7982,7 @@ export default function WorksheetStudio() {
                               >
                                 Fachliches Niveau
                               </label>
-                              <span className="text-[10.5px] font-bold text-[#3B38F2] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                              <span className="text-[10.5px] font-bold text-[#0F4C5C] bg-[#E8F2F4] border border-[#C3DCE2]/80 px-2 py-0.5 rounded-full whitespace-nowrap">
                                 {niveauBadgeLabels[activeNiveauIdx] || "2. Standardniveau"}
                               </span>
                             </div>
@@ -8064,7 +7998,7 @@ export default function WorksheetStudio() {
                                 setNiveau(NIVEAUSTUFEN[idx].label);
                               }}
                               aria-label="Fachliches Niveau von 1 Basis bis 3 Erweitert"
-                              className="w-full accent-[#3B38F2] cursor-pointer h-1.5"
+                              className="w-full accent-[#0F4C5C] cursor-pointer h-1.5"
                             />
                             <div className="grid grid-cols-3 gap-1">
                               {NIVEAUSTUFEN.map((n, nIdx) => {
@@ -8077,11 +8011,11 @@ export default function WorksheetStudio() {
                                     title={n.label}
                                     className={`py-1 px-1 rounded-md text-[10px] font-semibold transition cursor-pointer flex flex-col items-center leading-tight ${
                                       selected
-                                        ? "bg-[#3B38F2] text-white shadow-2xs"
+                                        ? "bg-[#0F4C5C] text-white shadow-2xs"
                                         : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
                                     }`}
                                   >
-                                    <span className={`text-[9px] font-mono ${selected ? "text-indigo-200" : "text-slate-400"}`}>
+                                    <span className={`text-[9px] font-mono ${selected ? "text-white/75" : "text-slate-400"}`}>
                                       {nIdx + 1}
                                     </span>
                                     <span>{niveauShortLabels[nIdx]}</span>
@@ -8105,7 +8039,7 @@ export default function WorksheetStudio() {
                               >
                                 Sprachniveau
                               </label>
-                              <span className="text-[10.5px] font-bold text-[#3B38F2] bg-indigo-50 border border-indigo-200/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                              <span className="text-[10.5px] font-bold text-[#0F4C5C] bg-[#E8F2F4] border border-[#C3DCE2]/80 px-2 py-0.5 rounded-full whitespace-nowrap">
                                 {activeStage.level}. {activeStage.label}
                               </span>
                             </div>
@@ -8122,7 +8056,7 @@ export default function WorksheetStudio() {
                                 if (match) setSprachniveau(match.key);
                               }}
                               aria-label="Sprachniveau von 1 Leichte Sprache bis 5 Fachsprache"
-                              className="w-full accent-[#3B38F2] cursor-pointer h-1.5"
+                              className="w-full accent-[#0F4C5C] cursor-pointer h-1.5"
                             />
                             <div className="grid grid-cols-5 gap-1">
                               {SPRACHNIVEAU_STUFEN.map((st) => {
@@ -8135,11 +8069,11 @@ export default function WorksheetStudio() {
                                     title={`${st.level}. ${st.label}`}
                                     className={`py-1 px-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer flex flex-col items-center leading-tight ${
                                       selected
-                                        ? "bg-[#3B38F2] text-white shadow-2xs"
+                                        ? "bg-[#0F4C5C] text-white shadow-2xs"
                                         : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
                                     }`}
                                   >
-                                    <span className={`text-[9px] font-mono ${selected ? "text-indigo-200" : "text-slate-400"}`}>
+                                    <span className={`text-[9px] font-mono ${selected ? "text-white/75" : "text-slate-400"}`}>
                                       {st.level}
                                     </span>
                                     <span className="truncate max-w-full">{st.shortLabel}</span>
@@ -8178,7 +8112,7 @@ export default function WorksheetStudio() {
                               )
                             )
                           }
-                          className="w-12 rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-semibold text-center text-slate-800 focus:border-[#3B38F2] focus:outline-none"
+                          className="w-12 rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-semibold text-center text-slate-800 focus:border-[#0F4C5C] focus:outline-none"
                         />
                         {(sheetFormat === "gruppenarbeit"
                           ? [2, 3, 4]
@@ -8192,7 +8126,7 @@ export default function WorksheetStudio() {
                             onClick={() => setAnzahlAufgaben(num)}
                             className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition cursor-pointer ${
                               anzahlAufgaben === num
-                                ? "bg-[#3B38F2] text-white border-[#3B38F2]"
+                                ? "bg-[#0F4C5C] text-white border-[#0F4C5C]"
                                 : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                             }`}
                           >
@@ -8224,7 +8158,7 @@ export default function WorksheetStudio() {
                                 onClick={() => toggleType(typ)}
                                 className={`text-[11px] px-2.5 py-1 rounded-full border transition cursor-pointer ${
                                   active
-                                    ? "bg-[#3B38F2] text-white border-[#3B38F2]"
+                                    ? "bg-[#0F4C5C] text-white border-[#0F4C5C]"
                                     : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                                 }`}
                               >
@@ -8249,25 +8183,25 @@ export default function WorksheetStudio() {
                       }
                       value={zusatzwuensche}
                       onChange={(e) => setZusatzwuensche(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-[#3B38F2] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:border-[#0F4C5C] focus:outline-none"
                     />
                   </div>
                 )}
               </div>
 
-              {/* KARTE 4: LAYOUT, FARBEN & GRUNDSCHUL-FORMEN */}
-              <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
+              {/* KARTE 4: BLATT-DESIGN */}
+              <div className="rounded-2xl border border-[#E5E0D5] bg-white shadow-2xs overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpenSections((s) => ({ ...s, design: !s.design }))}
-                  className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-50/80 transition cursor-pointer"
+                  className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-[#FAF9F6] transition cursor-pointer"
                 >
                   <div className="flex items-center gap-2">
-                    <Palette className="w-3.5 h-3.5 text-[#3B38F2]" />
-                    <span className="text-xs font-bold text-slate-800">4. Design, Farben & Papier</span>
+                    <Palette className="w-3.5 h-3.5 text-[#0F4C5C]" />
+                    <span className="text-xs font-semibold text-[#141A1D]">Blatt-Design</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-medium text-[#556066] bg-[#F7F5F0] border border-[#E5E0D5] px-2 py-0.5 rounded-full">
                       {showCuteShapes ? "Grundschule" : "Sachlich"} · {activePaper.name}
                     </span>
                     {openSections.design ? (
@@ -8313,12 +8247,12 @@ export default function WorksheetStudio() {
                               }}
                               className={`p-2 rounded-xl border text-left transition cursor-pointer ${
                                 isActive
-                                  ? "bg-[#3B38F2] text-white border-[#3B38F2]"
+                                  ? "bg-[#0F4C5C] text-white border-[#0F4C5C]"
                                   : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                               }`}
                             >
                               <div className="leading-tight">{st.label}</div>
-                              <div className={`text-[9px] font-normal mt-0.5 ${isActive ? "text-indigo-100" : "text-slate-400"}`}>
+                              <div className={`text-[9px] font-normal mt-0.5 ${isActive ? "text-white/80" : "text-slate-400"}`}>
                                 {st.sub}
                               </div>
                             </button>
@@ -8343,7 +8277,7 @@ export default function WorksheetStudio() {
                             style={{ backgroundColor: val.swatch }}
                             className={`w-5 h-5 rounded-full border border-slate-300 transition cursor-pointer ${
                               paperColorKey === key
-                                ? "ring-2 ring-offset-2 ring-[#3B38F2] scale-110"
+                                ? "ring-2 ring-offset-2 ring-[#0F4C5C] scale-110"
                                 : "hover:scale-105"
                             }`}
                           />
@@ -8408,7 +8342,7 @@ export default function WorksheetStudio() {
                         <select
                           value={fontStyle}
                           onChange={(e) => setFontStyle(e.target.value as FontStyle)}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:border-[#3B38F2] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus:border-[#0F4C5C] focus:outline-none"
                         >
                           <option value="sans">Modern (Sans)</option>
                           <option value="grundschule">Schulschrift (GS)</option>
@@ -8426,7 +8360,7 @@ export default function WorksheetStudio() {
                         <select
                           value={answerStyle}
                           onChange={(e) => setAnswerStyle(e.target.value as AnswerStyle)}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 focus:border-[#3B38F2] focus:outline-none"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-medium text-slate-800 focus:border-[#0F4C5C] focus:outline-none"
                         >
                           <option value="linien">Schreiblinien</option>
                           <option value="karo">Karopapier (Mathe)</option>
@@ -8440,12 +8374,12 @@ export default function WorksheetStudio() {
               </div>
             </div>
 
-            {/* STICKY GENERATE BUTTON (immer direkt erreichbar ohne Scrollen) */}
-            <div className="sticky bottom-0 z-10 -mx-3 sm:-mx-4 -mb-3 sm:-mb-4 px-3 sm:px-4 pt-2.5 pb-3 bg-slate-50/95 backdrop-blur-sm border-t border-slate-200/80 shadow-[0_-6px_16px_-10px_rgba(15,23,42,0.18)]">
+            {/* STICKY ERSTELLEN-BUTTON */}
+            <div className="sticky bottom-0 z-10 -mx-3.5 sm:-mx-4 -mb-3.5 sm:-mb-4 mt-auto px-3.5 sm:px-4 pt-3 pb-3 bg-[#F7F5F0]/95 backdrop-blur-sm border-t border-[#E5E0D5]">
               <button
                 onClick={handleGenerateSingle}
                 disabled={loading}
-                className="w-full bg-[#3B38F2] hover:opacity-95 disabled:bg-indigo-400 text-white font-semibold py-2.5 px-4 rounded-xl shadow-xs flex items-center justify-center gap-2 transition cursor-pointer text-sm"
+                className="w-full bg-[#0F4C5C] hover:bg-[#0B3A46] disabled:opacity-60 text-white font-semibold py-2.5 px-4 rounded-xl shadow-xs flex items-center justify-center gap-2 transition cursor-pointer text-sm"
               >
                 {loading ? (
                   <>
@@ -8453,23 +8387,22 @@ export default function WorksheetStudio() {
                     {sheetFormat === "partnerarbeit"
                       ? "Erstelle Blatt A & Blatt B..."
                       : sheetFormat === "gruppenarbeit"
-                      ? `Erstelle ${gruppenAnzahl} Gruppenblätter + Tafelbild...`
+                      ? `Erstelle ${gruppenAnzahl} Gruppenblätter...`
                       : sheetFormat === "klassenarbeit"
                       ? "Erstelle Klassenarbeit..."
                       : "Erstelle Arbeitsblatt..."}
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-4 h-4" />
                     {sheetFormat === "partnerarbeit"
-                      ? "Partnerarbeit (Blatt A & B) generieren"
+                      ? "Partnerarbeit erstellen"
                       : sheetFormat === "gruppenarbeit"
-                      ? `Gruppenarbeit (${gruppenAnzahl} Gruppen) generieren`
+                      ? `Gruppenarbeit (${gruppenAnzahl} Gruppen) erstellen`
                       : sheetFormat === "klassenarbeit"
-                      ? "Klassenarbeit generieren"
+                      ? "Klassenarbeit erstellen"
                       : worksheet
-                      ? "Neues Arbeitsblatt generieren"
-                      : "Arbeitsblatt generieren"}
+                      ? "Neues Arbeitsblatt erstellen"
+                      : "Arbeitsblatt erstellen"}
                   </>
                 )}
               </button>
@@ -8479,10 +8412,10 @@ export default function WorksheetStudio() {
                 )}&body=${encodeURIComponent(
                   `Hallo Paul & Zoe,\n\nhier mein kurzes Feedback / Wunsch zu ${SITE_CONFIG.brandName}:\n\n`
                 )}`}
-                className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400 hover:text-[#3B38F2] transition"
+                className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#788388] hover:text-[#0F4C5C] transition"
               >
                 <MessageSquare className="w-3 h-3 shrink-0" />
-                <span>Wunsch oder Fehler entdeckt? Direkt Feedback geben →</span>
+                <span>Feedback oder Wunsch senden</span>
               </a>
             </div>
           </aside>
@@ -8490,7 +8423,7 @@ export default function WorksheetStudio() {
           {/* RECHTE SEITE: VOLL EDITIERBARES DIN A4 BLATT */}
           <section
             ref={previewSectionRef}
-            className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 flex flex-col items-center"
+            className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 flex flex-col items-center"
           >
             {error && (
               <div className="max-w-2xl w-full mb-5 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm flex items-center justify-between">
@@ -8502,46 +8435,64 @@ export default function WorksheetStudio() {
             )}
 
             {!worksheet && !loading && !loadingAllLevels && (
-              <div className="my-auto w-full max-w-2xl px-2 py-6">
-                <div className="text-center max-w-md mx-auto">
-                  <img src="/logo.svg" alt="LehrReich" className="w-12 h-12 mx-auto mb-3 opacity-80" />
-                  <h2 className="text-lg font-bold text-slate-800">
-                    Bereit für dein nächstes Arbeitsblatt
+              <div className="my-auto w-full max-w-2xl px-2 py-8">
+                <div className="text-center max-w-lg mx-auto">
+                  <img src="/logo.svg" alt="LehrReich" className="w-11 h-11 mx-auto mb-4" />
+                  <h2 className="text-2xl font-bold tracking-[-0.025em] text-[#141A1D]">
+                    Dein Arbeitsblatt in 3 Schritten
                   </h2>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Konfiguriere links dein Thema oder starte direkt mit einer fertigen Schnellstart-Vorlage. Jeder Text auf dem Blatt ist anschließend frei editierbar.
+                  <p className="text-sm text-[#556066] mt-2 leading-relaxed">
+                    Wähle links Format und Thema oder starte direkt mit einer fertigen Vorlage.
+                    Danach kannst du jeden Satz, jede Tabelle und jedes Layout live bearbeiten.
                   </p>
                 </div>
 
-                <div className="mt-6">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center mb-2.5">
-                    Schnellstart-Vorlagen (1 Klick füllt alle Felder)
+                {/* KLARE 3-SCHRITT-ORIENTIERUNG */}
+                <div className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {[
+                    { num: "01", title: "Format & Thema", desc: "Links Fach, Klasse & Inhalt wählen" },
+                    { num: "02", title: "Blatt erstellen", desc: "Fertiges DIN-A4-Blatt in Sekunden" },
+                    { num: "03", title: "Anpassen & drucken", desc: "Live editieren, PDF oder Word" },
+                  ].map((st) => (
+                    <div
+                      key={st.num}
+                      className="rounded-2xl bg-[#FAF9F6] border border-[#E5E0D5] px-4 py-3.5 text-left"
+                    >
+                      <span className="font-mono text-[11px] font-semibold text-[#0F4C5C] bg-[#E8F2F4] px-2 py-0.5 rounded-md">
+                        {st.num}
+                      </span>
+                      <div className="text-xs font-bold text-[#141A1D] mt-2">{st.title}</div>
+                      <div className="text-[11px] text-[#6B757A] mt-0.5 leading-snug">{st.desc}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-8">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#788388] text-center mb-3">
+                    Oder mit einem Klick eine Vorlage laden
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {[
                       {
                         badge: "Grundschule · Kl. 2",
-                        badgeCls: "bg-amber-50 text-amber-800 border-amber-200",
                         fach: "Deutsch",
                         klasse: "Klasse 2",
                         thema: "Leseflüssigkeit & kurze Tiergeschichten",
-                        hint: "Inkl. Silbenschrift, Lineatur & Punkt-Rahmen",
+                        hint: "Mit Silbenschrift, Lineatur & Punkt-Rahmen",
                         preferGrundschule: true,
                         enableSyllables: true,
                       },
                       {
                         badge: "Grundschule · Kl. 3",
-                        badgeCls: "bg-emerald-50 text-emerald-800 border-emerald-200",
                         fach: "Mathematik",
                         klasse: "Klasse 3",
                         thema: "Halbschriftliches Addieren und Subtrahieren bis 1000",
-                        hint: "Inkl. Karopapier & Grundschul-Layout ohne AFB",
+                        hint: "Mit Karopapier & Grundschul-Layout ohne AFB",
                         preferGrundschule: true,
                         enableSyllables: false,
                       },
                       {
                         badge: "Sek I · Kl. 8",
-                        badgeCls: "bg-indigo-50 text-[#3B38F2] border-indigo-200",
                         fach: "Englisch",
                         klasse: "Klasse 8",
                         thema: "Simple Past vs. Present Perfect im Alltag",
@@ -8551,7 +8502,6 @@ export default function WorksheetStudio() {
                       },
                       {
                         badge: "Sek I · Kl. 9",
-                        badgeCls: "bg-slate-100 text-slate-700 border-slate-200",
                         fach: "Geschichte",
                         klasse: "Klasse 9",
                         thema: "Die Weimarer Republik: Chancen und Krisen",
@@ -8596,25 +8546,23 @@ export default function WorksheetStudio() {
                           setShowValidationErrors(false);
                           applySmartDefaults(ex.fach, ex.klasse);
                           setSyllableColors(Boolean(ex.enableSyllables));
-                          setSavedNotice("Vorlage geladen – jetzt auf „Arbeitsblatt generieren“ klicken");
+                          setSavedNotice("Vorlage geladen – jetzt links auf „Arbeitsblatt erstellen“ klicken");
                           setTimeout(() => setSavedNotice(null), 4000);
                         }}
-                        className="group text-left rounded-2xl border border-slate-200 bg-white hover:border-[#3B38F2] hover:shadow-sm p-3.5 transition cursor-pointer"
+                        className="group text-left rounded-2xl border border-[#E5E0D5] bg-white hover:border-[#0F4C5C] hover:shadow-xs p-4 transition cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${ex.badgeCls}`}
-                          >
+                          <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-[#F7F5F0] text-[#556066] border border-[#E5E0D5]">
                             {ex.badge}
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-400 group-hover:text-[#3B38F2] transition">
+                          <span className="text-[11px] font-semibold text-[#788388] group-hover:text-[#0F4C5C] transition">
                             {ex.fach} →
                           </span>
                         </div>
-                        <div className="text-xs font-bold text-slate-900 leading-snug">
+                        <div className="text-xs font-bold text-[#141A1D] leading-snug">
                           {ex.thema}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-1">{ex.hint}</div>
+                        <div className="text-[11px] text-[#6B757A] mt-1">{ex.hint}</div>
                       </button>
                     ))}
                   </div>
@@ -8641,7 +8589,7 @@ export default function WorksheetStudio() {
                           onClick={() => switchVariant(tab.key)}
                           className={`text-xs font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer ${
                             activeVariantKey === tab.key
-                              ? "bg-[#3B38F2] text-white"
+                              ? "bg-[#0F4C5C] text-white"
                               : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                           }`}
                         >
@@ -9015,7 +8963,7 @@ export default function WorksheetStudio() {
                     className={`group relative border-b-2 ${theme.border} ${
                       spacingMode === "eng" ? "pb-2" : "pb-3"
                     } flex justify-between items-end text-xs text-slate-600 transition ${
-                      activeSpacingDragId === "header-A" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
+                      activeSpacingDragId === "header-A" ? "ring-1 ring-[#0F4C5C]/50 rounded" : ""
                     }`}
                   >
                       {renderSpacingHandle(
@@ -9103,7 +9051,7 @@ export default function WorksheetStudio() {
                       data-subtitle-block="A"
                       style={{ marginTop: `${baseBlockGap + (worksheet.subtitleSpacingTop ?? 0)}px` }}
                       className={`group relative rounded-md transition ${
-                        activeSpacingDragId === "subtitle-A" ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20" : ""
+                        activeSpacingDragId === "subtitle-A" ? "ring-1 ring-[#0F4C5C]/50 bg-[#E8F2F4]/20" : ""
                       }`}
                     >
                       {renderSpacingHandle(
@@ -9139,7 +9087,7 @@ export default function WorksheetStudio() {
                           const nextVal = domToFormattedMarkup(e.currentTarget);
                           setWorksheet((prev) => (prev ? { ...prev, untertitel: nextVal } : prev));
                         }}
-                        className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                        className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-[#E8F2F4]/40 rounded px-1 -mx-1 ${getTextAlignClass(
                           worksheet.subtitleAlign
                         )}`}
                       >
@@ -9155,7 +9103,7 @@ export default function WorksheetStudio() {
                       marginTop: `${(worksheet.untertitel ? 4 : baseBlockGap) + (worksheet.titleSpacingTop ?? 0)}px`,
                     }}
                     className={`group relative flex items-start justify-between gap-4 rounded-lg transition ${
-                      activeSpacingDragId === "title-A" ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20" : ""
+                      activeSpacingDragId === "title-A" ? "ring-1 ring-[#0F4C5C]/50 bg-[#E8F2F4]/20" : ""
                     }`}
                   >
                     {renderSpacingHandle(
@@ -9180,7 +9128,7 @@ export default function WorksheetStudio() {
                           const nextVal = domToFormattedMarkup(e.currentTarget);
                           setWorksheet((prev) => (prev ? { ...prev, titel: nextVal } : prev));
                         }}
-                        className={`font-bold text-slate-950 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                        className={`font-bold text-slate-950 text-2xl outline-none focus:bg-[#E8F2F4]/40 rounded px-1 -mx-1 ${getTextAlignClass(
                           worksheet.titleAlign
                         )}`}
                       >
@@ -9199,8 +9147,8 @@ export default function WorksheetStudio() {
                     <div
                       data-ablauf-box="A"
                       style={{ marginTop: `${baseBlockGap + (worksheet.ablaufSpacingTop ?? 0)}px` }}
-                      className={`group relative rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5 transition ${
-                        activeSpacingDragId === "ablauf-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                      className={`group relative rounded-xl border border-[#C3DCE2] bg-[#E8F2F4]/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5 transition ${
+                        activeSpacingDragId === "ablauf-A" ? "ring-2 ring-[#0F4C5C]/40" : ""
                       }`}
                     >
                       {renderSpacingHandle(
@@ -9230,7 +9178,7 @@ export default function WorksheetStudio() {
                               ? "Emoji wieder einblenden"
                               : "Emoji aus dieser Box entfernen"
                           }
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-[#3B38F2] hover:border-indigo-200 hover:bg-indigo-50/70 transition cursor-pointer shadow-2xs"
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-[#0F4C5C] hover:border-[#C3DCE2] hover:bg-[#E8F2F4]/70 transition cursor-pointer shadow-2xs"
                         >
                           {worksheet.ablaufHideEmoji ? "+ Emoji" : "Emoji aus"}
                         </button>
@@ -9367,7 +9315,7 @@ export default function WorksheetStudio() {
                     <div
                       style={{ marginTop: `${baseBlockGap + (worksheet.materialSpacingTop ?? 0)}px` }}
                       className={`relative group rounded-lg transition ${
-                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#0F4C5C]/40" : ""
                       }`}
                     >
                       {renderSpacingHandle(
@@ -9412,7 +9360,7 @@ export default function WorksheetStudio() {
                               prev ? { ...prev, einstiegstext: nextVal } : prev
                             );
                           }}
-                          className={`text-sm text-slate-700 mb-2.5 font-medium outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 pr-20 ${getTextAlignClass(
+                          className={`text-sm text-slate-700 mb-2.5 font-medium outline-none focus:bg-[#E8F2F4]/40 rounded px-1 -mx-1 pr-20 ${getTextAlignClass(
                             worksheet.materialAlign
                           )}`}
                         >
@@ -9454,7 +9402,7 @@ export default function WorksheetStudio() {
                                   suppressContentEditableWarning
                                   onFocus={() => setFocusedTextBlock({ kind: "material" })}
                                   onBlur={(e) => updateTableCell(rIdx, cIdx, domToFormattedMarkup(e.currentTarget))}
-                                  className="border border-slate-300 px-3 py-2 text-slate-800 outline-none focus:bg-indigo-50/40"
+                                  className="border border-slate-300 px-3 py-2 text-slate-800 outline-none focus:bg-[#E8F2F4]/40"
                                 >
                                   {renderFormattedText(cell, false)}
                                 </td>
@@ -9475,7 +9423,7 @@ export default function WorksheetStudio() {
                       className={`${
                         spacingMode === "eng" ? "p-3" : "p-4"
                       } rounded-xl border-2 ${theme.border} ${theme.softBg} text-sm text-slate-900 relative group transition ${
-                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#0F4C5C]/40" : ""
                       }`}
                     >
                       {renderSpacingHandle(
@@ -9546,7 +9494,7 @@ export default function WorksheetStudio() {
                     <div
                       style={{ marginTop: `${baseBlockGap + (worksheet.materialSpacingTop ?? 0)}px` }}
                       className={`relative group rounded-r-lg transition ${
-                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                        activeSpacingDragId === "material-A" ? "ring-2 ring-[#0F4C5C]/40" : ""
                       }`}
                     >
                       {renderSpacingHandle(
@@ -9595,7 +9543,7 @@ export default function WorksheetStudio() {
                         }
                         className={`${theme.softBg} border-l-4 ${theme.border} ${
                           compactMode ? "p-3" : "p-4"
-                        } pr-24 rounded-r-lg text-sm text-slate-800 whitespace-pre-line outline-none focus:ring-2 focus:ring-indigo-300 ${getTextAlignClass(
+                        } pr-24 rounded-r-lg text-sm text-slate-800 whitespace-pre-line outline-none focus:ring-2 focus:ring-[#9EC6D0] ${getTextAlignClass(
                           worksheet.materialAlign
                         )}`}
                       >
@@ -9609,7 +9557,7 @@ export default function WorksheetStudio() {
                     <div
                       style={{ marginTop: `${baseBlockGap + (worksheet.wortlisteSpacingTop ?? 0)}px` }}
                       className={`p-3 bg-amber-50/70 border border-amber-200 rounded-lg text-xs relative group transition ${
-                        activeSpacingDragId === "wortliste-A" ? "ring-2 ring-[#3B38F2]/40" : ""
+                        activeSpacingDragId === "wortliste-A" ? "ring-2 ring-[#0F4C5C]/40" : ""
                       }`}
                     >
                       {renderSpacingHandle(
@@ -9732,11 +9680,11 @@ export default function WorksheetStudio() {
                             : "rounded-lg hover:bg-slate-50/60 -mx-2 px-2 py-1"
                         } ${dragTaskIdx === idx ? "opacity-50" : ""} ${
                           dragOverTaskIdx === idx && dragTaskIdx !== null && dragTaskIdx !== idx
-                            ? "ring-2 ring-[#3B38F2] bg-indigo-50/30"
+                            ? "ring-2 ring-[#0F4C5C] bg-[#E8F2F4]/30"
                             : ""
                         } ${
                           activeSpacingDragId === dragId
-                            ? "ring-1 ring-[#3B38F2]/60 bg-indigo-50/20"
+                            ? "ring-1 ring-[#0F4C5C]/60 bg-[#E8F2F4]/20"
                             : ""
                         }`}
                       >
@@ -9764,7 +9712,7 @@ export default function WorksheetStudio() {
                             <GripVertical className="w-3.5 h-3.5" />
                           </span>
                           <span className="text-slate-400 font-semibold flex items-center gap-1 mr-1">
-                            <Wand2 className="w-3 h-3 text-[#3B38F2]" />
+                            <Wand2 className="w-3 h-3 text-[#0F4C5C]" />
                             KI:
                           </span>
                           {[
@@ -9776,7 +9724,7 @@ export default function WorksheetStudio() {
                               type="button"
                               disabled={refiningTaskIdx === idx}
                               onClick={() => handleRefineTask(idx, btn.id)}
-                              className="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-[#3B38F2] font-medium transition disabled:opacity-50 cursor-pointer"
+                              className="px-1.5 py-0.5 rounded bg-[#E8F2F4] hover:bg-[#DCECEF] text-[#0F4C5C] font-medium transition disabled:opacity-50 cursor-pointer"
                             >
                               {btn.label}
                             </button>
@@ -9862,7 +9810,7 @@ export default function WorksheetStudio() {
                         </div>
 
                         {refiningTaskIdx === idx ? (
-                          <div className="py-3 flex items-center gap-2 text-xs text-[#3B38F2] font-medium">
+                          <div className="py-3 flex items-center gap-2 text-xs text-[#0F4C5C] font-medium">
                             <Loader2 className="w-4 h-4 animate-spin" />
                             Passe Aufgabe {aufg.nummer} an...
                           </div>
@@ -9885,7 +9833,7 @@ export default function WorksheetStudio() {
                                   suppressContentEditableWarning
                                   onFocus={() => setFocusedTextBlock({ kind: "task", idx })}
                                   onBlur={(e) => updateAufgabeText(idx, domToFormattedMarkup(e.currentTarget))}
-                                  className={`text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 ${
+                                  className={`text-slate-900 outline-none focus:bg-[#E8F2F4]/40 rounded-sm px-1 -mx-1 flex-1 ${
                                     layoutTemplate === "grundschule" ? "text-[15px] leading-relaxed" : "text-sm"
                                   } ${getTextAlignClass(aufg.textAlign)}`}
                                 >
@@ -9925,7 +9873,7 @@ export default function WorksheetStudio() {
                                 {Array.from({ length: aufg.schreiblinien }).map((_, i) => (
                                   <div
                                     key={i}
-                                    className={`border-y border-slate-300 bg-indigo-50/20 ${
+                                    className={`border-y border-slate-300 bg-[#E8F2F4]/20 ${
                                       compactMode ? "py-1.5" : "py-2"
                                     }`}
                                   >
@@ -9978,7 +9926,7 @@ export default function WorksheetStudio() {
                   {showCuteShapes && (
                     <div
                       className={`group relative pt-3 border-t-2 border-dashed flex flex-wrap items-center justify-between gap-2 text-xs transition ${
-                        activeSpacingDragId === "footer-A" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
+                        activeSpacingDragId === "footer-A" ? "ring-1 ring-[#0F4C5C]/50 rounded" : ""
                       }`}
                       style={{
                         borderColor: theme.hex + "44",
@@ -10010,7 +9958,7 @@ export default function WorksheetStudio() {
                     <div
                       style={{ marginTop: `${28 + (worksheet.footerSpacingTop ?? 0)}px` }}
                       className={`group relative pt-4 border-t border-slate-300 break-inside-avoid transition ${
-                        activeSpacingDragId === "footer-A" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
+                        activeSpacingDragId === "footer-A" ? "ring-1 ring-[#0F4C5C]/50 rounded" : ""
                       }`}
                     >
                       {renderSpacingHandle(
@@ -10064,13 +10012,13 @@ export default function WorksheetStudio() {
                           }
                         }}
                         placeholder="Optional: Wunsch für neue Frage (z. B. ‚Textaufgabe mit Euro‘ oder ‚Multiple Choice‘)..."
-                        className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#3B38F2] focus:outline-none"
+                        className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#0F4C5C] focus:outline-none"
                       />
                       <button
                         type="button"
                         disabled={refiningTaskIdx === "new"}
                         onClick={handleAddNewTask}
-                        className="px-3.5 py-1.5 rounded-lg bg-[#3B38F2] hover:opacity-95 disabled:opacity-60 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                        className="px-3.5 py-1.5 rounded-lg bg-[#0F4C5C] hover:opacity-95 disabled:opacity-60 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                       >
                         {refiningTaskIdx === "new" ? (
                           <>
@@ -10176,7 +10124,7 @@ export default function WorksheetStudio() {
                               : {}),
                           }}
                           className={`group relative border-b-2 ${theme.border} pb-3 flex justify-between items-end text-xs text-slate-600 transition ${
-                            activeSpacingDragId === "header-B" ? "ring-1 ring-[#3B38F2]/50 rounded" : ""
+                            activeSpacingDragId === "header-B" ? "ring-1 ring-[#0F4C5C]/50 rounded" : ""
                           }`}
                         >
                           {renderSpacingHandle(
@@ -10247,7 +10195,7 @@ export default function WorksheetStudio() {
                               }}
                               className={`group relative rounded-md transition ${
                                 activeSpacingDragId === "subtitle-B"
-                                  ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20"
+                                  ? "ring-1 ring-[#0F4C5C]/50 bg-[#E8F2F4]/20"
                                   : ""
                               }`}
                             >
@@ -10309,7 +10257,7 @@ export default function WorksheetStudio() {
                                       : prev
                                   );
                                 }}
-                                className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                                className={`text-xs uppercase tracking-wider text-slate-500 font-semibold outline-none focus:bg-[#E8F2F4]/40 rounded px-1 -mx-1 ${getTextAlignClass(
                                   worksheet.partnerB.subtitleAlign
                                 )}`}
                               >
@@ -10324,7 +10272,7 @@ export default function WorksheetStudio() {
                             marginTop: `${4 + (worksheet.partnerB.titleSpacingTop ?? 0)}px`,
                           }}
                           className={`group relative mb-5 rounded-lg transition ${
-                            activeSpacingDragId === "title-B" ? "ring-1 ring-[#3B38F2]/50 bg-indigo-50/20" : ""
+                            activeSpacingDragId === "title-B" ? "ring-1 ring-[#0F4C5C]/50 bg-[#E8F2F4]/20" : ""
                           }`}
                         >
                           {renderSpacingHandle(
@@ -10350,7 +10298,7 @@ export default function WorksheetStudio() {
                               const nextVal = domToFormattedMarkup(e.currentTarget);
                               setWorksheet((prev) => (prev ? { ...prev, titel: nextVal } : prev));
                             }}
-                            className={`font-bold text-slate-950 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1 ${getTextAlignClass(
+                            className={`font-bold text-slate-950 text-2xl outline-none focus:bg-[#E8F2F4]/40 rounded px-1 -mx-1 ${getTextAlignClass(
                               worksheet.partnerB.titleAlign
                             )}`}
                           >
@@ -10378,8 +10326,8 @@ export default function WorksheetStudio() {
                               style={{
                                 marginTop: `${baseBlockGap + (worksheet.partnerB.ablaufSpacingTop ?? 0)}px`,
                               }}
-                              className={`group relative mb-5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5 transition ${
-                                activeSpacingDragId === "ablauf-B" ? "ring-2 ring-[#3B38F2]/40" : ""
+                              className={`group relative mb-5 rounded-xl border border-[#C3DCE2] bg-[#E8F2F4]/70 px-4 py-2.5 text-xs text-slate-800 flex items-start gap-2.5 transition ${
+                                activeSpacingDragId === "ablauf-B" ? "ring-2 ring-[#0F4C5C]/40" : ""
                               }`}
                             >
                               {renderSpacingHandle(
@@ -10422,7 +10370,7 @@ export default function WorksheetStudio() {
                                       ? "Emoji wieder einblenden"
                                       : "Emoji aus dieser Box entfernen"
                                   }
-                                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-[#3B38F2] hover:border-indigo-200 hover:bg-indigo-50/70 transition cursor-pointer shadow-2xs"
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/95 border border-slate-200 text-slate-600 hover:text-[#0F4C5C] hover:border-[#C3DCE2] hover:bg-[#E8F2F4]/70 transition cursor-pointer shadow-2xs"
                                 >
                                   {ablaufHideEmojiB ? "+ Emoji" : "Emoji aus"}
                                 </button>
@@ -10746,7 +10694,7 @@ export default function WorksheetStudio() {
                                   ? { borderLeftColor: theme.hex, backgroundColor: `${theme.hex}0F` }
                                   : undefined
                               }
-                              className={`${theme.softBg} border-l-4 ${theme.border} p-4 pr-24 rounded-r-lg text-sm text-slate-800 whitespace-pre-line outline-none focus:ring-2 focus:ring-indigo-300`}
+                              className={`${theme.softBg} border-l-4 ${theme.border} p-4 pr-24 rounded-r-lg text-sm text-slate-800 whitespace-pre-line outline-none focus:ring-2 focus:ring-[#9EC6D0]`}
                             >
                               {renderFormattedText(worksheet.partnerB.einstiegstext, syllableColors)}
                             </div>
@@ -10818,7 +10766,7 @@ export default function WorksheetStudio() {
                                   style={{ marginTop: `${computedMarginTop}px` }}
                                   className={`group relative break-inside-avoid rounded-lg hover:bg-slate-50/60 -mx-2 px-2 py-1 transition ${
                                     activeSpacingDragId === dragId
-                                      ? "ring-1 ring-[#3B38F2]/60 bg-indigo-50/20"
+                                      ? "ring-1 ring-[#0F4C5C]/60 bg-[#E8F2F4]/20"
                                       : ""
                                   }`}
                                 >
@@ -10863,7 +10811,7 @@ export default function WorksheetStudio() {
                                       onBlur={(e) =>
                                         updatePartnerBAufgabeText(idx, domToFormattedMarkup(e.currentTarget))
                                       }
-                                      className={`text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 text-sm ${getTextAlignClass(
+                                      className={`text-slate-900 outline-none focus:bg-[#E8F2F4]/40 rounded-sm px-1 -mx-1 flex-1 text-sm ${getTextAlignClass(
                                         aufg.textAlign
                                       )}`}
                                     >
@@ -10941,7 +10889,7 @@ export default function WorksheetStudio() {
                     <>
                       <div className="no-print w-full max-w-[210mm] my-5 flex items-center gap-3 text-[11px] font-semibold text-slate-400">
                         <div className="flex-1 border-t border-dashed border-slate-300" />
-                        <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-indigo-700 shadow-2xs">
+                        <span className="px-3 py-1 rounded-full bg-white border border-slate-200 text-[#0B3A46] shadow-2xs">
                           ✂ Seitenumbruch · {worksheet.isGruppenarbeit ? "Tafelbild & Musterlösung" : "Musterlösung"} (Lehrerkopie)
                         </span>
                         <div className="flex-1 border-t border-dashed border-slate-300" />
@@ -10987,7 +10935,7 @@ export default function WorksheetStudio() {
                               type="checkbox"
                               checked={printSolutions}
                               onChange={(e) => setPrintSolutions(e.target.checked)}
-                              className="accent-[#3B38F2]"
+                              className="accent-[#0F4C5C]"
                             />
                             Mitdrucken
                           </label>
@@ -11004,7 +10952,7 @@ export default function WorksheetStudio() {
                             </p>
                             <table className="w-full border-collapse border border-slate-300 text-xs">
                               <thead>
-                                <tr className="bg-indigo-50/70">
+                                <tr className="bg-[#E8F2F4]/70">
                                   {(worksheet.sicherung.spalten?.length
                                     ? worksheet.sicherung.spalten
                                     : ["Gruppe & Teilthema", "Wichtigste Ergebnisse", "Beispiel / Fazit"]
@@ -11044,7 +10992,7 @@ export default function WorksheetStudio() {
                                             },
                                           });
                                         }}
-                                        className={`border border-slate-300 px-2.5 py-2 outline-none focus:bg-indigo-50/40 ${
+                                        className={`border border-slate-300 px-2.5 py-2 outline-none focus:bg-[#E8F2F4]/40 ${
                                           cIdx === 0 ? "font-bold text-slate-900 bg-slate-50/70" : "text-slate-800"
                                         }`}
                                       >
@@ -11060,7 +11008,7 @@ export default function WorksheetStudio() {
 
                       <div className="space-y-3 text-xs text-slate-700">
                         {worksheet.musterloesung.map((sol, sIdx) => (
-                          <div key={sol.nummer} className="bg-indigo-50/40 p-3 rounded-lg">
+                          <div key={sol.nummer} className="bg-[#E8F2F4]/40 p-3 rounded-lg">
                             <span className="font-bold text-slate-900">
                               {worksheet.isGruppenarbeit ? `Gruppe ${sol.nummer}: ` : `Aufgabe ${sol.nummer}: `}
                             </span>

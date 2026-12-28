@@ -8,7 +8,7 @@ export default function DatenschutzPage() {
       <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 md:p-12 shadow-sm">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B38F2] hover:underline mb-6"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F4C5C] hover:underline mb-6"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Zurück zur Startseite
@@ -31,7 +31,7 @@ export default function DatenschutzPage() {
               E-Mail:{" "}
               <a
                 href={`mailto:${SITE_CONFIG.contactEmail}`}
-                className="text-[#3B38F2] hover:underline"
+                className="text-[#0F4C5C] hover:underline"
               >
                 {SITE_CONFIG.contactEmail}
               </a>
@@ -127,7 +127,7 @@ export default function DatenschutzPage() {
               Datenschutz-Aufsichtsbehörde zu. Wende dich hierzu jederzeit formlos an{" "}
               <a
                 href={`mailto:${SITE_CONFIG.contactEmail}`}
-                className="text-[#3B38F2] hover:underline"
+                className="text-[#0F4C5C] hover:underline"
               >
                 {SITE_CONFIG.contactEmail}
               </a>

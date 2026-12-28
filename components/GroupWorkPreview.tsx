@@ -253,7 +253,7 @@ export default function GroupWorkPreview({
                     onUpdateGroup(gIdx, { gruppenName: e.currentTarget.innerText.trim() })
                   }
                   style={{ color: theme.hex }}
-                  className="text-xs uppercase tracking-wider font-bold outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
+                  className="text-xs uppercase tracking-wider font-bold outline-none focus:bg-[#E8F2F4]/40 rounded px-1 -mx-1"
                 >
                   {group.gruppenName || `Gruppe ${group.nummer}`}
                 </p>
@@ -261,7 +261,7 @@ export default function GroupWorkPreview({
                   contentEditable
                   suppressContentEditableWarning
                   onBlur={(e) => onUpdateTitel(e.currentTarget.innerText.trim())}
-                  className="font-bold text-slate-950 mt-0.5 text-2xl outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
+                  className="font-bold text-slate-950 mt-0.5 text-2xl outline-none focus:bg-[#E8F2F4]/40 rounded px-1 -mx-1"
                 >
                   {titel}
                 </h2>
@@ -414,7 +414,7 @@ export default function GroupWorkPreview({
                         onBlur={(e) =>
                           onUpdateGroupTaskText(gIdx, tIdx, e.currentTarget.innerText.trim())
                         }
-                        className="text-slate-900 outline-none focus:bg-indigo-50/40 rounded-sm px-1 -mx-1 flex-1 text-sm"
+                        className="text-slate-900 outline-none focus:bg-[#E8F2F4]/40 rounded-sm px-1 -mx-1 flex-1 text-sm"
                       >
                         <span className="font-bold mr-1.5">{aufg.nummer}.</span>
                         {renderFormattedText(aufg.text.replace(/^\s*\d+\.\s*/, ""), syllableColors)}

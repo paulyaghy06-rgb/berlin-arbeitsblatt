@@ -8,14 +8,14 @@ export default function ImpressumPage() {
       <div className="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 md:p-12 shadow-sm">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3B38F2] hover:underline mb-6"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F4C5C] hover:underline mb-6"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Zurück zur Startseite
         </Link>
 
         <h1 className="text-3xl font-bold tracking-tight mb-2">Impressum</h1>
-        <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 mb-6">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#0F4C5C] mb-6">
           {SITE_CONFIG.brandName} · Angaben gemäß § 5 DDG
         </p>
 
@@ -36,7 +36,7 @@ export default function ImpressumPage() {
               E-Mail:{" "}
               <a
                 href={`mailto:${SITE_CONFIG.contactEmail}`}
-                className="text-[#3B38F2] hover:underline"
+                className="text-[#0F4C5C] hover:underline"
               >
                 {SITE_CONFIG.contactEmail}
               </a>

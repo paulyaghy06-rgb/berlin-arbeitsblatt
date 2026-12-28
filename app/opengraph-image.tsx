@@ -19,7 +19,7 @@ export default function OpenGraphImage() {
           alignItems: "center",
           justifyContent: "space-between",
           padding: "56px 64px",
-          background: "linear-gradient(135deg, #F8FAFC 0%, #EEF2FF 55%, #FFFFFF 100%)",
+          background: "linear-gradient(135deg, #F7F5F0 0%, #EFECE4 55%, #FFFFFF 100%)",
           fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
           color: "#0F172A",
         }}
@@ -44,26 +44,26 @@ export default function OpenGraphImage() {
                 justifyContent: "center",
                 background: "#FFFFFF",
                 borderRadius: "14px",
-                border: "2px solid #E2E8F0",
+                border: "2px solid #E5E0D5",
                 marginRight: "16px",
               }}
             >
               <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
                 <path
                   d="M20 15V45H41"
-                  stroke="#1E293B"
+                  stroke="#141A1D"
                   strokeWidth="8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                <path d="M40 39.5L53 45L40 50.5V39.5Z" fill="#3B38F2" />
-                <circle cx="20" cy="15" r="4.2" fill="#3B38F2" />
+                <path d="M40 39.5L53 45L40 50.5V39.5Z" fill="#0F4C5C" />
+                <circle cx="20" cy="15" r="4.4" fill="#C68B2C" />
               </svg>
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <div style={{ display: "flex", fontSize: "30px", fontWeight: 800, letterSpacing: "-0.02em" }}>
                 <span>Lehr</span>
-                <span style={{ color: "#3B38F2" }}>Reich</span>
+                <span style={{ color: "#0F4C5C" }}>Reich</span>
                 <span style={{ color: "#64748B", fontWeight: 600, marginLeft: "8px" }}>Studio</span>
               </div>
               <div style={{ fontSize: "15px", color: "#64748B", fontWeight: 600 }}>
@@ -85,7 +85,7 @@ export default function OpenGraphImage() {
             }}
           >
             <span>Druckfertige Arbeitsblätter</span>
-            <span style={{ color: "#3B38F2" }}>in 60 Sekunden.</span>
+            <span style={{ color: "#0F4C5C" }}>in 60 Sekunden.</span>
           </div>
 
           {/* SUBLINE */}
@@ -107,8 +107,8 @@ export default function OpenGraphImage() {
                 display: "flex",
                 alignItems: "center",
                 background: "#FFFFFF",
-                border: "1.5px solid #C7D2FE",
-                color: "#3B38F2",
+                border: "1.5px solid #C3DCE2",
+                color: "#0F4C5C",
                 fontSize: "16px",
                 fontWeight: 700,
                 padding: "9px 16px",
@@ -123,7 +123,7 @@ export default function OpenGraphImage() {
                 alignItems: "center",
                 background: "#FFFFFF",
                 border: "1.5px solid #CBD5E1",
-                color: "#1E293B",
+                color: "#141A1D",
                 fontSize: "16px",
                 fontWeight: 700,
                 padding: "9px 16px",
@@ -159,7 +159,7 @@ export default function OpenGraphImage() {
             flexDirection: "column",
             background: "#FFFFFF",
             borderRadius: "20px",
-            border: "2px solid #E2E8F0",
+            border: "2px solid #E5E0D5",
             boxShadow: "0 20px 50px rgba(15, 23, 42, 0.08)",
             padding: "28px",
           }}
@@ -171,14 +171,14 @@ export default function OpenGraphImage() {
               alignItems: "center",
               paddingBottom: "14px",
               marginBottom: "18px",
-              borderBottom: "3px solid #3B38F2",
+              borderBottom: "3px solid #0F4C5C",
             }}
           >
             <div
               style={{
                 display: "flex",
-                background: "#EEF2FF",
-                color: "#3B38F2",
+                background: "#EFECE4",
+                color: "#0F4C5C",
                 fontSize: "14px",
                 fontWeight: 800,
                 padding: "4px 10px",
@@ -208,13 +208,13 @@ export default function OpenGraphImage() {
               display: "flex",
               flexDirection: "column",
               background: "#F5F7FF",
-              borderLeft: "4px solid #3B38F2",
+              borderLeft: "4px solid #0F4C5C",
               borderRadius: "8px",
               padding: "12px 14px",
               marginBottom: "18px",
             }}
           >
-            <div style={{ fontSize: "12px", fontWeight: 800, color: "#3B38F2", marginBottom: "4px" }}>
+            <div style={{ fontSize: "12px", fontWeight: 800, color: "#0F4C5C", marginBottom: "4px" }}>
               MERKKASTEN
             </div>
             <div style={{ fontSize: "13px", color: "#334155", lineHeight: 1.4 }}>
@@ -223,12 +223,12 @@ export default function OpenGraphImage() {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            <div style={{ fontSize: "14px", fontWeight: 700, color: "#1E293B" }}>
+            <div style={{ fontSize: "14px", fontWeight: 700, color: "#141A1D" }}>
               1. Analysiere den Leserbrief und markiere die Hauptthese.
             </div>
             <div style={{ height: "14px", borderBottom: "1.5px solid #CBD5E1" }} />
             <div style={{ height: "14px", borderBottom: "1.5px solid #CBD5E1" }} />
-            <div style={{ fontSize: "14px", fontWeight: 700, color: "#1E293B", marginTop: "6px" }}>
+            <div style={{ fontSize: "14px", fontWeight: 700, color: "#141A1D", marginTop: "6px" }}>
               2. Formuliere zwei eigene Gegenargumente.
             </div>
             <div style={{ height: "14px", borderBottom: "1.5px solid #CBD5E1" }} />
@@ -260,11 +260,11 @@ export default function OpenGraphImage() {
               </svg>
               <span>Inkl. Musterlösung</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#3B38F2" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#0F4C5C" }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M20 6L9 17L4 12"
-                  stroke="#3B38F2"
+                  stroke="#0F4C5C"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"

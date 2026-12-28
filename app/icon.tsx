@@ -16,21 +16,21 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#ffffff",
+          background: "#FAF9F6",
           borderRadius: 14,
-          border: "2px solid #E2E8F0",
+          border: "2px solid #E5E0D5",
         }}
       >
         <svg width="48" height="48" viewBox="0 0 64 64" fill="none">
           <path
             d="M20 15V45H41"
-            stroke="#1E293B"
+            stroke="#141A1D"
             strokeWidth="8"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <path d="M40 39.5L53 45L40 50.5V39.5Z" fill="#3B38F2" />
-          <circle cx="20" cy="15" r="4.2" fill="#3B38F2" />
+          <path d="M40 39.5L53 45L40 50.5V39.5Z" fill="#0F4C5C" />
+          <circle cx="20" cy="15" r="4.4" fill="#C68B2C" />
         </svg>
       </div>
     ),

@@ -1,7 +1,27 @@
 @import "tailwindcss";
 
+:root {
+  --studio-bg: #F7F5F0;
+  --studio-canvas: #F3F0E9;
+  --studio-surface: #EFECE4;
+  --studio-card: #FFFFFF;
+  --studio-border: #E5E0D5;
+  --studio-ink: #141A1D;
+  --studio-ink-muted: #556066;
+  --studio-petrol: #0F4C5C;
+  --studio-petrol-hover: #0B3A46;
+  --studio-petrol-soft: #E8F2F4;
+  --studio-petrol-border: #C3DCE2;
+  --studio-ochre: #C68B2C;
+  --studio-ochre-soft: #FBF3E2;
+  --studio-ochre-border: #EAD6A6;
+}
 
-
+body {
+  background-color: var(--studio-bg);
+  color: var(--studio-ink);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
 
 /* Standard Top-Level @page-Regel (separat gehalten für 100% Safari/WebKit-Kompatibilität) */
 @page {

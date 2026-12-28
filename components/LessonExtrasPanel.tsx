@@ -144,7 +144,7 @@ export default function LessonExtrasPanel({
 
   const handleDownloadTippKartenDocx = async () => {
     if (!tippKarten || tippKarten.length === 0) return;
-    const hex = (accentHex || "#3B38F2").replace("#", "");
+    const hex = (accentHex || "#0F4C5C").replace("#", "");
     const dashedBorder = { style: BorderStyle.DASHED, size: 6, color: "94A3B8" };
     const cardBorders = {
       top: dashedBorder,
@@ -254,7 +254,7 @@ export default function LessonExtrasPanel({
 
   const handleDownloadStundenverlaufDocx = async () => {
     if (!stundenverlauf) return;
-    const hex = (accentHex || "#3B38F2").replace("#", "");
+    const hex = (accentHex || "#0F4C5C").replace("#", "");
     const cellBorder = { style: BorderStyle.SINGLE, size: 4, color: "CBD5E1" };
     const borders = { top: cellBorder, bottom: cellBorder, left: cellBorder, right: cellBorder };
 
@@ -461,7 +461,7 @@ export default function LessonExtrasPanel({
                 type="button"
                 onClick={handleDownloadTippKartenDocx}
                 title="Tipp-Karten als Word-Dokument (.docx) herunterladen"
-                className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-50 text-[#3B38F2] border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer"
+                className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#E8F2F4] text-[#0F4C5C] border border-[#C3DCE2] hover:bg-[#DCECEF] transition cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 Word
@@ -482,7 +482,7 @@ export default function LessonExtrasPanel({
                   type="checkbox"
                   checked={printTippKarten}
                   onChange={(e) => onTogglePrintTippKarten(e.target.checked)}
-                  className="accent-[#3B38F2]"
+                  className="accent-[#0F4C5C]"
                 />
                 Mitdrucken
               </label>
@@ -546,7 +546,7 @@ export default function LessonExtrasPanel({
                             onBlur={(e) =>
                               updateSingleCard(index, { titel: e.currentTarget.innerText.trim() })
                             }
-                            className="text-xs font-bold text-slate-800 outline-none focus:bg-indigo-50/50 rounded px-1 flex-1 text-right"
+                            className="text-xs font-bold text-slate-800 outline-none focus:bg-[#E8F2F4]/50 rounded px-1 flex-1 text-right"
                           >
                             {karte.titel}
                           </span>
@@ -575,7 +575,7 @@ export default function LessonExtrasPanel({
                         </div>
 
                         <div
-                          className={`rounded-lg bg-white border border-indigo-200/90 ${
+                          className={`rounded-lg bg-white border border-[#C3DCE2]/90 ${
                             isCompactCards ? "p-2" : "p-2.5"
                           }`}
                         >
@@ -612,7 +612,7 @@ export default function LessonExtrasPanel({
               <button
                 type="button"
                 onClick={addManualCard}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#3B38F2] border border-dashed border-slate-300 hover:border-[#3B38F2] px-3 py-1.5 rounded-lg transition cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#0F4C5C] border border-dashed border-slate-300 hover:border-[#0F4C5C] px-3 py-1.5 rounded-lg transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Eigene Tipp-Karte hinzufügen
@@ -648,7 +648,7 @@ export default function LessonExtrasPanel({
                 type="button"
                 onClick={handleDownloadStundenverlaufDocx}
                 title="Stundenverlauf als Word-Dokument (.docx) herunterladen"
-                className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-50 text-[#3B38F2] border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer"
+                className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#E8F2F4] text-[#0F4C5C] border border-[#C3DCE2] hover:bg-[#DCECEF] transition cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 Word (.docx)
@@ -667,7 +667,7 @@ export default function LessonExtrasPanel({
                   type="checkbox"
                   checked={printStundenverlauf}
                   onChange={(e) => onTogglePrintStundenverlauf(e.target.checked)}
-                  className="accent-[#3B38F2]"
+                  className="accent-[#0F4C5C]"
                 />
                 Mitdrucken
               </label>

@@ -61,7 +61,7 @@ export default function QrCodeBlock({
           contentEditable
           suppressContentEditableWarning
           onBlur={(e) => onChangeLabel(e.currentTarget.innerText)}
-          className="text-sm font-bold text-slate-900 outline-none focus:bg-indigo-50/40 rounded px-1 -mx-1"
+          className="text-sm font-bold text-slate-900 outline-none focus:bg-[#E8F2F4]/40 rounded px-1 -mx-1"
         >
           {label || "Erklärvideo / Online-Übung öffnen"}
         </p>
@@ -74,7 +74,7 @@ export default function QrCodeBlock({
             value={url}
             onChange={(e) => onChangeUrl(e.target.value)}
             placeholder="https://... (z. B. YouTube, LearningApps, Anton)"
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1 text-[11px] text-slate-700 focus:border-[#3B38F2] focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 focus:bg-white px-2.5 py-1 text-[11px] text-slate-700 focus:border-[#0F4C5C] focus:outline-none"
           />
         </div>
       </div>

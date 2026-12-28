@@ -246,7 +246,7 @@ export default function WorksheetRibbon({
   accentThemes,
   accentKey,
   onChangeAccent,
-  customAccentHex = "#3B38F2",
+  customAccentHex = "#0F4C5C",
   onChangeCustomAccent,
   showAfb,
   onToggleShowAfb,
@@ -427,9 +427,9 @@ export default function WorksheetRibbon({
     <div
       ref={ribbonRef}
       data-sticky-ribbon="true"
-      className="no-print print:hidden sticky top-[62px] z-30 w-full max-w-[210mm] mb-3"
+      className="no-print print:hidden sticky top-[60px] z-30 w-full max-w-[210mm] mb-3"
     >
-      <div className="rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-sm">
+      <div className="rounded-2xl border border-[#E5E0D5] bg-[#FAF9F6]/95 backdrop-blur-md shadow-sm">
         {/* EINZEILIGE STICKY-WERKZEUGLEISTE */}
         <div className="px-2 py-1.5 flex flex-wrap items-center justify-between gap-1">
           {/* Links: Fokus-Modus Toggle + kompakte Kategorie-Reiter */}
@@ -446,7 +446,7 @@ export default function WorksheetRibbon({
                 }
                 className={`mr-0.5 px-1.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 border transition cursor-pointer whitespace-nowrap ${
                   sidebarCollapsed
-                    ? "bg-indigo-50 text-[#3B38F2] border-indigo-200 hover:bg-indigo-100"
+                    ? "bg-[#E8F2F4] text-[#0F4C5C] border-[#C3DCE2] hover:bg-[#DCECEF]"
                     : "bg-slate-50 text-slate-600 border-slate-200/80 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
@@ -471,11 +471,11 @@ export default function WorksheetRibbon({
                   onClick={() => toggleTab(id)}
                   className={`px-1.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
                     isActive
-                      ? "bg-[#3B38F2] text-white shadow-2xs"
+                      ? "bg-[#0F4C5C] text-white shadow-2xs"
                       : "text-slate-700 hover:bg-slate-100 hover:text-slate-950"
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-white" : "text-[#3B38F2]"}`} />
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? "text-white" : "text-[#0F4C5C]"}`} />
                   <span>{label}</span>
                 </button>
               );
@@ -511,7 +511,7 @@ export default function WorksheetRibbon({
               title={showSolutions ? "Musterlösung ausblenden" : "Musterlösung einblenden"}
               className={`flex items-center gap-1 text-[11px] font-semibold px-1.5 py-1 rounded-lg border transition cursor-pointer whitespace-nowrap ${
                 showSolutions
-                  ? "bg-indigo-50 text-[#3B38F2] border-indigo-200"
+                  ? "bg-[#E8F2F4] text-[#0F4C5C] border-[#C3DCE2]"
                   : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
               }`}
             >
@@ -569,7 +569,7 @@ export default function WorksheetRibbon({
                   ? "Bearbeitbarer Word-Export (.docx) – LehrReich Pro"
                   : "Als Microsoft Word (.docx) herunterladen"
               }
-              className="flex items-center gap-1 text-[11px] font-semibold px-1.5 py-1 rounded-lg bg-indigo-50 text-[#3B38F2] border border-indigo-200 hover:bg-indigo-100 transition cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1 text-[11px] font-semibold px-1.5 py-1 rounded-lg bg-[#E8F2F4] text-[#0F4C5C] border border-[#C3DCE2] hover:bg-[#DCECEF] transition cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Word</span>
@@ -580,12 +580,12 @@ export default function WorksheetRibbon({
               )}
             </button>
 
-            <div className="flex items-center rounded-lg bg-slate-900 p-0.5 shadow-2xs">
+            <div className="flex items-center rounded-lg bg-[#0F4C5C] p-0.5 shadow-2xs">
               <button
                 type="button"
                 onClick={onPrint}
                 title="Als PDF speichern oder direkt ausdrucken"
-                className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md text-white hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md text-white hover:bg-[#0B3A46] transition cursor-pointer whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Drucken</span>
@@ -594,7 +594,7 @@ export default function WorksheetRibbon({
                 title="Musterlösung beim Drucken als extra Seite mit ausgeben"
                 className={`flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold cursor-pointer select-none transition whitespace-nowrap ${
                   printSolutions
-                    ? "bg-indigo-500 text-white"
+                    ? "bg-[#E8F2F4]0 text-white"
                     : "text-slate-300 hover:text-white"
                 }`}
               >
@@ -627,8 +627,8 @@ export default function WorksheetRibbon({
                         onClick={() => handleJumpToSection(target)}
                         className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold border transition cursor-pointer whitespace-nowrap ${
                           isActive
-                            ? "bg-[#3B38F2] text-white border-[#3B38F2]"
-                            : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-[#3B38F2]"
+                            ? "bg-[#0F4C5C] text-white border-[#0F4C5C]"
+                            : "bg-white text-slate-700 border-slate-200 hover:border-[#9EC6D0] hover:text-[#0F4C5C]"
                         }`}
                       >
                         {target.label}
@@ -644,7 +644,7 @@ export default function WorksheetRibbon({
                 <span
                   data-insert-target-badge="true"
                   title="Klicke auf eine beliebige Stelle im Blatt – neue Bilder, Bausteine & Figuren landen genau dort."
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#3B38F2] text-[10.5px] font-semibold whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F2F4] border border-[#C3DCE2]/80 text-[#0F4C5C] text-[10.5px] font-semibold whitespace-nowrap"
                 >
                   <MapPin className="w-3 h-3 shrink-0" />
                   Ziel: {activeInsertTargetLabel}
@@ -656,7 +656,7 @@ export default function WorksheetRibbon({
                   type="button"
                   onClick={onFitToOnePage}
                   title="Abstände & Schriftgröße verdichten, damit das Blatt auf 1 DIN-A4-Seite passt"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-indigo-50 border border-amber-200 hover:border-indigo-200 text-amber-800 hover:text-[#3B38F2] text-[10.5px] font-bold transition cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-[#E8F2F4] border border-amber-200 hover:border-[#C3DCE2] text-amber-800 hover:text-[#0F4C5C] text-[10.5px] font-bold transition cursor-pointer whitespace-nowrap"
                 >
                   <Minimize2 className="w-3 h-3" />
                   {totalPages} Seiten · Auf 1 Seite
@@ -679,7 +679,7 @@ export default function WorksheetRibbon({
                 {TAB_TITLES[activeTab]}
               </span>
               {(activeTab === "einfuegen" || activeTab === "formen") && activeInsertTargetLabel && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-[#3B38F2] text-[10px] font-semibold whitespace-nowrap">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F2F4] border border-[#C3DCE2]/80 text-[#0F4C5C] text-[10px] font-semibold whitespace-nowrap">
                   <MapPin className="w-2.5 h-2.5" />
                   Ziel: {activeInsertTargetLabel}
                 </span>
@@ -718,7 +718,7 @@ export default function WorksheetRibbon({
                     title={`Schriftgröße: ${sz.id}`}
                     className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                       fontSizeMode === sz.id
-                        ? "bg-white text-[#3B38F2] shadow-2xs"
+                        ? "bg-white text-[#0F4C5C] shadow-2xs"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
@@ -748,7 +748,7 @@ export default function WorksheetRibbon({
                         title={`Gesamtabstand: ${sp.label} (einzelne Aufgaben lassen sich zusätzlich direkt am Blatt hoch-/runterziehen)`}
                         className={`px-1.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
                           spacingMode === sp.id
-                            ? "bg-white text-[#3B38F2] shadow-2xs"
+                            ? "bg-white text-[#0F4C5C] shadow-2xs"
                             : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
@@ -766,7 +766,7 @@ export default function WorksheetRibbon({
                 onChange={(e) => onChangeLineHeightMode(e.target.value as LineHeightMode)}
                 title="Zeilenabstand innerhalb von Texten & Aufgaben"
                 aria-label="Zeilenabstand"
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#3B38F2] focus:outline-none cursor-pointer"
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#0F4C5C] focus:outline-none cursor-pointer"
               >
                 <option value="eng">Zeilen: 1,25</option>
                 <option value="normal">Zeilen: 1,5</option>
@@ -782,7 +782,7 @@ export default function WorksheetRibbon({
               value={fontStyle}
               onChange={(e) => onChangeFontStyle(e.target.value as WorksheetFontStyle)}
               title="Schriftart fürs Arbeitsblatt"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#3B38F2] focus:outline-none cursor-pointer"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#0F4C5C] focus:outline-none cursor-pointer"
             >
               <option value="sans">Modern (Sans)</option>
               <option value="grundschule">Schulschrift (GS)</option>
@@ -806,7 +806,7 @@ export default function WorksheetRibbon({
                   }}
                   title="Fett (Strg+B)"
                   aria-label="Fett"
-                  className="w-6 h-5.5 rounded-md text-[11px] font-extrabold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
+                  className="w-6 h-5.5 rounded-md text-[11px] font-extrabold text-slate-700 hover:bg-white hover:text-[#0F4C5C] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
                 >
                   B
                 </button>
@@ -818,7 +818,7 @@ export default function WorksheetRibbon({
                   }}
                   title="Kursiv (Strg+I)"
                   aria-label="Kursiv"
-                  className="w-6 h-5.5 rounded-md text-[11px] italic font-serif font-bold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
+                  className="w-6 h-5.5 rounded-md text-[11px] italic font-serif font-bold text-slate-700 hover:bg-white hover:text-[#0F4C5C] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
                 >
                   I
                 </button>
@@ -830,7 +830,7 @@ export default function WorksheetRibbon({
                   }}
                   title="Unterstrichen (Strg+U)"
                   aria-label="Unterstrichen"
-                  className="w-6 h-5.5 rounded-md text-[11px] underline font-semibold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
+                  className="w-6 h-5.5 rounded-md text-[11px] underline font-semibold text-slate-700 hover:bg-white hover:text-[#0F4C5C] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
                 >
                   U
                 </button>
@@ -842,7 +842,7 @@ export default function WorksheetRibbon({
                   }}
                   title="Durchgestrichen (Strg+Umschalt+X)"
                   aria-label="Durchgestrichen"
-                  className="w-6 h-5.5 rounded-md text-[11px] line-through font-semibold text-slate-700 hover:bg-white hover:text-[#3B38F2] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
+                  className="w-6 h-5.5 rounded-md text-[11px] line-through font-semibold text-slate-700 hover:bg-white hover:text-[#0F4C5C] hover:shadow-2xs transition cursor-pointer flex items-center justify-center"
                 >
                   S
                 </button>
@@ -874,7 +874,7 @@ export default function WorksheetRibbon({
                     aria-label={label}
                     className={`w-6 h-5.5 rounded-md transition cursor-pointer flex items-center justify-center ${
                       activeTextAlign === id
-                        ? "bg-white text-[#3B38F2] shadow-2xs"
+                        ? "bg-white text-[#0F4C5C] shadow-2xs"
                         : "text-slate-600 hover:bg-white hover:text-slate-900"
                     }`}
                   >
@@ -893,7 +893,7 @@ export default function WorksheetRibbon({
                 )
               }
               title="Antwort-Papier"
-              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#3B38F2] focus:outline-none cursor-pointer"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 focus:border-[#0F4C5C] focus:outline-none cursor-pointer"
             >
               <option value="linien">Linien</option>
               <option value="karo">Karo</option>
@@ -910,7 +910,7 @@ export default function WorksheetRibbon({
               title="Anforderungsbereiche [AFB I–III] rechts neben den Aufgaben anzeigen oder ausblenden"
               className={`px-2 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
                 showAfb
-                  ? "bg-indigo-50 text-[#3B38F2] border-indigo-200"
+                  ? "bg-[#E8F2F4] text-[#0F4C5C] border-[#C3DCE2]"
                   : "bg-slate-50 text-slate-500 border-slate-200 hover:text-slate-800"
               }`}
             >
@@ -945,7 +945,7 @@ export default function WorksheetRibbon({
                     style={{ backgroundColor: val.swatch }}
                     className={`w-4 h-4 rounded-full border border-slate-300 transition cursor-pointer ${
                       paperColorKey === key
-                        ? "ring-2 ring-offset-1 ring-[#3B38F2] scale-110"
+                        ? "ring-2 ring-offset-1 ring-[#0F4C5C] scale-110"
                         : "hover:scale-105"
                     }`}
                   />
@@ -1002,14 +1002,14 @@ export default function WorksheetRibbon({
                 type="button"
                 onClick={onResetAllSpacing}
                 title="Alle händisch verschobenen Abstände auf Standard zurücksetzen"
-                className="inline-flex items-center gap-1 font-semibold text-[11px] text-slate-600 hover:text-[#3B38F2] bg-slate-100 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 px-2 py-0.5 rounded-full transition cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 font-semibold text-[11px] text-slate-600 hover:text-[#0F4C5C] bg-slate-100 hover:bg-[#E8F2F4] border border-slate-200 hover:border-[#C3DCE2] px-2 py-0.5 rounded-full transition cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3 h-3" />
                 Abstände
               </button>
             )}
             {isPartnerarbeit ? (
-              <span className="inline-flex items-center gap-1 font-semibold text-[11px] text-[#3B38F2] bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 font-semibold text-[11px] text-[#0F4C5C] bg-[#E8F2F4] border border-[#DCECEF] px-2 py-0.5 rounded-full whitespace-nowrap">
                 2 Seiten · A & B
               </span>
             ) : totalPages === 1 ? (
@@ -1027,8 +1027,8 @@ export default function WorksheetRibbon({
                   title="Abstände, Schriftgröße & Schreibzeilen deutlich verdichten, damit das Blatt auf 1 DIN-A4-Seite passt"
                   className={`inline-flex items-center gap-1 font-bold text-[11px] px-2.5 py-0.5 rounded-full border transition cursor-pointer whitespace-nowrap ${
                     compactMode
-                      ? "bg-[#3B38F2] text-white border-[#3B38F2] hover:opacity-95"
-                      : "text-[#3B38F2] bg-indigo-50 hover:bg-indigo-100 border-indigo-200"
+                      ? "bg-[#0F4C5C] text-white border-[#0F4C5C] hover:opacity-95"
+                      : "text-[#0F4C5C] bg-[#E8F2F4] hover:bg-[#DCECEF] border-[#C3DCE2]"
                   }`}
                 >
                   <Minimize2 className="w-3 h-3" />
@@ -1054,7 +1054,7 @@ export default function WorksheetRibbon({
                 value={insertQuery}
                 onChange={(e) => setInsertQuery(e.target.value)}
                 placeholder="Baustein suchen (z. B. QR, Merksatz, Zeitstrahl)..."
-                className="pl-7 pr-7 py-1 w-56 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#3B38F2] focus:outline-none"
+                className="pl-7 pr-7 py-1 w-56 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
               />
               {insertQuery && (
                 <button
@@ -1076,10 +1076,10 @@ export default function WorksheetRibbon({
             <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5">
               {/* Bild hochladen Kachel */}
               {showImageUploadTile && (
-                <label className="group flex flex-col items-center justify-center text-center p-2 rounded-xl border border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100/80 text-[#3B38F2] transition cursor-pointer">
+                <label className="group flex flex-col items-center justify-center text-center p-2 rounded-xl border border-[#C3DCE2] bg-[#E8F2F4]/60 hover:bg-[#DCECEF]/80 text-[#0F4C5C] transition cursor-pointer">
                   <ImagePlus className="w-4 h-4 mb-1" />
                   <span className="text-[11px] font-bold leading-tight">Bild</span>
-                  <span className="text-[9px] text-indigo-600/80 leading-tight">Hochladen</span>
+                  <span className="text-[9px] text-[#0F4C5C]/80 leading-tight">Hochladen</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1094,10 +1094,10 @@ export default function WorksheetRibbon({
                   key={type}
                   type="button"
                   onClick={() => onAddSheetObject(type, title)}
-                  className="group flex flex-col items-center justify-center text-center p-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-200 transition cursor-pointer"
+                  className="group flex flex-col items-center justify-center text-center p-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-[#E8F2F4]/60 hover:border-[#C3DCE2] transition cursor-pointer"
                 >
-                  <Icon className="w-4 h-4 mb-1 text-slate-600 group-hover:text-[#3B38F2] transition" />
-                  <span className="text-[11px] font-semibold text-slate-800 group-hover:text-[#3B38F2] leading-tight">
+                  <Icon className="w-4 h-4 mb-1 text-slate-600 group-hover:text-[#0F4C5C] transition" />
+                  <span className="text-[11px] font-semibold text-slate-800 group-hover:text-[#0F4C5C] leading-tight">
                     {label}
                   </span>
                   <span className="text-[9px] text-slate-400 leading-tight mt-0.5">{sub}</span>
@@ -1135,7 +1135,7 @@ export default function WorksheetRibbon({
                     recordRecentDeco(item);
                     onClickDecoItem(item);
                   }}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-indigo-100 bg-indigo-50/50 hover:bg-indigo-100/80 hover:border-[#3B38F2]/50 transition cursor-grab active:cursor-grabbing shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[#DCECEF] bg-[#E8F2F4]/50 hover:bg-[#DCECEF]/80 hover:border-[#0F4C5C]/50 transition cursor-grab active:cursor-grabbing shrink-0"
                 >
                   <span className="h-4 flex items-center justify-center scale-75">
                     {renderDecoPreview(item)}
@@ -1180,7 +1180,7 @@ export default function WorksheetRibbon({
                 value={shapeQuery}
                 onChange={(e) => setShapeQuery(e.target.value)}
                 placeholder="Suchen (z. B. Pfeil, Schere, Würfel)..."
-                className="pl-7 pr-7 py-1 w-52 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#3B38F2] focus:outline-none"
+                className="pl-7 pr-7 py-1 w-52 rounded-lg border border-slate-200 bg-slate-50 text-[11px] text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#0F4C5C] focus:outline-none"
               />
               {shapeQuery && (
                 <button
@@ -1216,12 +1216,12 @@ export default function WorksheetRibbon({
                     recordRecentDeco(item);
                     onClickDecoItem(item);
                   }}
-                  className="group flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-indigo-50/70 hover:border-[#3B38F2]/60 transition cursor-grab active:cursor-grabbing"
+                  className="group flex flex-col items-center justify-center gap-1 p-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-[#E8F2F4]/70 hover:border-[#0F4C5C]/60 transition cursor-grab active:cursor-grabbing"
                 >
                   <div className="h-6 flex items-center justify-center group-hover:scale-110 transition-transform">
                     {renderDecoPreview(item)}
                   </div>
-                  <span className="text-[10px] font-medium text-slate-600 group-hover:text-[#3B38F2] truncate w-full text-center leading-tight">
+                  <span className="text-[10px] font-medium text-slate-600 group-hover:text-[#0F4C5C] truncate w-full text-center leading-tight">
                     {item.label}
                   </span>
                 </button>
@@ -1239,8 +1239,8 @@ export default function WorksheetRibbon({
       {activeTab === "ki" && (
         <div className="px-3.5 py-3 border-t border-slate-100 bg-white space-y-2">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <div className="flex items-center gap-2 flex-1 rounded-xl border border-indigo-200/80 bg-indigo-50/30 px-3 py-1.5 focus-within:bg-white focus-within:border-[#3B38F2] transition">
-              <Sparkles className="w-3.5 h-3.5 text-[#3B38F2] shrink-0" />
+            <div className="flex items-center gap-2 flex-1 rounded-xl border border-[#C3DCE2]/80 bg-[#E8F2F4]/30 px-3 py-1.5 focus-within:bg-white focus-within:border-[#0F4C5C] transition">
+              <Sparkles className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
               <input
                 type="text"
                 value={editPrompt}
@@ -1259,7 +1259,7 @@ export default function WorksheetRibbon({
               type="button"
               onClick={() => onRunEditWorksheet()}
               disabled={isEditingSheet || !editPrompt.trim()}
-              className="px-4 py-2 rounded-xl bg-[#3B38F2] text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-40 transition cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[#0F4C5C] text-white text-xs font-semibold hover:bg-[#0B3A46] disabled:opacity-40 transition cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5"
             >
               {isEditingSheet ? (
                 <>
@@ -1283,7 +1283,7 @@ export default function WorksheetRibbon({
                   onChangeEditPrompt(preset);
                   onRunEditWorksheet(preset);
                 }}
-                className="px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 hover:text-[#3B38F2] text-[10px] font-medium text-slate-600 transition cursor-pointer disabled:opacity-40"
+                className="px-2 py-0.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-[#E8F2F4] hover:border-[#C3DCE2] hover:text-[#0F4C5C] text-[10px] font-medium text-slate-600 transition cursor-pointer disabled:opacity-40"
               >
                 {preset}
               </button>
@@ -1298,7 +1298,7 @@ export default function WorksheetRibbon({
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 flex flex-col justify-between gap-2">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Scissors className="w-3.5 h-3.5 text-[#3B38F2]" />
+                <Scissors className="w-3.5 h-3.5 text-[#0F4C5C]" />
                 <span>Tipp-Karten zum Ausschneiden</span>
               </div>
               <p className="text-[11px] text-slate-500 mt-1 leading-snug">
@@ -1310,7 +1310,7 @@ export default function WorksheetRibbon({
               type="button"
               disabled={loadingExtras !== null}
               onClick={onGenerateTippKarten}
-              className="w-full py-1.5 px-3 rounded-lg bg-[#3B38F2] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="w-full py-1.5 px-3 rounded-lg bg-[#0F4C5C] hover:bg-[#0B3A46] disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
             >
               {loadingExtras === "tippkarten" ? (
                 <>
@@ -1330,7 +1330,7 @@ export default function WorksheetRibbon({
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 flex flex-col justify-between gap-2">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <ClipboardList className="w-3.5 h-3.5 text-[#3B38F2]" />
+                <ClipboardList className="w-3.5 h-3.5 text-[#0F4C5C]" />
                 <span>Stundenverlaufsplanung</span>
               </div>
               <p className="text-[11px] text-slate-500 mt-1 leading-snug">
@@ -1345,7 +1345,7 @@ export default function WorksheetRibbon({
                   type="button"
                   disabled={loadingExtras !== null}
                   onClick={() => onGenerateStundenverlauf(mins)}
-                  className="py-1.5 px-2 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-[#3B38F2] text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
+                  className="py-1.5 px-2 rounded-lg bg-white hover:bg-[#E8F2F4] border border-[#C3DCE2] text-[#0F4C5C] text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer disabled:opacity-50"
                 >
                   {loadingExtras === "stundenverlauf" ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1361,7 +1361,7 @@ export default function WorksheetRibbon({
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Building2 className="w-3.5 h-3.5 text-[#3B38F2]" />
+                <Building2 className="w-3.5 h-3.5 text-[#0F4C5C]" />
                 <span>Schul-Kopfzeile & Logo</span>
               </div>
               <label className="flex items-center gap-1 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
@@ -1371,7 +1371,7 @@ export default function WorksheetRibbon({
                   onChange={(e) =>
                     onChangeSchoolProfile({ ...schoolProfile, enabled: e.target.checked })
                   }
-                  className="accent-[#3B38F2]"
+                  className="accent-[#0F4C5C]"
                 />
                 Anzeigen
               </label>
@@ -1389,7 +1389,7 @@ export default function WorksheetRibbon({
                   })
                 }
                 placeholder="Schulname (z. B. Humboldt-Gymnasium)"
-                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-[#3B38F2] focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-[#0F4C5C] focus:outline-none"
               />
               <div className="flex items-center gap-1.5">
                 <input
@@ -1403,9 +1403,9 @@ export default function WorksheetRibbon({
                     })
                   }
                   placeholder="Kürzel / Fachbereich (z. B. Hr. Yaghy)"
-                  className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-[#3B38F2] focus:outline-none"
+                  className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400 focus:border-[#0F4C5C] focus:outline-none"
                 />
-                <label className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[#3B38F2] text-[10px] font-semibold cursor-pointer transition">
+                <label className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#C3DCE2] bg-[#E8F2F4] hover:bg-[#DCECEF] text-[#0F4C5C] text-[10px] font-semibold cursor-pointer transition">
                   <ImagePlus className="w-3 h-3" />
                   <span>{schoolProfile.logoDataUrl ? "Neu" : "Logo"}</span>
                   <input
