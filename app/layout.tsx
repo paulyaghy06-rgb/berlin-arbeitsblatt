@@ -39,7 +39,7 @@ const patrickHand = Patrick_Hand({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.lehrreich-studio.de"),
-  title: "LehrReich Studio – KI-Arbeitsblatt-Studio für Schulen",
+  title: "LehrReich Studio – Druckfertige Arbeitsblätter für Schulen",
   description:
     "Druckfertige Arbeitsblätter, Klassenarbeiten, Mathe-Rechenaufgaben & Partnerarbeit-Sets in 60 Sekunden – für alle 16 Bundesländer (Klasse 1–13) mit Word-Export.",
   openGraph: {
@@ -59,11 +59,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon.svg?v=2", type: "image/svg+xml" },
-      { url: "/icon.png?v=2", sizes: "180x180", type: "image/png" },
+      { url: "/icon.svg?v=3", type: "image/svg+xml" },
+      { url: "/icon.png?v=3", sizes: "180x180", type: "image/png" },
     ],
-    shortcut: "/icon.svg?v=2",
-    apple: [{ url: "/icon.png?v=2", sizes: "180x180", type: "image/png" }],
+    shortcut: "/icon.svg?v=3",
+    apple: [{ url: "/icon.png?v=3", sizes: "180x180", type: "image/png" }],
   },
 };
 
